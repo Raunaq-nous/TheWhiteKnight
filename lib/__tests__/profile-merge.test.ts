@@ -32,8 +32,29 @@ function baseProfile(overrides: Partial<Profile> = {}): Profile {
 
 describe("normalizeName / namesMatch", () => {
   it("strips corporate suffixes and punctuation", () => {
-    expect(normalizeName("Global Strategy Consultancy")).toBe("consultancy company");
+    expect(normalizeName("Global Strategy Consultancy")).toBe("consultancy");
     expect(normalizeName("Acme Inc.")).toBe("acme");
+  });
+
+  it("treats '&' and 'and', and 'Co.' and 'Company', as equivalent, ignoring case and punctuation", () => {
+    expect(namesMatch("Global Strategy Consultancy", "Global Strategy Consultancy and Company")).toBe(true);
+    expect(namesMatch("Global Strategy Consultancy & Co.", "Global Strategy Consultancy and Company")).toBe(true);
+    expect(namesMatch("CONSULTANCY AND COMPANY", "consultancy & company")).toBe(true);
+    expect(namesMatch("Johnson & Johnson", "Johnson and Johnson")).toBe(true);
+    expect(namesMatch("Global Strategy Consultancy", "Aranca")).toBe(false);
+  });
+
+  it("an import into a profile holding 'Global Strategy Consultancy' enriches that entry instead of adding a second Global Strategy Consultancy role", () => {
+    const profile = baseProfile({
+      experience: [{ id: "b", company: "Global Strategy Consultancy", role: "Consultant", tenure: "2025 - Present", location: "Gurgaon", current: true, bullets: "Legacy bullet." }],
+    });
+    const diff = diffExtractionAgainstProfile(
+      { experience: [{ company: "Global Strategy Consultancy and Company", role: "Project Leader", tenure: "Jun 2025 - Present", bullets: ["Built a portfolio and project intelligence cockpit, cutting manual review effort by 80%."] }] },
+      profile,
+    );
+    expect(diff).toHaveLength(1);
+    expect(diff[0].action).toBe("enrich");
+    expect(applyMergeDiffItem(profile, diff[0]).experience).toHaveLength(1);
   });
 
   it("matches exact, substring-contains, and suffix variants", () => {
