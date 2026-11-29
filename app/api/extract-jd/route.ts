@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { visionExtract } from "../../../lib/ai-client";
+import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -17,6 +18,6 @@ export async function POST(req: NextRequest) {
     );
     return NextResponse.json({ text });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Extraction failed" }, { status: 500 });
+    return errorResponse(e, "/api/extract-jd", "Extraction failed");
   }
 }

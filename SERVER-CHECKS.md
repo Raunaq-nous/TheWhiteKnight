@@ -78,3 +78,20 @@ curl -s -X POST -H "Cookie: $CAREEROS_COOKIE" -H "Content-Type: application/json
 curl -s -o /dev/null -w "%{http_code}\n" https://<host>/api/playbook
 ```
 In the app: reject one item on /approvals with a reason, uncheck a bullet in the resume builder and confirm, refine a cover letter, and move an application's status; each shows up under RECENT FEEDBACK on /playbook. Click "Propose rules from feedback", accept one proposal, regenerate a matching draft, and check the server log or the draft for the rule's effect. Remove the rule and confirm the version goes up by one. With a rule active, re-run `npm run verify:resume -- <email> <slug> consulting` to confirm the page-count and confidentiality gates still pass.
+
+## P3-1 End-to-end smoke test and plain-English network errors
+```
+# The whole flow against the live database and real providers (the app must be running; model spend capped at $1):
+npm run e2e                                  # account raunaq1509@gmail.com
+npm run e2e -- someone@example.com           # another account (needs a saved profile)
+E2E_BASE_URL=https://<host> npm run e2e      # default is http://127.0.0.1:$PORT (3000)
+E2E_SPEND_CAP_USD=0.5 npm run e2e            # a lower cap
+cat e2e-report.md                            # the same results, written for you (gitignored)
+echo $?                                      # 0 only when all nine steps passed
+
+# After a failure, the real cause of any failed outbound request is in the app log (host and error code, never a URL path or key):
+pm2 logs careeros --lines 300 --nostream | grep -E "CareerOS net|failed \(network\)"
+```
+The nine steps: environment and keys, login (throwaway user, real route), intake (a live Anthropic Greenhouse job), scoring (shows the serving model), resume (two pages, reviewer verdict, forbidden terms, PDF and Word files), drafts (staged, nothing sent), sourcing (dry run, Exa not called), skills and playbook, clean-up. Each prints PASS or FAIL with the reason and the run continues after a failure.
+
+Expect: the run takes a few minutes and costs a few cents; it leaves no application, approval, user or playbook proposal behind (step 9 says so); `pm2 logs` shows no email sent. A login failure shows `host=<...upstash.io> code=<ENOTFOUND|ECONNREFUSED|...>` in step 2 and the app's login page shows the same plain sentence instead of "fetch failed". The dry run does read the keyed job sources (SerpAPI, JSearch and similar), so it uses a little of their monthly free quota.

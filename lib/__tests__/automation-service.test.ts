@@ -720,3 +720,61 @@ describe("autopilot sourcing (P1-1)", () => {
     expect(input.preferredCategories).toContain("company-direct");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Dry run (npm run e2e): scan and count, write nothing
+// ---------------------------------------------------------------------------
+describe("dry run", () => {
+  const scanOk = (jobs: JobResult[]) =>
+    ({ jobs, counts: { total: jobs.length, beforeFiltering: jobs.length + 2, ats: jobs.length, adzuna: 0, exa: 0, bySource: { greenhouse: jobs.length, remoteok: 2 } } });
+
+  it("runs even when automation is disabled, reports counts per source, and changes nothing", async () => {
+    profileRepo.save(USER, makeProfile());
+    // Automation is NOT enabled and no schedule is due.
+    settingsRepo.saveIntegrationSettings(USER, { exaApiKey: "exa-key" });
+    scanJobsMock.mockResolvedValue(scanOk([job({ publishedDate: NOW.toISOString() })]));
+
+    const run = await runAutomation(USER, NOW, { dryRun: true, force: true, interJobDelayMs: 0 });
+
+    expect(run.status).toBe("ok");
+    expect(run.dryRun).toBe(true);
+    expect(run.bySource).toEqual({ greenhouse: 1, remoteok: 2 });
+    expect(run.jobsFetched).toBe(3);
+    expect(run.jobsFound).toBe(1);
+    expect(scanJobsMock.mock.calls[0][0].mode).toBe("autopilot");
+    expect(scanJobsMock.mock.calls[0][0].exaApiKey).toBeUndefined();
+
+    // Nothing fetched, scored, drafted, saved, staged, logged or notified.
+    expect(fetchJdTextMock).not.toHaveBeenCalled();
+    expect(scoreJobMock).not.toHaveBeenCalled();
+    expect(generateDraftMock).not.toHaveBeenCalled();
+    expect(applicationRepo.list(USER)).toHaveLength(0);
+    expect(approvalRepo.list(USER)).toHaveLength(0);
+    expect(settingsRepo.getAutomationRuns(USER)).toHaveLength(0);
+    expect(settingsRepo.getAutomationSettings(USER).lastRunAt).toBeNull();
+    expect(notificationRepo.list(USER)).toHaveLength(0);
+  });
+
+  it("does not mark existing applications gone, and reports a missing profile without logging a run", async () => {
+    profileRepo.save(USER, makeProfile());
+    applicationRepo.save(USER, existingApp({ source: "greenhouse", status: "sourced" }));
+    scanJobsMock.mockResolvedValue({ ...scanOk([]), feeds: { acme: ["https://boards.greenhouse.io/acme/jobs/999"] } });
+    await runAutomation(USER, NOW, { dryRun: true, interJobDelayMs: 0 });
+    expect(applicationRepo.list(USER)[0].ghost).toBeUndefined();
+
+    const none = await runAutomation("nobody@example.com", NOW, { dryRun: true, interJobDelayMs: 0 });
+    expect(none.status).toBe("error");
+    expect(none.dryRun).toBe(true);
+    expect(settingsRepo.getAutomationRuns("nobody@example.com")).toHaveLength(0);
+  });
+
+  it("a failed scan is reported as a dry-run error and not logged", async () => {
+    profileRepo.save(USER, makeProfile());
+    scanJobsMock.mockRejectedValue(new Error("Could not find Greenhouse (boards-api.greenhouse.io)."));
+    const run = await runAutomation(USER, NOW, { dryRun: true, interJobDelayMs: 0 });
+    expect(run.status).toBe("error");
+    expect(run.dryRun).toBe(true);
+    expect(run.reason).toMatch(/Greenhouse/);
+    expect(settingsRepo.getAutomationRuns(USER)).toHaveLength(0);
+  });
+});

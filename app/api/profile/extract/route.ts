@@ -6,6 +6,7 @@ import { profileExtractionPrompt } from "../../../../lib/prompts";
 import { ExtractedProfileData } from "../../../../lib/profile-merge";
 import type { Profile } from "../../../../lib/profile";
 import { attachBulletCategories } from "../../../../lib/server/bullet-classifier";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -51,6 +52,6 @@ export async function POST(req: NextRequest) {
     const experience = data.experience?.length ? await attachBulletCategories(data.experience, providerSettings) : data.experience;
     return NextResponse.json({ data: { ...data, experience } });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Extraction failed" }, { status: 500 });
+    return errorResponse(e, "/api/profile/extract", "Extraction failed");
   }
 }

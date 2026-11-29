@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { chatJSON, ProviderSettings } from "../../../lib/ai-client";
 import { FormQAResultSchema } from "../../../lib/schemas";
+import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -94,6 +95,6 @@ Output JSON only:
 
     return NextResponse.json({ qa: data.qa ?? [] });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Answer generation failed" }, { status: 500 });
+    return errorResponse(e, "/api/generate-form-answers", "Answer generation failed");
   }
 }

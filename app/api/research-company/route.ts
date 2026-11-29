@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -66,6 +67,6 @@ export async function POST(req: NextRequest) {
     const research = snippets.slice(0, 4).join("\n\n---\n\n");
     return NextResponse.json({ research });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Research failed" }, { status: 500 });
+    return errorResponse(e, "/api/research-company", "Research failed");
   }
 }

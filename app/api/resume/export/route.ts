@@ -3,6 +3,7 @@ import { checkRateLimit } from "../../../../lib/rate-limit";
 import { ResumeContent } from "../../../../lib/resume-schema";
 import { ResumeArchetype } from "../../../../lib/resume-archetype";
 import { runResumeExport } from "../../../../lib/server/resume-export-pipeline";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 // Measure-and-fill can re-render the PDF up to 8 times.
@@ -52,6 +53,6 @@ export async function POST(req: NextRequest) {
       outcomeWarnings: result.outcomeWarnings,
     });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Resume export failed" }, { status: 500 });
+    return errorResponse(e, "/api/resume/export", "Resume export failed");
   }
 }

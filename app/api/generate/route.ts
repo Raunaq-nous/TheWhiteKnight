@@ -35,6 +35,7 @@ import {
   refinePrompt,
   playbookBlock,
 } from "../../../lib/prompts";
+import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 300; // Vercel Pro: allow up to 5 min for reasoning models
@@ -189,6 +190,6 @@ export async function POST(req: NextRequest) {
     );
     return NextResponse.json({ content });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Generation failed" }, { status: 500 });
+    return errorResponse(e, "/api/generate", "Generation failed");
   }
 }

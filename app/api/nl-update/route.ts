@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { chatJSON, ProviderSettings } from "../../../lib/ai-client";
 import { nlUpdatePrompt, NLUpdateResult } from "../../../lib/prompts";
 import { NLUpdateResultSchema } from "../../../lib/schemas";
+import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 
@@ -26,6 +27,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result);
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Parse failed" }, { status: 500 });
+    return errorResponse(e, "/api/nl-update", "Parse failed");
   }
 }

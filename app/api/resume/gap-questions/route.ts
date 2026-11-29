@@ -5,6 +5,7 @@ import { ResumeGapQuestionsResultSchema, ResumeGapQuestion } from "../../../../l
 import { resumeGapQuestionsPrompt } from "../../../../lib/prompts";
 import type { Profile } from "../../../../lib/profile";
 import type { Application } from "../../../../lib/store";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -45,6 +46,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ questions: data.questions ?? [] });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Gap analysis failed" }, { status: 500 });
+    return errorResponse(e, "/api/resume/gap-questions", "Gap analysis failed");
   }
 }

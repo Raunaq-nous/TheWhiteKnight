@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { createUser, userExists } from "../../../../lib/kv";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 
@@ -29,6 +30,6 @@ export async function POST(req: NextRequest) {
     await createUser(ADMIN_EMAIL, passwordHash, true);
     return NextResponse.json({ ok: true, email: ADMIN_EMAIL });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Setup failed" }, { status: 500 });
+    return errorResponse(e, "/api/admin/setup", "Setup failed");
   }
 }
