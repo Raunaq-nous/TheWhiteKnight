@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getUser } from "../../../../lib/kv";
 import { signSession, COOKIE_NAME } from "../../../../lib/session";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,6 @@ export async function POST(req: NextRequest) {
     });
     return res;
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Login failed" }, { status: 500 });
+    return errorResponse(e, "/api/auth/login", "Login failed");
   }
 }

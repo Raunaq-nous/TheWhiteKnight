@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { plainErrorMessage } from "../../../lib/net-error";
 
 export default function AdminSetupPage() {
   const [password, setPassword] = useState("");
@@ -20,8 +21,8 @@ export default function AdminSetupPage() {
       });
       const data = await res.json();
       setResult(data);
-    } catch {
-      setResult({ error: "Network error" });
+    } catch (e) {
+      setResult({ error: plainErrorMessage(e, "Could not reach the server.") });
     } finally {
       setLoading(false);
     }

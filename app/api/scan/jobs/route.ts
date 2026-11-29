@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { scanJobs, JobScanInput } from "../../../../lib/server/services/scan-service";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 
@@ -11,6 +12,6 @@ export async function POST(req: NextRequest) {
     const result = await scanJobs(body);
     return NextResponse.json(result);
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Job scan failed" }, { status: 500 });
+    return errorResponse(e, "/api/scan/jobs", "Job scan failed");
   }
 }

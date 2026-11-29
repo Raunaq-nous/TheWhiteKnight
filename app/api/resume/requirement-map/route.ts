@@ -6,6 +6,7 @@ import { requirementMapPrompt } from "../../../../lib/prompts";
 import { listProfileBullets } from "../../../../lib/profile-bullets";
 import type { Profile } from "../../../../lib/profile";
 import type { Application } from "../../../../lib/store";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -57,6 +58,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ requirements });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Requirement map generation failed" }, { status: 500 });
+    return errorResponse(e, "/api/resume/requirement-map", "Requirement map generation failed");
   }
 }

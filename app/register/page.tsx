@@ -6,6 +6,7 @@ import Link from "next/link";
 import CodeBrain from "../code-brain";
 import { Logo, ThemeToggle } from "../components";
 import { Suspense } from "react";
+import { plainErrorMessage } from "../../lib/net-error";
 
 function RegisterForm() {
   const router = useRouter();
@@ -35,8 +36,8 @@ function RegisterForm() {
       if (!res.ok) { setError(data.error || "Registration failed"); return; }
       router.push("/");
       router.refresh();
-    } catch {
-      setError("Network error. Please try again.");
+    } catch (e) {
+      setError(plainErrorMessage(e, "Could not reach the server. Please try again."));
     } finally {
       setLoading(false);
     }

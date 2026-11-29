@@ -13,6 +13,8 @@ export async function notifyOperator(
   approvalId: string,
   action: ApprovalAction,
 ): Promise<void> {
+  // The smoke test (npm run e2e) stages real approvals but must not email.
+  if (process.env.CAREEROS_NO_OPERATOR_NOTIFY === "1") return;
   const adminEmail = process.env.ADMIN_EMAIL;
   if (!adminEmail) return;
 

@@ -6,6 +6,7 @@ import { draftPortfolioBuildPrompt } from "../../../../lib/prompts";
 import { insertBuildIntoSource } from "../../../../lib/portfolio-sync";
 import { getFileContent, createBranch, updateFile, createPullRequest } from "../../../../lib/server/github-client";
 import { PORTFOLIO_REPO } from "../../../../lib/portfolio-config";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -66,6 +67,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ pr, draft });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Portfolio push failed" }, { status: 500 });
+    return errorResponse(e, "/api/portfolio/push", "Portfolio push failed");
   }
 }

@@ -231,6 +231,10 @@ export type RunAutomationOpts = {
   // Test-only override for the inter-job delay so the suite doesn't have to
   // spend real wall-clock time — real cron/manual-run callers never pass this.
   interJobDelayMs?: number;
+  // Scan, filter and count only: no alert-inbox read, no JD fetch, no
+  // scoring or drafting, nothing saved, staged, logged or notified. Runs even
+  // when automation is disabled or not due. Used by the e2e smoke test.
+  dryRun?: boolean;
 };
 
 export async function runAutomation(
@@ -243,17 +247,17 @@ export async function runAutomation(
   const settings = settingsRepo.getAutomationSettings(userEmail);
   const interJobDelayMs = opts.interJobDelayMs ?? INTER_JOB_DELAY_MS;
 
-  if (!settings.enabled) {
+  if (!opts.dryRun && !settings.enabled) {
     return skippedRun(id, startedAt, "Automation is disabled");
   }
-  if (!opts.force && !isDue(settings, now)) {
+  if (!opts.dryRun && !opts.force && !isDue(settings, now)) {
     return skippedRun(id, startedAt, "Not due yet per the configured schedule");
   }
 
   const profile = profileRepo.get(userEmail);
   if (!profile) {
-    const run = { ...skippedRun(id, startedAt, "No profile found"), status: "error" as AutomationRunStatus };
-    settingsRepo.appendAutomationRun(userEmail, run);
+    const run = { ...skippedRun(id, startedAt, "No profile found"), status: "error" as AutomationRunStatus, ...(opts.dryRun ? { dryRun: true } : {}) };
+    if (!opts.dryRun) settingsRepo.appendAutomationRun(userEmail, run);
     return run;
   }
 
@@ -300,8 +304,9 @@ export async function runAutomation(
       reason: `Scan failed: ${e.message}`,
       jobsFetched: 0, jobsFound: 0, jobsAfterRecencyFilter: 0, jobsAfterLocationFilter: 0, filteredOut: [],
       jobsScored: 0, jobsStaged: 0, jobsSourced: 0, jobsSkippedDuplicate: 0, errors: [e.message],
+      ...(opts.dryRun ? { dryRun: true } : {}),
     };
-    settingsRepo.appendAutomationRun(userEmail, run);
+    if (!opts.dryRun) settingsRepo.appendAutomationRun(userEmail, run);
     return run;
   }
 
@@ -309,7 +314,10 @@ export async function runAutomation(
 
   // JOB-ALERT INBOX: alerts resolved to company-direct postings join the
   // scan's results (deduped); unresolved ones are logged with why.
-  const alert = await collectFromAlertInbox(userEmail, integration, companies, ATS_COLLECTORS, { now });
+  // A dry run leaves the mailbox alone.
+  const alert = opts.dryRun
+    ? { jobs: [], unresolved: [], emailsRead: 0, error: undefined as string | undefined }
+    : await collectFromAlertInbox(userEmail, integration, companies, ATS_COLLECTORS, { now });
   if (alert.error) errors.push(alert.error);
   if (alert.jobs.length) scanResult = { ...scanResult, jobs: dedupeJobs([...scanResult.jobs, ...alert.jobs]) };
 
@@ -317,6 +325,7 @@ export async function runAutomation(
   // company's ATS feed (when that feed was fetched cleanly this run).
   let existingMarkedGone = 0;
   for (const app of applicationRepo.list(userEmail)) {
+    if (opts.dryRun) break;
     if (!isCompanyDirect(app.source) || (app.status !== "sourced" && app.status !== "reviewed")) continue;
     if (app.ghost?.flags.some(f => f.kind === "gone")) continue;
     const target = companies.find(c => namesMatch(c.name, app.company));
@@ -354,6 +363,16 @@ export async function runAutomation(
   // without any extra "where did we stop" bookkeeping.
   const jobCap = resolveJobCap(settings.maxJobsPerRun);
   const toProcess = newJobs.slice(0, jobCap);
+
+  if (opts.dryRun) {
+    return {
+      id, startedAt, finishedAt: new Date().toISOString(), status: "ok", dryRun: true,
+      jobsFetched, jobsFound, jobsAfterRecencyFilter, jobsAfterLocationFilter, filteredOut,
+      jobsScored: 0, jobsStaged: 0, jobsSourced: 0, jobsSkippedDuplicate,
+      bySource: scanResult.counts?.bySource, budgetSkipped: scanResult.budgetSkipped,
+      errors,
+    };
+  }
 
   let fingerprints = getUserSingleton<FingerprintIndex>(userEmail, "jd_fingerprints") ?? {};
   let jobsGhostFlagged = 0;

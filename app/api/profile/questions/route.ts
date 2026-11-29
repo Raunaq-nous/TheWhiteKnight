@@ -5,6 +5,7 @@ import { ProfileQuestionsResultSchema, ProfileQuestion } from "../../../../lib/s
 import { profileQuestionsPrompt } from "../../../../lib/prompts";
 import { getWeakBulletCandidates } from "../../../../lib/profile-bullet-quality";
 import type { Profile } from "../../../../lib/profile";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -47,6 +48,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ questions: data.questions ?? [] });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Question generation failed" }, { status: 500 });
+    return errorResponse(e, "/api/profile/questions", "Question generation failed");
   }
 }

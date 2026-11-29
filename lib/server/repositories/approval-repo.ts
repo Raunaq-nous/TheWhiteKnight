@@ -115,6 +115,15 @@ export function markApprovalConsumed(id: string): void {
   ).run(now, id);
 }
 
+/**
+ * Removes one approval record. Only for internal clean-up of records a
+ * script created itself (the e2e smoke test); never exposed to the agent,
+ * an MCP tool or a route.
+ */
+export function deleteApprovalRecord(userEmail: string, id: string): boolean {
+  return getDb().prepare("DELETE FROM approvals WHERE user_email = ? AND id = ?").run(userEmail, id).changes > 0;
+}
+
 /** Compute the canonical digest for an action. Exported for executor tamper-check. */
 export function computeActionDigest(action: ApprovalAction): string {
   return computeDigest(action);

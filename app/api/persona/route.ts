@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
+import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 
@@ -36,6 +37,6 @@ export async function GET(req: NextRequest) {
     const content = fs.readFileSync(filePath, "utf8");
     return NextResponse.json({ file, content });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "read failed" }, { status: 500 });
+    return errorResponse(e, "/api/persona", "read failed");
   }
 }

@@ -8,6 +8,7 @@ import { buildPortfolioCandidates } from "../../../../lib/portfolio-sync";
 import { diffExtractionAgainstProfile } from "../../../../lib/profile-merge";
 import { PORTFOLIO_REPO } from "../../../../lib/portfolio-config";
 import type { Profile } from "../../../../lib/profile";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -56,6 +57,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ items });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Portfolio pull failed" }, { status: 500 });
+    return errorResponse(e, "/api/portfolio/pull", "Portfolio pull failed");
   }
 }

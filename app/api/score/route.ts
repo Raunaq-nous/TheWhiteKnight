@@ -3,6 +3,7 @@ import { checkRateLimit } from "../../../lib/rate-limit";
 import { ProviderSettings } from "../../../lib/ai-client";
 import { scoreJob } from "../../../lib/server/services/scoring-service";
 import type { Profile } from "../../../lib/profile";
+import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 
@@ -51,6 +52,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ unscored: true, error: e.message ?? "Scoring failed" });
     }
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Scoring failed" }, { status: 500 });
+    return errorResponse(e, "/api/score", "Scoring failed");
   }
 }

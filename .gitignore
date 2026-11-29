@@ -21,3 +21,4 @@ persona-unzipped/
 config/profile.yml
 config/target-roles.yml
 persona/
+e2e-report.md

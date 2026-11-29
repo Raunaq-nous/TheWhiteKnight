@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { chatJSON } from "../../../lib/ai-client";
 import { skillBuilderPrompt, SkillBuilderResult } from "../../../lib/prompts";
 import { SkillBuilderResultSchema } from "../../../lib/schemas";
+import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 
@@ -44,6 +45,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ data });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Skill builder generation failed" }, { status: 500 });
+    return errorResponse(e, "/api/skill-builder", "Skill builder generation failed");
   }
 }

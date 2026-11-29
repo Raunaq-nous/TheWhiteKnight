@@ -45,6 +45,16 @@ export type AiCallRecord = {
   error?: string;
 };
 
+/** Thrown when a run-scoped spend cap (see startRunBudget) has been reached. */
+export class RunBudgetError extends Error {
+  constructor(readonly limitUsd: number, readonly spentUsd: number) {
+    super(`Run spend cap of $${limitUsd.toFixed(2)} reached ($${spentUsd.toFixed(4)} spent); no more model calls this run.`);
+    this.name = "RunBudgetError";
+  }
+}
+
+type RunBudget = { limitUsd: number; spentUsd: number; calls: number; byModel: Record<string, number> };
+
 export type GatewayHooks = {
   /** Operator-edited chains (partial: missing chains use the defaults). */
   chains?: () => Partial<Record<ChainName, string[]>> | null;
@@ -56,7 +66,45 @@ export type GatewayHooks = {
   record?: (r: AiCallRecord) => void;
 };
 
-const g = globalThis as unknown as { __careeros_gateway_hooks?: GatewayHooks };
+const g = globalThis as unknown as {
+  __careeros_gateway_hooks?: GatewayHooks;
+  __careeros_run_budget?: RunBudget | null;
+  __careeros_call_listeners?: Set<(r: AiCallRecord) => void>;
+};
+
+/** Observe every recorded call in this process (the e2e smoke test shows which model served). Returns an unsubscribe. */
+export function addAiCallListener(fn: (r: AiCallRecord) => void): () => void {
+  const set = (g.__careeros_call_listeners ??= new Set());
+  set.add(fn);
+  return () => { set.delete(fn); };
+}
+
+/**
+ * A spend cap for one run of a script (the e2e smoke test): every call's
+ * cost is added up and, once the total reaches the limit, further model
+ * calls are refused with a RunBudgetError. The call that crosses the limit
+ * completes (its cost is only known afterwards), so the overshoot is at most
+ * one call. In memory and per process; independent of the monthly caps.
+ */
+export function startRunBudget(limitUsd: number): void {
+  g.__careeros_run_budget = { limitUsd, spentUsd: 0, calls: 0, byModel: {} };
+}
+
+export function runBudgetStatus(): Readonly<RunBudget> | null {
+  return g.__careeros_run_budget ?? null;
+}
+
+export function endRunBudget(): Readonly<RunBudget> | null {
+  const b = g.__careeros_run_budget ?? null;
+  g.__careeros_run_budget = null;
+  return b;
+}
+
+/** Throws a RunBudgetError when the active run budget is spent. */
+export function assertRunBudget(): void {
+  const b = g.__careeros_run_budget;
+  if (b && b.spentUsd >= b.limitUsd) throw new RunBudgetError(b.limitUsd, b.spentUsd);
+}
 
 export function setGatewayHooks(hooks: GatewayHooks | null): void {
   g.__careeros_gateway_hooks = hooks ?? undefined;
@@ -109,5 +157,11 @@ export function recordAiCall(r: AiCallRecord): void {
     `prompt_tokens=${r.promptTokens} completion_tokens=${r.completionTokens} reasoning_tokens=${r.reasoningTokens} ` +
     `content_tokens=${Math.max(0, r.completionTokens - r.reasoningTokens)} cost_usd=${r.costUsd.toFixed(6)}${r.error ? ` error=${r.error.slice(0, 160)}` : ""}`,
   );
+  const budget = g.__careeros_run_budget;
+  if (budget) {
+    budget.spentUsd += r.costUsd;
+    if (r.ok) { budget.calls += 1; budget.byModel[r.modelServed] = (budget.byModel[r.modelServed] ?? 0) + r.costUsd; }
+  }
+  for (const fn of g.__careeros_call_listeners ?? []) { try { fn(r); } catch { /* a listener must not break a call */ } }
   try { hooks().record?.(r); } catch { /* recording is best effort */ }
 }

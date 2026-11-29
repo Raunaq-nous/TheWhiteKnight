@@ -1,6 +1,7 @@
 // Server-only AI client. Supports Together AI (default), Anthropic, and OpenAI.
 import { ZodSchema } from "zod";
-import { chainNameForTask, resolveChain, overSpendCap, recordAiCall, estimateCostUsd, type GatewayProvider } from "./ai-gateway";
+import { describeNetworkError } from "./net-error";
+import { assertRunBudget, chainNameForTask, resolveChain, overSpendCap, recordAiCall, estimateCostUsd, type GatewayProvider } from "./ai-gateway";
 
 const TOGETHER_BASE = "https://api.together.xyz/v1";
 const ANTHROPIC_BASE = "https://api.anthropic.com/v1";
@@ -215,7 +216,21 @@ function providerError(providerName: string, status: number, body: string): Prov
 async function fetchWithRetry(url: string, init: RequestInit, providerName: string, maxAttempts = 4): Promise<Response> {
   let lastErr: ProviderError | null = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const res = await fetch(url, init);
+    let res: Response;
+    try {
+      res = await fetch(url, init);
+    } catch (e) {
+      // The request never got an answer (DNS, refused, timeout, reset): retry
+      // with backoff like a 5xx, then fail over, naming the real cause.
+      const net = describeNetworkError(e, url);
+      if (!net) throw e;
+      lastErr = new ProviderError(`${providerName} unreachable: ${net.plain}`, 0, net.code ?? "network_error", providerName, true);
+      if (attempt < maxAttempts) {
+        await new Promise(r => setTimeout(r, Math.min(8000, 500 * Math.pow(2, attempt - 1))));
+        continue;
+      }
+      throw lastErr;
+    }
     if (res.ok) return res;
     const body = await res.text().catch(() => "");
     const err = providerError(providerName, res.status, body);
@@ -510,6 +525,8 @@ function buildAttempts(messages: ChatMessage[], opts: ChatOptions, provider?: Pr
 }
 
 export async function chat(messages: ChatMessage[], opts: ChatOptions = {}, provider?: ProviderSettings): Promise<string> {
+  // A run-scoped cap (e2e smoke test) refuses before any request is made.
+  assertRunBudget();
   // Spend guard: a provider at its monthly cap is skipped.
   const all = buildAttempts(messages, opts, provider);
   const attempts = all.filter(a => !overSpendCap(a.provider));
@@ -588,6 +605,7 @@ export async function chatJSON<T>(
 }
 
 export async function visionExtract(base64: string, mimeType: string, instruction: string): Promise<string> {
+  assertRunBudget();
   const primaryModel = process.env.AI_VISION_MODEL ?? DEFAULT_VISION_MODEL;
   const modelsToTry = [primaryModel, ...FALLBACK_VISION_MODELS.filter(m => m !== primaryModel)];
 
@@ -657,6 +675,6 @@ export async function probeTogetherModel(model: string): Promise<ModelProbe> {
     const notServerless = (res.status === 400 || res.status === 404) && !!code && FAILOVER_MODEL_CODES.includes(code);
     return { model, status: notServerless ? "not-serverless" : "error", httpStatus: res.status, code, detail: body.slice(0, 300) };
   } catch (e) {
-    return { model, status: "error", detail: (e as Error).message };
+    return { model, status: "error", detail: describeNetworkError(e, TOGETHER_BASE)?.plain ?? (e as Error).message };
   }
 }

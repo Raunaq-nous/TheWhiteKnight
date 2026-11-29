@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { exaPeopleSearch } from "../../../../lib/exa-client";
 import { apolloPeopleSearch } from "../../../../lib/apollo-client";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 
@@ -185,6 +186,6 @@ export async function POST(req: NextRequest) {
       providers: { exa: exaCards.length, apollo: apolloCards.length },
     });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Contact search failed" }, { status: 500 });
+    return errorResponse(e, "/api/contacts/search", "Contact search failed");
   }
 }

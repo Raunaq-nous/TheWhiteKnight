@@ -13,6 +13,7 @@ Invariants (never weakened): approval gate for every send/submit, LinkedIn draft
 | P1-1 | Sourcing expansion | DONE | d74ccab, b72b3d5, 6bc2ec6, b29ea1a, 04ee5b2 |
 | P1-2 | Career tracks and skill pathways (v1) | DONE | 1f20451 |
 | P2-1 | Feedback capture and playbook proposals | DONE | a95fd9e |
+| P3-1 | End-to-end smoke test (npm run e2e) and plain-English network errors | DONE | see section |
 
 ## P0-1 Resume content and structure
 Status: DONE
@@ -114,3 +115,28 @@ Status: DONE
 - Tests: lib/__tests__/playbook.test.ts (event sanitising and derivation, approval route records the reason, versioning one at a time, removal, cap, scope filtering, proposal validation and refusal of invariant-loosening rules, reflector with a mocked model leaves everything pending, injection into resume and draft prompts).
 
 Verification: npm test 1186 passed (2 opt-in skipped); npm run build clean; tsc no new errors. Resume output is unchanged when the playbook is empty (the block is empty); with rules, run the P0-1 verify command in SERVER-CHECKS.md.
+
+## P3-1 End-to-end smoke test and plain-English network errors
+Status: DONE
+
+Requested after a live failure: login failed with "fetch failed" and nothing said which host or why.
+
+- `npm run e2e [-- <email>]` (scripts/e2e.ts; default account raunaq1509@gmail.com), run on the server against the live database and real providers. Nine steps in order, each PASS or FAIL with the underlying reason, continuing after a failure; exit 0 only if all pass; writes e2e-report.md (gitignored):
+  1. Environment: required setting names present (never values), outbound internet (OpenRouter, Greenhouse), every configured key accepted (new lib/server/services/key-health.ts: free read-only probes of OpenRouter, Together, Upstash, SerpAPI, Resend and a user's own Anthropic or OpenAI key; quota-costing keys are reported "configured, not probed"), plus the existing model health check (ids exist, Together serverless).
+  2. Login: throwaway user created in Redis, wrong password refused, signed in through the real /api/auth/login, session accepted, signed out through /api/auth/logout, user deleted. A failure prints the host and error code.
+  3. Intake: one live job from Anthropic's public Greenhouse board, fetched with the same code as pasting a URL on /ingest, fields parsed by the model (company, role, location checked), saved as a test application.
+  4. Scoring: score, recommendation, and the model and provider that served the call.
+  5. Resume: generated behind the reviewer gate, exported; checks two pages, the reviewer's verdict, no forbidden terms or em dashes in the Word and PDF text (re-checked independently of the export gates), and that both files exist and are valid.
+  6. Drafts: cover letter and outreach draft staged as pending approvals; proves no send was attempted (a counter on the email channel), no email event, nothing approved or consumed.
+  7. Sourcing: one autopilot scan in dry-run mode: counts per source; proves Exa was not called (no exa count and no request to an exa.ai host) and that nothing was saved or logged.
+  8. Skills and playbook: track classification and skill demand for the test job (rules only, so none of your real applications is touched), then GET /api/playbook and POST /api/playbook/propose through the running app signed in as the account.
+  9. Clean-up: test application, staged approvals, playbook proposals (restored to how they were) and any throwaway user are removed and verified gone.
+- Spend cap: `startRunBudget` in lib/ai-gateway.ts adds up every call's cost in the process; once $1 (E2E_SPEND_CAP_USD) is reached further calls are refused with a RunBudgetError and their steps fail with that reason. The call that crosses the line completes, so the overshoot is at most one call. The playbook step's model call runs inside the app process, so it is gated before it starts and its cost is counted from the shared call log; the report shows the total.
+- Secrets: values of any variable named like a key, token, secret or password, plus the keys saved in Settings, are removed from everything printed or written.
+- No sending: the run sets CAREEROS_NO_OPERATOR_NOTIFY=1 (staging an approval normally emails the operator; this switch is honoured only by notify-operator.ts) and approvals are only staged.
+- Dry run: `runAutomation(..., { dryRun: true })` scans, filters and counts; it does not read the alert inbox, fetch JDs, score, draft, save, stage, log, notify or mark anything gone, and it runs even when automation is disabled.
+- Network errors (lib/net-error.ts, lib/server/route-error.ts): Node's "fetch failed" hides the real cause on error.cause. `describeNetworkError` finds the host and code (DNS, refused, timeout, reset, certificate) and says it in plain English; never a URL path, query or key. `installFetchDiagnostics` wraps fetch at server start (instrumentation.ts) and in the browser (client-net-shim), logging `[CareerOS net] request failed: host=... code=...` and rethrowing a NetworkError whose message is the plain sentence. All 29 route error handlers now use `errorResponse`, which logs the cause and answers 502 with `{ error, network: { host, code } }`; the login, register and admin-setup pages show it. The AI client retries a network failure like a 5xx and fails over to the next provider, naming the host.
+- ASSUMPTION: the e2e runs the model-using steps in its own process (so the spend cap is enforced exactly) and uses HTTP only for login and the playbook routes, which need the running app. A run therefore fails steps 2 and 8 with a connection error (host and port shown) when the app is not running.
+- Tests: lib/__tests__/net-error.test.ts, network-failures.test.ts (AI client failover and plain errors, run budget, login route 502 with host and code), e2e-smoke.test.ts (step runner, redaction, report, key check, no-send guards), and dry-run cases in automation-service.test.ts.
+
+Verification: npm test 1215 passed (2 opt-in skipped); npm run build clean; tsc no new errors. The sandbox had no provider keys, no Greenhouse access and no running app, so a full live pass is for the server (SERVER-CHECKS.md). A run here against a scratch database printed every step's failure with its host and code, finished clean-up, wrote the report, and printed none of the fake secret values it was given.

@@ -97,6 +97,8 @@ export type AutomationRunLog = {
   alertUnresolved?: { title: string; company: string; portal: string; reason: string }[];
   // Results per source, and keyed sources skipped for budget.
   bySource?: Record<string, number>;
+  // Set on a dry run (scan and count only; nothing saved, scored or staged).
+  dryRun?: boolean;
   budgetSkipped?: string[];
   // AI scoring failed for this job (e.g. the reasoning-model token-budget
   // exhaustion class of failure) but the job was still saved to the ledger,

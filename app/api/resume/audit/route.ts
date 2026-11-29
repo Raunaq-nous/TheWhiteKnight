@@ -8,6 +8,7 @@ import { ResumeArchetype } from "../../../../lib/resume-archetype";
 import { checkAtsReadability } from "../../../../lib/resume-ats-check";
 import { mergeAtsIssuesIntoDeductions } from "../../../../lib/resume-audit";
 import type { Application } from "../../../../lib/store";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -55,6 +56,6 @@ export async function POST(req: NextRequest) {
     const audit = mergeAtsIssuesIntoDeductions(data, atsResult.issues);
     return NextResponse.json({ audit, atsReadable: atsResult.readable });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Resume audit failed" }, { status: 500 });
+    return errorResponse(e, "/api/resume/audit", "Resume audit failed");
   }
 }
