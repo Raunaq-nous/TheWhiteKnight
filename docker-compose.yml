@@ -10,9 +10,6 @@ services:
       TOGETHER_API_KEY: ${TOGETHER_API_KEY}
       AI_MODEL: ${AI_MODEL:-deepseek-ai/DeepSeek-V4-Pro}
       AI_VISION_MODEL: ${AI_VISION_MODEL:-meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8}
-      UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL}
-      UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN}
-      SESSION_SECRET: ${SESSION_SECRET}
       SETUP_SECRET: ${SETUP_SECRET}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       # Single env var covers both the DB and the admin-profile.json seed.

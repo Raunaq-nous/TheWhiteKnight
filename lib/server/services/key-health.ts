@@ -51,9 +51,6 @@ export async function checkProviderKeys(input: KeyHealthInput = {}): Promise<Key
 
   if (env.OPENROUTER_API_KEY) probes.push({ name: "OpenRouter", where: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/auth/key", headers: bearer(env.OPENROUTER_API_KEY) });
   if (env.TOGETHER_API_KEY) probes.push({ name: "Together AI", where: "TOGETHER_API_KEY", url: "https://api.together.xyz/v1/models", headers: bearer(env.TOGETHER_API_KEY) });
-  const redisUrl = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
-  const redisToken = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
-  if (redisUrl && redisToken) probes.push({ name: "Upstash Redis (accounts)", where: "UPSTASH_REDIS_REST_TOKEN", url: `${redisUrl.replace(/\/$/, "")}/ping`, headers: bearer(redisToken), okDetail: "accepted (PONG)" });
   if (env.SERPAPI_API_KEY) probes.push({ name: "SerpAPI", where: "SERPAPI_API_KEY", url: `https://serpapi.com/account.json?api_key=${encodeURIComponent(env.SERPAPI_API_KEY)}`, headers: {} });
 
   const u = input.userKeys;
@@ -73,11 +70,8 @@ export async function checkProviderKeys(input: KeyHealthInput = {}): Promise<Key
 export function requiredSettings(env: Record<string, string | undefined> = process.env): { name: string; present: boolean; required: boolean; note?: string }[] {
   const has = (...names: string[]) => names.some(n => !!env[n]);
   return [
-    { name: "SESSION_SECRET", present: has("SESSION_SECRET"), required: true, note: "signs login sessions" },
-    { name: "UPSTASH_REDIS_REST_URL (or KV_REST_API_URL)", present: has("UPSTASH_REDIS_REST_URL", "KV_REST_API_URL"), required: true, note: "accounts and invite codes" },
-    { name: "UPSTASH_REDIS_REST_TOKEN (or KV_REST_API_TOKEN)", present: has("UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_TOKEN"), required: true, note: "accounts and invite codes" },
     { name: "OPENROUTER_API_KEY or TOGETHER_API_KEY", present: has("OPENROUTER_API_KEY", "TOGETHER_API_KEY"), required: true, note: "at least one model provider" },
-    { name: "ADMIN_EMAIL", present: has("ADMIN_EMAIL"), required: false, note: "operator notifications" },
+    { name: "ADMIN_EMAIL", present: has("ADMIN_EMAIL"), required: false, note: "the admin account and operator notifications" },
     { name: "NEXT_PUBLIC_APP_URL", present: has("NEXT_PUBLIC_APP_URL"), required: false, note: "links in notification emails" },
     { name: "CAREEROS_DB_PATH", present: has("CAREEROS_DB_PATH"), required: false, note: "defaults to private/careeros.db" },
   ];

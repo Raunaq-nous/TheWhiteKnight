@@ -1,43 +1,18 @@
-// Server-only. JWT session helpers using jose.
-import { SignJWT, jwtVerify } from "jose";
+// Server-only. Sessions are rows in the app's own SQLite database
+// (lib/server/auth.ts); the cookie holds a random token, not the identity.
 import { cookies } from "next/headers";
+import { validateSession, type AuthSession } from "./server/auth";
 
-const COOKIE_NAME = "careeros_session";
-const ALG = "HS256";
+export const COOKIE_NAME = "careeros_session";
 
-function getSecret(): Uint8Array {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret) throw new Error("SESSION_SECRET env var is not set.");
-  return new TextEncoder().encode(secret);
-}
+export type SessionPayload = AuthSession;
 
-export type SessionPayload = {
-  email: string;
-  isAdmin: boolean;
-};
-
-export async function signSession(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ ...payload })
-    .setProtectedHeader({ alg: ALG })
-    .setIssuedAt()
-    .setExpirationTime("30d")
-    .sign(getSecret());
-}
-
+/** The signed-in user for a session token, or null. */
 export async function verifySession(token: string): Promise<SessionPayload | null> {
-  try {
-    const { payload } = await jwtVerify(token, getSecret());
-    return { email: payload.email as string, isAdmin: payload.isAdmin as boolean };
-  } catch {
-    return null;
-  }
+  return validateSession(token);
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
-  if (!token) return null;
-  return verifySession(token);
+  return validateSession(cookieStore.get(COOKIE_NAME)?.value);
 }
-
-export { COOKIE_NAME };

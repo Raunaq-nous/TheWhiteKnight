@@ -43,11 +43,8 @@ Open the file you want to use and replace every `REPLACE_ME` value in the
 | `DUCKDNS_TOKEN` | Shown on your DuckDNS dashboard |
 | `ADMIN_EMAIL` | The email you will log in with |
 | `ADMIN_PASSWORD` | Choose a strong password (min 8 chars) |
-| `SESSION_SECRET` | `openssl rand -hex 32` |
 | `SETUP_SECRET` | `openssl rand -hex 32` |
 | `CRON_SECRET` | `openssl rand -hex 32` |
-| `UPSTASH_REDIS_REST_URL` | Provision free Redis at [upstash.com](https://upstash.com) |
-| `UPSTASH_REDIS_REST_TOKEN` | Same Upstash dashboard |
 | `TOGETHER_API_KEY` | [api.together.ai](https://api.together.ai) → API Keys |
 | `RESEND_API_KEY` | [resend.com](https://resend.com) → API Keys |
 | `OPENROUTER_API_KEY` | [openrouter.ai](https://openrouter.ai) → Keys (optional; used by Hermes) |
@@ -67,8 +64,8 @@ Open the file you want to use and replace every `REPLACE_ME` value in the
 - **TLS**: Caddy handles Let's Encrypt automatically — no Certbot, no manual
   certificate steps. The cert provisions within 60 seconds of first HTTPS hit,
   provided your DuckDNS record is pointing at the server.
-- **Auth store**: Upstash Redis (temporary; a later phase moves auth into local
-  SQLite). Redis is never used for user data.
+- **Auth store**: the app's own SQLite database (users, sessions, invites). No
+  outside service; create the admin with `npm run create-admin -- <email>`.
 - **Cron**: a single crontab entry pings `/api/cron/followups` and
   `/api/cron/automation` every 15 minutes, gated by `CRON_SECRET` (`x-cron-secret`
   header). Both endpoints decide internally whether anything is actually due —

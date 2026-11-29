@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "crypto";
 import { getSession } from "../../../../lib/session";
-import { createInviteCode, listInviteCodes } from "../../../../lib/kv";
+import { createInvite, listInvites } from "../../../../lib/server/auth";
 
 export const runtime = "nodejs";
 
 function generateCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code = "";
-  for (let i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  const bytes = randomBytes(8);
+  for (let i = 0; i < 8; i++) code += chars[bytes[i] % chars.length];
   return code;
 }
 
@@ -15,7 +17,7 @@ function generateCode(): string {
 export async function GET() {
   const session = await getSession();
   if (!session?.isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const codes = await listInviteCodes();
+  const codes = listInvites();
   return NextResponse.json({ codes });
 }
 
@@ -26,6 +28,6 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const code = (body.code as string | undefined)?.toUpperCase() || generateCode();
-  await createInviteCode(code);
+  createInvite(code);
   return NextResponse.json({ code });
 }

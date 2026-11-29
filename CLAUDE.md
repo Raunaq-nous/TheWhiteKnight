@@ -31,7 +31,7 @@ Next.js talks to it via server routes on the user's machine. Vercel is valid onl
 
 ## Known temporary gaps (to be closed in later phases)
 
-- **Auth on Upstash Redis (temporary).** User accounts and invite codes still live on Redis. A later phase moves auth into the local SQLite DB to make each instance fully self-contained. Until then, auth requires a Redis connection.
+- **Auth is in SQLite (done).** Users, sessions (hashed tokens, 30 days) and invites live in the local DB; login makes no outbound call. `npm run create-admin -- <ADMIN_EMAIL>` creates or resets the admin. The gate is `proxy.ts` (Node runtime).
 - **careeros-theme stays in localStorage** by design. It is a per-device display preference, not user data. It is never included in export/import.
 
 ## Development branch

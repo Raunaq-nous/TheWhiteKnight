@@ -10,9 +10,9 @@ function fetchFailed(code: string, hostname: string, extra: Record<string, unkno
 
 describe("describeNetworkError", () => {
   it("names the host and code behind a bare 'fetch failed'", () => {
-    const info = describeNetworkError(fetchFailed("ENOTFOUND", "us1-fake-12345.upstash.io"));
-    expect(info).toMatchObject({ host: "us1-fake-12345.upstash.io", code: "ENOTFOUND" });
-    expect(info!.plain).toMatch(/login database \(Upstash\)/);
+    const info = describeNetworkError(fetchFailed("ENOTFOUND", "db.example.test"));
+    expect(info).toMatchObject({ host: "db.example.test", code: "ENOTFOUND" });
+    expect(info!.plain).toMatch(/Could not find db\.example\.test/);
     expect(info!.plain).toMatch(/DNS|internet/);
     expect(info!.plain).not.toMatch(/fetch failed/);
   });

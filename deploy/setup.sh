@@ -31,13 +31,8 @@ ADMIN_EMAIL="REPLACE_ME"               # e.g. you@example.com
 ADMIN_PASSWORD="REPLACE_ME"            # min 8 chars; choose a strong password
 
 # Secrets — generate each with:  openssl rand -hex 32
-SESSION_SECRET="REPLACE_ME"
 SETUP_SECRET="REPLACE_ME"
 CRON_SECRET="REPLACE_ME"
-
-# Upstash Redis (auth store) — provision free tier at https://upstash.com
-UPSTASH_REDIS_REST_URL="REPLACE_ME"    # https://YOUR-DB.upstash.io
-UPSTASH_REDIS_REST_TOKEN="REPLACE_ME"
 
 # AI providers
 TOGETHER_API_KEY="REPLACE_ME"          # https://api.together.ai → API Keys
@@ -188,9 +183,6 @@ NODE_ENV=production
 
 # Auth
 ADMIN_EMAIL=${ADMIN_EMAIL}
-UPSTASH_REDIS_REST_URL=${UPSTASH_REDIS_REST_URL}
-UPSTASH_REDIS_REST_TOKEN=${UPSTASH_REDIS_REST_TOKEN}
-SESSION_SECRET=${SESSION_SECRET}
 SETUP_SECRET=${SETUP_SECRET}
 
 # Cron

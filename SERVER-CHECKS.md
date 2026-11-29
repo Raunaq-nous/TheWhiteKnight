@@ -94,4 +94,25 @@ pm2 logs careeros --lines 300 --nostream | grep -E "CareerOS net|failed \(networ
 ```
 The nine steps: environment and keys, login (throwaway user, real route), intake (a live Anthropic Greenhouse job), scoring (shows the serving model), resume (two pages, reviewer verdict, forbidden terms, PDF and Word files), drafts (staged, nothing sent), sourcing (dry run, Exa not called), skills and playbook, clean-up. Each prints PASS or FAIL with the reason and the run continues after a failure.
 
-Expect: the run takes a few minutes and costs a few cents; it leaves no application, approval, user or playbook proposal behind (step 9 says so); `pm2 logs` shows no email sent. A login failure shows `host=<...upstash.io> code=<ENOTFOUND|ECONNREFUSED|...>` in step 2 and the app's login page shows the same plain sentence instead of "fetch failed". The dry run does read the keyed job sources (SerpAPI, JSearch and similar), so it uses a little of their monthly free quota.
+Expect: the run takes a few minutes and costs a few cents; it leaves no application, approval, user or playbook proposal behind (step 9 says so); `pm2 logs` shows no email sent. A failed sign-in shows "Wrong email or password" on the login page. The dry run does read the keyed job sources (SerpAPI, JSearch and similar), so it uses a little of their monthly free quota.
+
+## P3-2 Authentication in SQLite (no Upstash)
+Deploy, then create your account on the server (the password is typed without being shown):
+```
+cd /path/to/app            # the directory with package.json and private/
+git pull origin claude/analyze-repo-structure-pXSLI
+npm ci
+npm run build
+# ADMIN_EMAIL must be set in the server's .env (it is the admin's address):
+grep -c '^ADMIN_EMAIL=.' .env
+set -a; . ./.env; set +a   # so create-admin sees ADMIN_EMAIL and CAREEROS_DB_PATH, if you set them
+npm run create-admin -- "$ADMIN_EMAIL"
+pm2 restart careeros       # or: systemctl restart careeros
+```
+Verify (replace the host; nothing here needs Upstash):
+```
+curl -s -o /dev/null -w "%{http_code}\n" https://<host>/api/score                          # 401 without a session
+curl -s -X POST -H "Content-Type: application/json" -d '{"email":"'"$ADMIN_EMAIL"'","password":"wrong-password"}' https://<host>/api/auth/login   # {"error":"Wrong email or password"}
+sqlite3 private/careeros.db "select email, role, created_at from users; select count(*) from sessions;"   # your admin row, and live sessions
+```
+Then sign in at /login, make an invite in the app (Settings), and register a second user with it in a private window. To reset a forgotten password, run `npm run create-admin -- "$ADMIN_EMAIL"` again (it signs you out everywhere). The old `UPSTASH_REDIS_REST_*`, `KV_REST_API_*` and `SESSION_SECRET` settings are no longer read; remove them from `.env`. Accounts and invites that were in Upstash are not migrated (the database was archived); your data in SQLite is keyed by email, so signing up again with the same email shows it all.

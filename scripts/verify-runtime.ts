@@ -3,7 +3,7 @@
  *
  * Run:  npx tsx scripts/verify-runtime.ts
  *
- * No Upstash, no LLM, no browser required.
+ * No LLM, no browser required.
  * Uses a fresh temp dir for the DB; never touches the real private/ data.
  * Exits non-zero if any check fails.
  */

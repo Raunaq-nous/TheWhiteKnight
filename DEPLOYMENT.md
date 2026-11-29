@@ -8,12 +8,12 @@ CareerOS is designed to run on **your own machine or a VPS you control.** The SQ
 
 ```bash
 cp .env.example .env.local
-# Fill in TOGETHER_API_KEY, SESSION_SECRET, SETUP_SECRET, ADMIN_EMAIL
+# Fill in TOGETHER_API_KEY, ADMIN_EMAIL
 npm install
 npm run dev
 ```
 
-Visit `http://localhost:3000`. On first run, POST to `/api/admin/setup` with your chosen password and setup secret to create your admin account.
+Visit `http://localhost:3000`. On first run create your admin account on the server with `npm run create-admin -- <ADMIN_EMAIL>` (it asks for the password without showing it).
 
 ### Own VPS deploy (recommended for always-on access)
 
@@ -34,7 +34,6 @@ If you deploy to Vercel anyway, add these environment variables:
 | `TOGETHER_API_KEY` | Your Together AI API key |
 | `AI_MODEL` | `deepseek-ai/DeepSeek-V4-Pro` |
 | `AI_VISION_MODEL` | `meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8` |
-| `SESSION_SECRET` | 32 random chars (`openssl rand -base64 32`) |
 | `SETUP_SECRET` | One-time secret for admin account creation |
 | `ADMIN_EMAIL` | Your email address |
 

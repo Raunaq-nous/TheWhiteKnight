@@ -135,6 +135,33 @@ function applySchema(db: Database.Database) {
     );
 
     CREATE INDEX IF NOT EXISTS idx_feedback_user ON feedback_events (user_email, id DESC);
+
+    -- Authentication (lib/server/auth.ts): users, sessions and invites live
+    -- here so login never depends on an outside service. A session stores
+    -- only the SHA-256 of its token; the token itself is only in the cookie.
+    CREATE TABLE IF NOT EXISTS users (
+      email          TEXT PRIMARY KEY,
+      password_hash  TEXT NOT NULL,
+      role           TEXT NOT NULL DEFAULT 'user',
+      created_at     TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash  TEXT PRIMARY KEY,
+      user_email  TEXT NOT NULL,
+      created_at  TEXT NOT NULL,
+      expires_at  TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_email);
+    CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions (expires_at);
+
+    CREATE TABLE IF NOT EXISTS invites (
+      code        TEXT PRIMARY KEY,
+      used        INTEGER NOT NULL DEFAULT 0,
+      used_by     TEXT,
+      created_at  TEXT NOT NULL
+    );
   `);
 
   // Additive migrations for DBs created before these columns existed.

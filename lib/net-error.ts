@@ -26,7 +26,6 @@ export type NetErrorInfo = {
 const SERVICE_NAMES: [RegExp, string][] = [
   [/(^|\.)openrouter\.ai$/, "OpenRouter"],
   [/(^|\.)together\.(xyz|ai)$/, "Together AI"],
-  [/(^|\.)upstash\.io$/, "the login database (Upstash)"],
   [/(^|\.)greenhouse\.io$/, "Greenhouse"],
   [/(^|\.)jina\.ai$/, "Jina Reader"],
   [/(^|\.)exa\.ai$/, "Exa"],

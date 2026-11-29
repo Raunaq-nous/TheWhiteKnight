@@ -12,6 +12,8 @@ import CodeBrain from "../code-brain";
 import { Logo, ThemeToggle } from "../components";
 import { plainErrorMessage } from "../../lib/net-error";
 
+const WRONG_LOGIN = "Wrong email or password";
+
 type BrainState = { phase: number; focusX: number; focusY: number; scale: number; reach: number; labels: "none" | "hover" | "all" };
 
 type SectionDef = {
@@ -107,11 +109,13 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error || "Login failed"); return; }
+      if (!res.ok) { setError(res.status === 400 ? (data.error || WRONG_LOGIN) : WRONG_LOGIN); return; }
       router.push("/");
       router.refresh();
     } catch (e) {
-      setError(plainErrorMessage(e, "Could not reach the server. Please try again."));
+      // Whatever went wrong, a failed sign-in never shows a technical error.
+      console.error("[CareerOS] sign-in request failed:", plainErrorMessage(e));
+      setError(WRONG_LOGIN);
     } finally {
       setLoading(false);
     }
