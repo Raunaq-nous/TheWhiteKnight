@@ -1,51 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
-import { getUser, createUser, getInviteCode, markInviteUsed } from "../../../../lib/kv";
-import { signSession, COOKIE_NAME } from "../../../../lib/session";
-import { errorResponse } from "../../../../lib/server/route-error";
+import { registerWithInvite, createSession, sessionCookieOptions, MIN_PASSWORD_LENGTH } from "../../../../lib/server/auth";
+import { COOKIE_NAME } from "../../../../lib/session";
 
 export const runtime = "nodejs";
 
+const REFUSALS = {
+  invalid_invite: { error: "Invalid invite code", status: 400 },
+  invite_used: { error: "This invite code has already been used", status: 400 },
+  exists: { error: "An account with this email already exists", status: 409 },
+} as const;
+
 export async function POST(req: NextRequest) {
   try {
-    const { email, password, inviteCode } = await req.json() as { email: string; password: string; inviteCode: string };
+    const { email, password, inviteCode } = await req.json().catch(() => ({})) as { email?: string; password?: string; inviteCode?: string };
 
     if (!email || !password || !inviteCode) {
       return NextResponse.json({ error: "Email, password, and invite code are required" }, { status: 400 });
     }
-    if (password.length < 8) {
-      return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      return NextResponse.json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` }, { status: 400 });
     }
 
-    // Validate invite code
-    const invite = await getInviteCode(inviteCode.trim());
-    if (!invite) {
-      return NextResponse.json({ error: "Invalid invite code" }, { status: 400 });
-    }
-    if (invite.used) {
-      return NextResponse.json({ error: "This invite code has already been used" }, { status: 400 });
+    const result = await registerWithInvite(email, password, inviteCode.trim());
+    if (!result.ok) {
+      const r = REFUSALS[result.reason];
+      return NextResponse.json({ error: r.error }, { status: r.status });
     }
 
-    // Check if user already exists
-    if (await getUser(email)) {
-      return NextResponse.json({ error: "An account with this email already exists" }, { status: 409 });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 12);
-    await createUser(email, passwordHash, false);
-    await markInviteUsed(inviteCode.trim(), email);
-
-    const token = await signSession({ email: email.toLowerCase(), isAdmin: false });
-    const res = NextResponse.json({ ok: true, email: email.toLowerCase() });
-    res.cookies.set(COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30,
-      path: "/",
-    });
+    const res = NextResponse.json({ ok: true, email: result.user.email });
+    res.cookies.set(COOKIE_NAME, createSession(result.user.email), sessionCookieOptions());
     return res;
-  } catch (e: any) {
-    return errorResponse(e, "/api/auth/register", "Registration failed");
+  } catch (e) {
+    console.error("[CareerOS] /api/auth/register failed:", e instanceof Error ? e.message : e);
+    return NextResponse.json({ error: "Could not create the account. Check the details and try again." }, { status: 500 });
   }
 }

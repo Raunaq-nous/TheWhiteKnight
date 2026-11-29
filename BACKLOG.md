@@ -14,6 +14,7 @@ Invariants (never weakened): approval gate for every send/submit, LinkedIn draft
 | P1-2 | Career tracks and skill pathways (v1) | DONE | 1f20451 |
 | P2-1 | Feedback capture and playbook proposals | DONE | a95fd9e |
 | P3-1 | End-to-end smoke test (npm run e2e) and plain-English network errors | DONE | e3fcc0f |
+| P3-2 | Authentication moved from Upstash into SQLite | DONE | see section |
 
 ## P0-1 Resume content and structure
 Status: DONE
@@ -140,3 +141,19 @@ Requested after a live failure: login failed with "fetch failed" and nothing sai
 - Tests: lib/__tests__/net-error.test.ts, network-failures.test.ts (AI client failover and plain errors, run budget, login route 502 with host and code), e2e-smoke.test.ts (step runner, redaction, report, key check, no-send guards), and dry-run cases in automation-service.test.ts.
 
 Verification: npm test 1215 passed (2 opt-in skipped); npm run build clean; tsc no new errors. The sandbox had no provider keys, no Greenhouse access and no running app, so a full live pass is for the server (SERVER-CHECKS.md). A run here against a scratch database printed every step's failure with its host and code, finished clean-up, wrote the report, and printed none of the fake secret values it was given.
+
+## P3-2 Authentication moved from Upstash into SQLite
+Status: DONE
+
+Cause: the app's Upstash database was archived after 30+ days idle, so every sign-in failed with "fetch failed".
+
+- lib/server/auth.ts: users (email, bcrypt hash, role, created), sessions (SHA-256 of a random 256-bit token, user, 30-day expiry) and invites (code, used, used by) are tables in careeros.db. Password hashing is unchanged (bcrypt, cost 12). Sign-in compares against a dummy hash for an unknown email, so "no such user" and "wrong password" look and time the same. The cookie is the same: httpOnly, SameSite=Lax, Secure in production, 30 days, but now holds only an opaque token; signing out deletes the session row, so a copied token dies too.
+- The gate is now proxy.ts (renamed from middleware.ts, which Next 16 deprecates): Next 16 runs it on the Node runtime, so it validates the session against SQLite on every request (a forged or expired cookie is 401 on API routes and a redirect to /login on pages). Verified against a real `next start`.
+- Removed: lib/kv.ts, the @upstash/redis dependency, UPSTASH_REDIS_REST_*, KV_REST_API_* and SESSION_SECRET (nothing signs a JWT any more) from code, .env.example, docker-compose, deploy scripts and docs. Login, register, logout, admin setup and invites make no outbound call (a test makes fetch throw and scans the source).
+- `npm run create-admin -- <email>` (scripts/create-admin.ts): asks for the password twice without echo (works piped too), creates the admin or resets the password and signs the account out everywhere. When ADMIN_EMAIL is set, only that address is accepted. /api/admin/setup still works (SETUP_SECRET, ADMIN_EMAIL).
+- Invites work as before (admin creates, one use each); registering is one transaction, so one invite creates one account and a refused sign-up does not burn it. New accounts are never admins.
+- A failed sign-in always shows "Wrong email or password": wrong password, unknown email, even an internal error (its real cause goes to the server log). The login page shows that text for every failure.
+- ASSUMPTION: accounts and invites that lived in Upstash are lost (it was archived), so there is no migration; the admin is recreated with create-admin. Application data is keyed by email, so it reappears for the same address.
+- Tests: lib/__tests__/auth.test.ts (18): register with an invite, sign in (cookie flags, only the hash stored), sign out, expired and forged sessions, the gate, wrong password and unknown email, internal failure, admin create and reset, invites, setup route, the password prompt hides input, and no network call (fetch throws). The e2e smoke test and its key check no longer need Redis.
+
+Verification: npm test 1233 passed (2 opt-in skipped); npm run build clean; tsc no new errors; a real `next start` check of create-admin, sign-in, protected route, forged cookie and sign-out.

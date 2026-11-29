@@ -9,7 +9,6 @@ This is a local-first app. The canonical data store is a SQLite file on your own
 - Node 20 or later (`node --version`)
 - npm 10 or later (`npm --version`)
 - LibreOffice headless (`soffice --version`) — converts the generated resume `.docx` to `.pdf`. Install just the Writer component: `apt-get install --no-install-recommends libreoffice-writer` (Debian/Ubuntu) or `apk add libreoffice-writer` (Alpine, already in the Docker image). Measured footprint: ~190MB RSS per conversion, for a few seconds; conversions are serialized so this never multiplies.
-- An [Upstash Redis](https://upstash.com/) database (used for auth/sessions until a later phase moves auth into SQLite)
 - A [Together AI](https://api.together.ai/) API key for AI generation
 
 ---
@@ -37,10 +36,7 @@ Open `.env.local` and fill in every value:
 | `TOGETHER_API_KEY` | [api.together.ai](https://api.together.ai) → API Keys |
 | `AI_MODEL` | Leave as `deepseek-ai/DeepSeek-V4-Pro` or pick another Together model — this is the "drafting" tier only (resume/cover-letter/pitch prose); every other task (scoring, extraction, selection) defaults to a non-reasoning model and has its own optional override, see the env vars reference below |
 | `AI_VISION_MODEL` | Leave as-is, or pick any multimodal Together model |
-| `UPSTASH_REDIS_REST_URL` | Upstash console → your database → REST API URL |
-| `UPSTASH_REDIS_REST_TOKEN` | Upstash console → your database → REST API Token |
-| `SESSION_SECRET` | Run: `openssl rand -base64 32` |
-| `SETUP_SECRET` | Any secret string; used once to create the admin account, then can be removed |
+| `SETUP_SECRET` | Optional. Any secret string for the one-time web setup route below; `npm run create-admin` needs none |
 | `ADMIN_EMAIL` | The email address for the admin (your) account |
 | `CAREEROS_PRIVATE_DIR` | Optional. Directory that contains `careeros.db` and `admin-profile.json`. Defaults to `private/` next to the repo. Set this when running in Docker (`/data/private`) or when you want both files in a custom location. |
 | `CAREEROS_DB_PATH` | Optional. Overrides just the DB path; takes precedence over `CAREEROS_PRIVATE_DIR`. Not needed when `CAREEROS_PRIVATE_DIR` is set. |
@@ -209,10 +205,7 @@ If you prefer containers, see the `Dockerfile` and `docker-compose.yml` at the r
 | `AI_MODEL_COMPANY_DISCOVERY` | No | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | AI company discovery |
 | `AI_MODEL_AUDIT` | No | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | Adversarial resume audit scoring |
 | `AI_VISION_MODEL` | No | `meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8` | Vision/image extraction |
-| `UPSTASH_REDIS_REST_URL` | Yes | — | Auth (users, sessions) |
-| `UPSTASH_REDIS_REST_TOKEN` | Yes | — | Auth token |
-| `SESSION_SECRET` | Yes | — | JWT signing secret (32+ random chars) |
-| `SETUP_SECRET` | Yes (once) | — | Admin account creation guard |
+| `SETUP_SECRET` | No | — | Guard for the one-time `/api/admin/setup` route (`npm run create-admin` needs none) |
 | `ADMIN_EMAIL` | Yes | — | Admin account email; ties profile seed |
 | `CAREEROS_PRIVATE_DIR` | No | `private/` (next to repo) | Directory for `careeros.db` and `admin-profile.json`; set to `/data/private` in Docker |
 | `CAREEROS_DB_PATH` | No | `$CAREEROS_PRIVATE_DIR/careeros.db` | Override just the DB path; takes precedence over `CAREEROS_PRIVATE_DIR` |

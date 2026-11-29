@@ -107,12 +107,11 @@ describe("provider key check", () => {
       seen.push({ url, auth: String(init.headers.Authorization ?? init.headers["x-api-key"] ?? "") });
       if (url.includes("openrouter.ai")) return reply(200);
       if (url.includes("together.xyz")) return reply(401, '{"error":"invalid"}');
-      if (url.includes("upstash")) return reply(200);
       if (url.includes("resend.com")) return reply(401, '{"name":"restricted_api_key"}');
       return reply(500);
     }) as unknown as typeof fetch;
     const keys = await checkProviderKeys({
-      env: { OPENROUTER_API_KEY: "or-secret-123456", TOGETHER_API_KEY: "tg-secret-123456", UPSTASH_REDIS_REST_URL: "https://x.upstash.io/", UPSTASH_REDIS_REST_TOKEN: "up-secret-123456", JSEARCH_API_KEY: "js-secret-123456" },
+      env: { OPENROUTER_API_KEY: "or-secret-123456", TOGETHER_API_KEY: "tg-secret-123456", JSEARCH_API_KEY: "js-secret-123456" },
       userKeys: { resendApiKey: "re-secret-123456" },
       fetchImpl: f,
     });
@@ -120,11 +119,10 @@ describe("provider key check", () => {
     expect(by["OpenRouter"]).toMatchObject({ valid: true, where: "OPENROUTER_API_KEY" });
     expect(by["Together AI"].valid).toBe(false);
     expect(by["Together AI"].detail).toMatch(/rejected by the provider \(HTTP 401\)/);
-    expect(by["Upstash Redis (accounts)"]).toMatchObject({ valid: true, detail: "accepted (PONG)" });
     expect(by["Resend"]).toMatchObject({ valid: true, detail: "accepted (send-only key)" });
     expect(by["JSearch"]).toMatchObject({ valid: null });
     expect(by["JSearch"].detail).toMatch(/not probed/);
-    expect(seen.find(s => s.url === "https://x.upstash.io/ping")).toBeTruthy();
+    expect(Object.keys(by).some(n => /upstash|redis/i.test(n))).toBe(false);
     expect(JSON.stringify(keys)).not.toMatch(/secret-123456/);
   });
 
@@ -137,10 +135,10 @@ describe("provider key check", () => {
 
   it("no keys configured means nothing probed; required settings report names only", async () => {
     expect(await checkProviderKeys({ env: {}, fetchImpl: vi.fn() as unknown as typeof fetch })).toEqual([]);
-    const s = requiredSettings({ SESSION_SECRET: "x", OPENROUTER_API_KEY: "y" });
-    expect(s.find(x => x.name === "SESSION_SECRET")?.present).toBe(true);
+    const s = requiredSettings({ OPENROUTER_API_KEY: "y" });
     expect(s.find(x => x.name.startsWith("OPENROUTER_API_KEY or"))?.present).toBe(true);
-    expect(s.find(x => x.name.startsWith("UPSTASH_REDIS_REST_URL"))?.present).toBe(false);
+    // No outside database or session secret is needed any more.
+    expect(s.some(x => /UPSTASH|KV_REST|SESSION_SECRET/.test(x.name))).toBe(false);
     expect(JSON.stringify(s)).not.toMatch(/"x"|"y"/);
   });
 });

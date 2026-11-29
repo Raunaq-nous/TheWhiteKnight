@@ -1,0 +1,179 @@
+// AUTHENTICATION, in the app's own SQLite database. Nothing here makes a
+// network call: users, sessions and invites are rows in careeros.db.
+//   - Passwords: bcrypt (cost 12), as before.
+//   - Sessions: a random 256-bit token lives only in the httpOnly cookie; the
+//     database keeps its SHA-256, the user and an expiry (30 days). A stolen
+//     database therefore cannot be replayed as cookies.
+//   - Roles: "admin" or "user". ADMIN_EMAIL names the admin account.
+import { createHash, randomBytes } from "crypto";
+import bcrypt from "bcryptjs";
+import { getDb } from "./db";
+
+export const SESSION_DAYS = 30;
+export const MIN_PASSWORD_LENGTH = 8;
+export type Role = "admin" | "user";
+export type AuthUser = { email: string; role: Role; createdAt: string };
+export type AuthSession = { email: string; isAdmin: boolean };
+
+export const normaliseEmail = (email: string): string => String(email ?? "").trim().toLowerCase();
+const sha256 = (s: string): string => createHash("sha256").update(s).digest("hex");
+
+// ─── Passwords ──────────────────────────────────────────────────────────────
+
+const BCRYPT_COST = 12;
+export const hashPassword = (password: string): Promise<string> => bcrypt.hash(password, BCRYPT_COST);
+
+// Compared against when the email is unknown, so "no such user" and "wrong
+// password" take the same time and cannot be told apart from outside.
+let dummyHash: Promise<string> | null = null;
+const dummy = () => (dummyHash ??= bcrypt.hash("not-a-real-password", BCRYPT_COST));
+
+// ─── Users ──────────────────────────────────────────────────────────────────
+
+type UserRow = { email: string; password_hash: string; role: string; created_at: string };
+
+export function getUserRecord(email: string): (AuthUser & { passwordHash: string }) | null {
+  const row = getDb().prepare("SELECT * FROM users WHERE email = ?").get(normaliseEmail(email)) as UserRow | undefined;
+  return row ? { email: row.email, passwordHash: row.password_hash, role: row.role === "admin" ? "admin" : "user", createdAt: row.created_at } : null;
+}
+
+export function userExists(email: string): boolean {
+  return !!getDb().prepare("SELECT 1 FROM users WHERE email = ?").get(normaliseEmail(email));
+}
+
+export async function createUser(email: string, password: string, role: Role = "user"): Promise<AuthUser> {
+  const e = normaliseEmail(email);
+  if (!e || !e.includes("@")) throw new Error("A valid email is required");
+  if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  if (userExists(e)) throw new Error("An account with this email already exists");
+  const createdAt = new Date().toISOString();
+  getDb().prepare("INSERT INTO users (email, password_hash, role, created_at) VALUES (?, ?, ?, ?)").run(e, await hashPassword(password), role, createdAt);
+  return { email: e, role, createdAt };
+}
+
+/** Removes a user and every session of theirs. Their data rows are left alone. */
+export function deleteUser(email: string): void {
+  const e = normaliseEmail(email);
+  const db = getDb();
+  db.prepare("DELETE FROM sessions WHERE user_email = ?").run(e);
+  db.prepare("DELETE FROM users WHERE email = ?").run(e);
+}
+
+/**
+ * Creates the account as admin, or resets an existing account's password and
+ * makes it admin. Every existing session of the account is signed out.
+ */
+export async function createOrResetAdmin(email: string, password: string): Promise<{ email: string; created: boolean }> {
+  const e = normaliseEmail(email);
+  if (!e || !e.includes("@")) throw new Error("A valid email is required");
+  if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  const hash = await hashPassword(password);
+  const db = getDb();
+  const existed = userExists(e);
+  if (existed) db.prepare("UPDATE users SET password_hash = ?, role = 'admin' WHERE email = ?").run(hash, e);
+  else db.prepare("INSERT INTO users (email, password_hash, role, created_at) VALUES (?, ?, 'admin', ?)").run(e, hash, new Date().toISOString());
+  db.prepare("DELETE FROM sessions WHERE user_email = ?").run(e);
+  return { email: e, created: !existed };
+}
+
+/** The user when the email and password match; null otherwise (same work either way). */
+export async function verifyCredentials(email: string, password: string): Promise<AuthUser | null> {
+  const user = getUserRecord(email);
+  const ok = await bcrypt.compare(String(password ?? ""), user?.passwordHash ?? await dummy());
+  return user && ok ? { email: user.email, role: user.role, createdAt: user.createdAt } : null;
+}
+
+// ─── Sessions ───────────────────────────────────────────────────────────────
+
+/** A new session for the user: returns the token (for the cookie); only its hash is stored. */
+export function createSession(email: string, now: Date = new Date()): string {
+  const token = randomBytes(32).toString("base64url");
+  const expires = new Date(now.getTime() + SESSION_DAYS * 86_400_000);
+  const db = getDb();
+  db.prepare("INSERT INTO sessions (token_hash, user_email, created_at, expires_at) VALUES (?, ?, ?, ?)").run(sha256(token), normaliseEmail(email), now.toISOString(), expires.toISOString());
+  // Housekeeping: expired sessions are removed as new ones are made.
+  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(now.toISOString());
+  return token;
+}
+
+/** The signed-in user for a token, or null when unknown, expired or the user is gone. */
+export function validateSession(token: string | undefined | null, now: Date = new Date()): AuthSession | null {
+  if (!token || token.length < 20 || token.length > 200) return null;
+  const db = getDb();
+  const hash = sha256(token);
+  const row = db.prepare(`
+    SELECT s.expires_at AS expires_at, u.email AS email, u.role AS role
+    FROM sessions s JOIN users u ON u.email = s.user_email
+    WHERE s.token_hash = ?
+  `).get(hash) as { expires_at: string; email: string; role: string } | undefined;
+  if (!row) return null;
+  if (row.expires_at <= now.toISOString()) {
+    db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hash);
+    return null;
+  }
+  return { email: row.email, isAdmin: row.role === "admin" };
+}
+
+export function deleteSession(token: string | undefined | null): void {
+  if (token) getDb().prepare("DELETE FROM sessions WHERE token_hash = ?").run(sha256(token));
+}
+
+/** Cookie options: httpOnly, SameSite=Lax, Secure in production, 30 days. */
+export function sessionCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    maxAge: 60 * 60 * 24 * SESSION_DAYS,
+    path: "/",
+  };
+}
+
+// ─── Invites ────────────────────────────────────────────────────────────────
+
+export type Invite = { code: string; used: boolean; usedBy: string | null; createdAt: string };
+type InviteRow = { code: string; used: number; used_by: string | null; created_at: string };
+const toInvite = (r: InviteRow): Invite => ({ code: r.code, used: r.used === 1, usedBy: r.used_by, createdAt: r.created_at });
+
+export function createInvite(code: string): void {
+  getDb().prepare("INSERT OR IGNORE INTO invites (code, used, used_by, created_at) VALUES (?, 0, NULL, ?)").run(code, new Date().toISOString());
+}
+
+export function getInvite(code: string): Invite | null {
+  const r = getDb().prepare("SELECT * FROM invites WHERE code = ?").get(code) as InviteRow | undefined;
+  return r ? toInvite(r) : null;
+}
+
+export function listInvites(): Invite[] {
+  return (getDb().prepare("SELECT * FROM invites ORDER BY created_at DESC").all() as InviteRow[]).map(toInvite);
+}
+
+/** Marks an invite used; false when it does not exist or was already used (so two sign-ups cannot share one). */
+export function useInvite(code: string, email: string): boolean {
+  return getDb().prepare("UPDATE invites SET used = 1, used_by = ? WHERE code = ? AND used = 0").run(normaliseEmail(email), code).changes === 1;
+}
+
+export type RegisterResult = { ok: true; user: AuthUser } | { ok: false; reason: "invalid_invite" | "invite_used" | "exists" };
+
+/**
+ * Creates an account from an invite code. The check, the account and the
+ * invite being marked used happen in one transaction, so one invite can
+ * only ever create one account. New accounts are never admins.
+ */
+export async function registerWithInvite(email: string, password: string, code: string): Promise<RegisterResult> {
+  const e = normaliseEmail(email);
+  if (!e || !e.includes("@")) throw new Error("A valid email is required");
+  if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  const hash = await hashPassword(password); // slow work stays outside the transaction
+  const db = getDb();
+  return db.transaction((): RegisterResult => {
+    const invite = getInvite(code);
+    if (!invite) return { ok: false, reason: "invalid_invite" };
+    if (invite.used) return { ok: false, reason: "invite_used" };
+    if (userExists(e)) return { ok: false, reason: "exists" };
+    const createdAt = new Date().toISOString();
+    db.prepare("INSERT INTO users (email, password_hash, role, created_at) VALUES (?, ?, 'user', ?)").run(e, hash, createdAt);
+    useInvite(code, e);
+    return { ok: true, user: { email: e, role: "user", createdAt } };
+  })();
+}

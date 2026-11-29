@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+// Next 16 runs this on the Node.js runtime, so it can check the session
+// against the app's own SQLite database.
 import { verifySession, COOKIE_NAME } from "./lib/session";
 
 const PUBLIC_PATHS = ["/login", "/register", "/onboard", "/admin/setup", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/admin/setup"];
@@ -7,7 +9,7 @@ const PUBLIC_PATHS = ["/login", "/register", "/onboard", "/admin/setup", "/api/a
 // no session, so the client gets a real JSON response instead of a redirect.
 const AUTH_STATUS_PATHS = ["/api/auth/me"];
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Allow public paths and auth-status checks straight through to their route handlers.

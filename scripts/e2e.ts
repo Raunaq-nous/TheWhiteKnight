@@ -20,14 +20,13 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { randomUUID, randomBytes } from "crypto";
-import bcrypt from "bcryptjs";
 
 // Must be set before anything stages an approval: the run stages real
 // approvals but must not email the operator about them.
 process.env.CAREEROS_NO_OPERATOR_NOTIFY = "1";
 
 import "../lib/server/gateway-store";
-import { installFetchDiagnostics, describeNetworkError } from "../lib/net-error";
+import { installFetchDiagnostics } from "../lib/net-error";
 import { addAiCallListener, startRunBudget, endRunBudget, runBudgetStatus, type AiCallRecord } from "../lib/ai-gateway";
 import { runStep, redactor, secretValues, renderStepConsole, renderReport, describeFailure, type StepResult, type Checker } from "../lib/e2e";
 import { getDb } from "../lib/server/db";
@@ -49,8 +48,8 @@ import { extractDocxText, runConfidentialityGate } from "../lib/resume-confident
 import { htmlToText } from "../lib/jd-fetch";
 import { rulesAnnotation, aggregateDemand, jobSkillsFromApps, rateSkillCoverage } from "../lib/skill-demand";
 import { CAREER_TRACKS } from "../lib/career-tracks";
-import { createUser, deleteUser, getUser } from "../lib/kv";
-import { signSession, COOKIE_NAME } from "../lib/session";
+import { createUser, deleteUser, userExists, createSession, deleteSession, validateSession } from "../lib/server/auth";
+import { COOKIE_NAME } from "../lib/session";
 import type { Application } from "../lib/store";
 import type { ProviderSettings } from "../lib/ai-client";
 
@@ -103,6 +102,7 @@ const providerSettings: ProviderSettings | undefined = modelSettings && modelSet
 let testApp: Application | null = null;
 let jdText = "";
 const stagedApprovalIds: string[] = [];
+const sessionTokens: string[] = [];
 let outDir: string | null = null;
 let proposalsBefore: { had: boolean; data: string | null } | null = null;
 const testUser = { email: `e2e-${randomBytes(4).toString("hex")}@careeros-e2e.invalid`, password: randomBytes(18).toString("base64url") };
@@ -185,13 +185,11 @@ async function step2Login(c: Checker): Promise<void> {
   let created = false;
   try {
     try {
-      const hash = await bcrypt.hash(testUser.password, 10);
-      await createUser(testUser.email, hash, false);
+      await createUser(testUser.email, testUser.password, "user");
       created = true;
       c.check("throwaway user created", true, undefined, testUser.email);
     } catch (e) {
-      const net = describeNetworkError(e);
-      c.check("throwaway user created", false, net ? `${net.plain} [host=${net.host ?? "?"} code=${net.code ?? "?"}]` : describeFailure(e));
+      c.check("throwaway user created", false, describeFailure(e));
       return;
     }
 
@@ -211,8 +209,8 @@ async function step2Login(c: Checker): Promise<void> {
   } finally {
     if (created) {
       try {
-        await deleteUser(testUser.email);
-        c.check("throwaway user deleted", !(await getUser(testUser.email)), "the account still exists in Redis");
+        deleteUser(testUser.email);
+        c.check("throwaway user deleted", !userExists(testUser.email), "the account still exists");
       } catch (e) { c.check("throwaway user deleted", false, describeFailure(e)); }
     }
   }
@@ -418,7 +416,9 @@ async function step8SkillsPlaybook(c: Checker): Promise<void> {
   // The playbook suggestion route, through the running app, signed in as the account.
   const before = getDb().prepare("SELECT data FROM singletons WHERE user_email = ? AND key = 'playbook_proposals'").get(ACCOUNT) as { data: string } | undefined;
   proposalsBefore = { had: !!before, data: before?.data ?? null };
-  const token = await signSession({ email: ACCOUNT, isAdmin: false });
+  // A real session row for the account, removed in step 9.
+  const token = createSession(ACCOUNT);
+  sessionTokens.push(token);
   const view = await http("/api/playbook", { cookie: token });
   c.check("GET /api/playbook responds", view.res.ok && !!view.body?.playbook, httpReason(view));
   budgetGuard(c);
@@ -447,7 +447,10 @@ async function step9Cleanup(c: Checker): Promise<void> {
     else db.prepare("DELETE FROM singletons WHERE user_email = ? AND key = 'playbook_proposals'").run(ACCOUNT);
     c.check("playbook proposals restored to how they were", true);
   }
-  c.check("throwaway login user is gone", !(await getUser(testUser.email).catch(() => null)));
+  for (const t of sessionTokens) deleteSession(t);
+  c.check("run sessions removed", sessionTokens.every(t => !validateSession(t)));
+  deleteUser(testUser.email);
+  c.check("throwaway login user is gone", !userExists(testUser.email));
   if (outDir) { fs.rmSync(outDir, { recursive: true, force: true }); c.check("temporary resume files removed", !fs.existsSync(outDir)); }
 }
 

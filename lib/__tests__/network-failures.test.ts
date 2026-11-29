@@ -97,30 +97,23 @@ describe("run-scoped spend cap", () => {
 });
 
 describe("routes answer in plain English with the host and code", () => {
-  afterEach(() => { vi.doUnmock("../kv"); vi.resetModules(); });
-
-  it("login: a failing accounts database is a 502 naming the host and code, never 'fetch failed'", async () => {
-    vi.resetModules();
-    const net = fetchFailed("ENOTFOUND", "us1-fake-123.upstash.io");
-    vi.doMock("../kv", () => ({ getUser: async () => { throw new NetworkError({ host: "us1-fake-123.upstash.io", code: "ENOTFOUND", technical: "x", plain: "Could not find the login database (Upstash) (us1-fake-123.upstash.io). The server has no working DNS or internet access, or the address is wrong." }, net); } }));
+  it("a NetworkError is a 502 naming the host and code, never 'fetch failed', and the cause is logged", async () => {
+    const { errorResponse } = await import("../server/route-error");
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { POST } = await import("../../app/api/auth/login/route");
-    const res = await POST(new Request("http://x/api/auth/login", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "pw" }) }) as never);
+    const net = new NetworkError({ host: "api.example.test", code: "ENOTFOUND", technical: "host=api.example.test code=ENOTFOUND", plain: "Could not find api.example.test. The server has no working DNS or internet access, or the address is wrong." }, fetchFailed("ENOTFOUND", "api.example.test"));
+    const res = errorResponse(net, "/api/fetch-url", "URL fetch failed");
     const body = await res.json();
     expect(res.status).toBe(502);
-    expect(body.error).toMatch(/Could not find the login database/);
+    expect(body.error).toMatch(/Could not find api\.example\.test/);
     expect(body.error).not.toMatch(/fetch failed/);
-    expect(body.network).toEqual({ host: "us1-fake-123.upstash.io", code: "ENOTFOUND" });
-    // The real cause is logged for the server operator.
-    expect(String(log.mock.calls[0][0])).toMatch(/\/api\/auth\/login failed \(network\): host=us1-fake-123\.upstash\.io code=ENOTFOUND/);
+    expect(body.network).toEqual({ host: "api.example.test", code: "ENOTFOUND" });
+    expect(String(log.mock.calls[0][0])).toMatch(/\/api\/fetch-url failed \(network\): host=api\.example\.test code=ENOTFOUND/);
   });
 
   it("a raw 'fetch failed' reaching a route is still explained (the original cause is found)", async () => {
-    vi.resetModules();
-    vi.doMock("../kv", () => ({ getUser: async () => { throw fetchFailed("ECONNREFUSED", "redis.internal"); } }));
+    const { errorResponse } = await import("../server/route-error");
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { POST } = await import("../../app/api/auth/login/route");
-    const res = await POST(new Request("http://x", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "pw" }) }) as never);
+    const res = errorResponse(fetchFailed("ECONNREFUSED", "redis.internal"), "/api/x", "X failed");
     const body = await res.json();
     expect(res.status).toBe(502);
     expect(body.error).toMatch(/redis\.internal refused the connection/);
@@ -128,12 +121,10 @@ describe("routes answer in plain English with the host and code", () => {
   });
 
   it("a non-network failure keeps its own message and status", async () => {
-    vi.resetModules();
-    vi.doMock("../kv", () => ({ getUser: async () => { throw new Error("Redis credentials not found."); } }));
+    const { errorResponse } = await import("../server/route-error");
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { POST } = await import("../../app/api/auth/login/route");
-    const res = await POST(new Request("http://x", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "pw" }) }) as never);
-    expect(res.status).toBe(500);
-    expect((await res.json()).error).toBe("Redis credentials not found.");
+    const res = errorResponse(new Error("Schema validation failed"), "/api/x", "X failed", 422);
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toBe("Schema validation failed");
   });
 });
