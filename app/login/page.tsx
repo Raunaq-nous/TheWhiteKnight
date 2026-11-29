@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import CodeBrain from "../code-brain";
 import { Logo, ThemeToggle } from "../components";
+import { plainErrorMessage } from "../../lib/net-error";
 
 type BrainState = { phase: number; focusX: number; focusY: number; scale: number; reach: number; labels: "none" | "hover" | "all" };
 
@@ -109,8 +110,8 @@ export default function LoginPage() {
       if (!res.ok) { setError(data.error || "Login failed"); return; }
       router.push("/");
       router.refresh();
-    } catch {
-      setError("Network error. Please try again.");
+    } catch (e) {
+      setError(plainErrorMessage(e, "Could not reach the server. Please try again."));
     } finally {
       setLoading(false);
     }

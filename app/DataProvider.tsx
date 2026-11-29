@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import "../lib/client-net-shim";
 import { setCache, runMigration, fetchAuthedJson } from "../lib/data-cache";
 
 // Pages that must render without a session (middleware already allows these through).

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { errorResponse } from "../../../../lib/server/route-error";
 import { getSession } from "../../../../lib/session";
 import { getUserSingleton, setUserSingleton } from "../../../../lib/server/user-singletons";
 import { draftPathway } from "../../../../lib/server/services/track-service";
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
     try {
       update = { kind: "draft", ...(await draftPathway(session.email, track.id, skill, body.providerSettings)) };
     } catch (e: any) {
-      return NextResponse.json({ error: `Could not draft a pathway: ${e.message}` }, { status: 502 });
+      return errorResponse(e, "/api/skills/pathway", "Could not draft a pathway", 502);
     }
   }
   const next = applyPathwayUpdate(current, track.id, skill, update, new Date().toISOString());

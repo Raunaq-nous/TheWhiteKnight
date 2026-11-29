@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { chatJSON, ProviderSettings } from "../../../../lib/ai-client";
 import { DiscoveredCompaniesResultSchema } from "../../../../lib/schemas";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -84,6 +85,6 @@ Output JSON only, no explanation:
 
     return NextResponse.json({ companies: data.companies ?? [] });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Discovery failed" }, { status: 500 });
+    return errorResponse(e, "/api/companies/discover", "Discovery failed");
   }
 }

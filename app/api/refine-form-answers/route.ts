@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { chatJSON, ProviderSettings } from "../../../lib/ai-client";
 import { FormQAResultSchema } from "../../../lib/schemas";
+import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -73,6 +74,6 @@ Output JSON only — same structure as input:
 
     return NextResponse.json({ qa: data.qa ?? qa });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? "Refine failed" }, { status: 500 });
+    return errorResponse(e, "/api/refine-form-answers", "Refine failed");
   }
 }

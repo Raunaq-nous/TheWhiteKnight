@@ -33,6 +33,13 @@ export async function createUser(email: string, passwordHash: string, isAdmin = 
   await redis.sadd("users_index", email.toLowerCase());
 }
 
+/** Removes an account (used to clean up the smoke test's throwaway user). */
+export async function deleteUser(email: string): Promise<void> {
+  const redis = getRedis();
+  await redis.del(`user:${email.toLowerCase()}`);
+  await redis.srem("users_index", email.toLowerCase());
+}
+
 export async function userExists(email: string): Promise<boolean> {
   const redis = getRedis();
   return (await redis.exists(`user:${email.toLowerCase()}`)) === 1;

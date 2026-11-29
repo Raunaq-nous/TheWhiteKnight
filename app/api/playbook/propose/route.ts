@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "../../../../lib/session";
 import { proposeRules } from "../../../../lib/server/services/playbook-service";
 import type { ProviderSettings } from "../../../../lib/ai-client";
+import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -15,6 +16,6 @@ export async function POST(req: NextRequest) {
   try {
     return NextResponse.json(await proposeRules(session.email, { providerSettings: body.providerSettings }));
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message ?? "Reflector failed" }, { status: 502 });
+    return errorResponse(e, "/api/playbook/propose", "Reflector failed", 502);
   }
 }
