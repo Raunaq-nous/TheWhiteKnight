@@ -39,6 +39,7 @@ afterEach(() => {
 
 describe("AI client: a request that never gets an answer", () => {
   it("retries, then fails over to the next provider, instead of dying with 'fetch failed'", async () => {
+    process.env.AI_FALLBACK_MODELS = "some/serverless-model"; // a Together model configured explicitly
     const hosts: string[] = [];
     global.fetch = vi.fn().mockImplementation(async (u: string) => {
       hosts.push(new URL(u).hostname);
@@ -49,6 +50,8 @@ describe("AI client: a request that never gets an answer", () => {
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await p).toBe("from together");
     expect(hosts.filter(h => h === "openrouter.ai").length).toBeGreaterThan(1);
+    // An unreachable host is not asked again for every model and chain: one model's retries, then on.
+    expect(hosts.filter(h => h === "openrouter.ai").length).toBeLessThanOrEqual(5);
     expect(hosts).toContain("api.together.xyz");
   });
 

@@ -42,7 +42,6 @@ write_files:
       REPO_URL="https://github.com/raunaq-nous/thewhiteknight"
       BRANCH="claude/analyze-repo-structure-pXSLI"
 
-      AI_MODEL="deepseek-ai/DeepSeek-V4-Pro"
       AI_VISION_MODEL="meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8"
 
       ADMIN_PROFILE_JSON='{"name":"REPLACE_ME","email":"REPLACE_ME","phone":"REPLACE_ME","location":"REPLACE_ME","linkedin":"https://linkedin.com/in/REPLACE_ME","website":"https://REPLACE_ME","summary":"REPLACE_ME","experience":[],"education":[],"skills":[]}'
@@ -128,7 +127,6 @@ write_files:
       SETUP_SECRET=${SETUP_SECRET}
       CRON_SECRET=${CRON_SECRET}
       TOGETHER_API_KEY=${TOGETHER_API_KEY}
-      AI_MODEL=${AI_MODEL}
       AI_VISION_MODEL=${AI_VISION_MODEL}
       OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
       RESEND_API_KEY=${RESEND_API_KEY}

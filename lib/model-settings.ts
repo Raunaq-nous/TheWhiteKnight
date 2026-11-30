@@ -14,9 +14,9 @@ export const MODEL_OPTIONS = [
     provider: "together" as const,
     model: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
     label: "Llama 3.3 70B Instruct Turbo",
-    sublabel: "Together AI (serverless)",
-    description: "Fast, serverless open model. No dedicated endpoint needed.",
-    pricing: "Included — no key needed",
+    sublabel: "Gateway default (OpenRouter)",
+    description: "Uses the model chains set in Settings > Model gateway. No key needed here.",
+    pricing: "Billed to the server's OpenRouter key",
     requiresKey: false,
   },
   {

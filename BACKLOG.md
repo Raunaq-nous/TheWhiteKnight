@@ -15,6 +15,7 @@ Invariants (never weakened): approval gate for every send/submit, LinkedIn draft
 | P2-1 | Feedback capture and playbook proposals | DONE | a95fd9e |
 | P3-1 | End-to-end smoke test (npm run e2e) and plain-English network errors | DONE | e3fcc0f |
 | P3-2 | Authentication moved from Upstash into SQLite | DONE | c273469 |
+| P3-3 | Reasoning control, OpenRouter fallback, Together opt-in, collector fixes | DONE | see section |
 
 ## P0-1 Resume content and structure
 Status: DONE
@@ -157,3 +158,25 @@ Cause: the app's Upstash database was archived after 30+ days idle, so every sig
 - Tests: lib/__tests__/auth.test.ts (18): register with an invite, sign in (cookie flags, only the hash stored), sign out, expired and forged sessions, the gate, wrong password and unknown email, internal failure, admin create and reset, invites, setup route, the password prompt hides input, and no network call (fetch throws). The e2e smoke test and its key check no longer need Redis.
 
 Verification: npm test 1233 passed (2 opt-in skipped); npm run build clean; tsc no new errors; a real `next start` check of create-admin, sign-in, protected route, forged cookie and sign-out.
+
+## P3-3 Reasoning control, OpenRouter fallback, Together opt-in, collector fixes
+Status: DONE
+
+Cause, from the first live e2e run: GLM-5.3-Flash and GLM-5.3 on OpenRouter spent the whole max_tokens on reasoning (scoring 3000 of 3000, resume selection 6000 of 6000, drafting 2000 of 2000) and returned nothing; Together no longer serves Llama 3.3 70B serverless; a saved setting still named DeepSeek-V4-Pro; Workday answered 422 and The Muse 404.
+
+- Reasoning (lib/ai-models.ts, lib/ai-client.ts): OpenRouter's model list reports `reasoning: { mandatory, supported_efforts }` per model; it is read and cached (6 hours; the old copy is kept if a refresh fails; a failed fetch is not retried for a minute). Each model of a chain now gets its own request and plan, instead of one request carrying the whole chain:
+  - structured tasks: effort `none` where the model allows it and reasoning is not mandatory, otherwise the lowest supported effort; writing tasks: `low` (or the nearest supported);
+  - max_tokens = the answer's budget + a reserve for what that effort can still use (none 0, minimal 1000, low 3000, medium 6000, high 12000...), within the model's limit and a 40,000 ceiling. GLM Flash scoring is now 3000 + 3000 = 6000 at effort low, not 3000 total at its default `max`;
+  - empty content because reasoning used the budget: the same model is retried once with the next lower effort (or the same effort with a larger budget when none is lower); only if that is empty too does the chain move on;
+  - every call logs `reasoning=[first|retry effort=... answer=... reserve=... max_tokens=... finish=... (why)]` (also on the call record).
+  - Unknown model or unreachable list: no reasoning parameter is sent and a generous reserve is used.
+- Together out of every default: a new `fallback` chain (config/model-chains.json, editable in Settings) holds a non-reasoning OpenRouter model, `meta-llama/llama-3.3-70b-instruct` (checked against the live model list: present, no reasoning support), tried after the task's chain fails. Together is used only for a model configured explicitly (`AI_MODEL`, `AI_MODEL_<TASK>`, `AI_FALLBACK_MODELS`, a model passed by the caller, or a Together model saved in provider settings) and the health check flags a non-serverless one by name. With nothing else configured at all, Together is still called with its default so the error says what is wrong. An unreachable host is not retried for every model: the call moves to the next provider.
+- Migration (lib/server/model-settings-migration.ts, run from instrumentation.ts at start): clears a saved Together model setting that is known dedicated-only or that Together refuses on a live probe, logs each one cleared (`[CareerOS migration] cleared saved model setting for ...`), leaves a person's own Anthropic or OpenAI model and key alone, runs once (marker `model_settings_cleanup_v1`), and is not marked done if a probe was inconclusive (an outage or no Together key), so it tries again next start. That saved setting never changed any call (only the health check read it), which is why the health check no longer looks at saved settings.
+- Health check and e2e step 1: only ids in a configured chain are checked against the OpenRouter list (now including `fallback`), and Together models only when configured explicitly. With none, no Together request is made.
+- Config: the old `AI_MODEL=deepseek-ai/DeepSeek-V4-Pro` default is removed from .env.example, docker-compose, deploy scripts and docs (setup.sh used to write it into .env); the Together option in model settings is labelled as the gateway default.
+- Workday 422 (lib/server/services/collectors/workday.ts): the scan query (every target title joined, with commas, quotes and OR) is cut to at most four plain words; a 422 on the first request is retried once with no search text; a 422 on a later page ends pagination and keeps what was found instead of discarding it or raising an error; requests carry the careers site's Origin and Referer; and a persisting failure now reports the start of Workday's own message (`Workday HTTP 422: ...`). ASSUMPTION: the sandbox could not reach salesforce.wd12.myworkdayjobs.com (egress blocked), so the cause could not be reproduced; the long search text is the most likely trigger and every plausible variant is handled and tested with mocks. SERVER-CHECKS.md has the exact request to confirm it live.
+- The Muse 404: pages are numbered from 1 and the collector sent page=0. It now sends page=1 (still one request) and a 404 says which page was not found. ASSUMPTION: also unreachable from the sandbox; SERVER-CHECKS.md has the two curl calls that show it.
+- Tests: ai-reasoning.test.ts (list parsing, plans, budgets, retry, per-request body, logging, cache), model-migration.test.ts, updated ai-gateway.test.ts and ai-client.test.ts for the new contract, Workday and Muse cases in collectors-ats.test.ts and collectors-aggregators.test.ts.
+
+Verification: npm test 1268 passed (2 opt-in skipped); npm run build clean; tsc no new errors. Not verifiable here: live behaviour of the two collectors, and a live scoring, resume and draft run (no provider access); `npm run e2e` on the server is the check.
+

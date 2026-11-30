@@ -71,7 +71,11 @@ export const gatewayStore = {
     db.prepare(`
       INSERT INTO ai_calls (at, task, provider, model_requested, model_served, prompt_tokens, completion_tokens, reasoning_tokens, cost_usd, ok, error)
       VALUES (@at, @task, @provider, @modelRequested, @modelServed, @promptTokens, @completionTokens, @reasoningTokens, @costUsd, @ok, @error)
-    `).run({ ...r, ok: r.ok ? 1 : 0, error: r.error ?? null });
+    `).run({
+      at: r.at, task: r.task, provider: r.provider, modelRequested: r.modelRequested, modelServed: r.modelServed,
+      promptTokens: r.promptTokens, completionTokens: r.completionTokens, reasoningTokens: r.reasoningTokens,
+      costUsd: r.costUsd, ok: r.ok ? 1 : 0, error: r.error ?? null,
+    });
     db.prepare(`DELETE FROM ai_calls WHERE id <= (SELECT MAX(id) FROM ai_calls) - ?`).run(MAX_CALLS_KEPT);
   },
   monthlySpend(provider: GatewayProvider, now: Date = new Date()): number {

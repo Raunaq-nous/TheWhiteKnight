@@ -17,8 +17,9 @@
 
 import chainsConfig from "../config/model-chains.json";
 
-export type ChainName = "structured" | "writing" | "vision";
-export const CHAIN_NAMES: ChainName[] = ["structured", "writing", "vision"];
+// "fallback": a non-reasoning model on OpenRouter, tried when the task's own chain fails.
+export type ChainName = "structured" | "writing" | "vision" | "fallback";
+export const CHAIN_NAMES: ChainName[] = ["structured", "writing", "vision", "fallback"];
 export type GatewayProvider = "openrouter" | "together" | "anthropic" | "openai";
 export const PAID_PROVIDERS: GatewayProvider[] = ["openrouter", "together", "anthropic", "openai"];
 
@@ -43,6 +44,8 @@ export type AiCallRecord = {
   costUsd: number;
   ok: boolean;
   error?: string;
+  /** The reasoning settings the request used, e.g. "effort=low max_tokens=5000 (...)". Logged on every call. */
+  reasoning?: string;
 };
 
 /** Thrown when a run-scoped spend cap (see startRunBudget) has been reached. */
@@ -155,7 +158,7 @@ export function recordAiCall(r: AiCallRecord): void {
   console.log(
     `[CareerOS AI] provider=${r.provider} task=${r.task} requested=${r.modelRequested} served=${r.modelServed} ok=${r.ok} ` +
     `prompt_tokens=${r.promptTokens} completion_tokens=${r.completionTokens} reasoning_tokens=${r.reasoningTokens} ` +
-    `content_tokens=${Math.max(0, r.completionTokens - r.reasoningTokens)} cost_usd=${r.costUsd.toFixed(6)}${r.error ? ` error=${r.error.slice(0, 160)}` : ""}`,
+    `content_tokens=${Math.max(0, r.completionTokens - r.reasoningTokens)} cost_usd=${r.costUsd.toFixed(6)}${r.reasoning ? ` reasoning=[${r.reasoning}]` : ""}${r.error ? ` error=${r.error.slice(0, 160)}` : ""}`,
   );
   const budget = g.__careeros_run_budget;
   if (budget) {

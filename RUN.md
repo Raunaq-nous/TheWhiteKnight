@@ -34,7 +34,7 @@ Open `.env.local` and fill in every value:
 | Variable | Where to get it |
 |---|---|
 | `TOGETHER_API_KEY` | [api.together.ai](https://api.together.ai) → API Keys |
-| `AI_MODEL` | Leave as `deepseek-ai/DeepSeek-V4-Pro` or pick another Together model — this is the "drafting" tier only (resume/cover-letter/pitch prose); every other task (scoring, extraction, selection) defaults to a non-reasoning model and has its own optional override, see the env vars reference below |
+| `AI_MODEL` | Leave unset. Models are chosen in Settings > Model gateway (OpenRouter chains). Set it only to use a Together model you have confirmed is serverless; the health check flags it by name if not |
 | `AI_VISION_MODEL` | Leave as-is, or pick any multimodal Together model |
 | `SETUP_SECRET` | Optional. Any secret string for the one-time web setup route below; `npm run create-admin` needs none |
 | `ADMIN_EMAIL` | The email address for the admin (your) account |
@@ -194,7 +194,7 @@ If you prefer containers, see the `Dockerfile` and `docker-compose.yml` at the r
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
 | `TOGETHER_API_KEY` | Yes | — | AI generation (resume, cover letter, scoring) |
-| `AI_MODEL` | No | `deepseek-ai/DeepSeek-V4-Pro` | Model for the "drafting" tier only (resume/cover-letter/pitch/outreach prose) |
+| `AI_MODEL` | No | (unset) | A Together model for drafting, used only if set explicitly and serverless. Not part of any default chain |
 | `AI_MODEL_SCORING` | No | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | AF job scoring |
 | `AI_MODEL_JD_EXTRACTION` | No | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | Parsing a pasted JD's structured fields |
 | `AI_MODEL_REQUIREMENT_MAP` | No | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | Interactive resume builder's JD requirement map |

@@ -222,7 +222,8 @@ describe("ai-client", () => {
       expect(providerErrorCode('{"message":"model_not_found: no such model"}')).toBe("model_not_found");
     });
 
-    it("the live failure: a stored DeepSeek-V4-Pro setting fails over to the serverless default and the call succeeds", async () => {
+    it("an explicitly configured Together model that Together refuses fails over to the next configured one", async () => {
+      process.env.AI_FALLBACK_MODELS = "some/serverless-model";
       const models: string[] = [];
       global.fetch = vi.fn().mockImplementation(async (_url: string, init: any) => {
         const body = JSON.parse(init.body);
@@ -232,7 +233,17 @@ describe("ai-client", () => {
       }) as any;
       const out = await chat([{ role: "user", content: "hi" }], { task: "form_answers" }, { provider: "together", model: "some/dedicated-only-model" });
       expect(out).toBe("ok");
-      expect(models).toEqual(["some/dedicated-only-model", CHEAP_MODEL]);
+      expect(models).toEqual(["some/dedicated-only-model", "some/serverless-model"]);
+    });
+
+    it("with nothing else configured, a refused explicit Together model is the error: there is no hidden default to fall back to", async () => {
+      process.env.OPENROUTER_API_KEY = "or-key";
+      global.fetch = vi.fn().mockImplementation(async (url: string, init: any) => {
+        if (String(url).includes("together")) return errorResponse(400, NOT_SERVERLESS);
+        return errorResponse(402, '{"error":{"message":"no credits"}}');
+      }) as any;
+      await expect(chat([{ role: "user", content: "hi" }], { task: "scoring" }, { provider: "together", model: "some/dedicated-only-model" })).rejects.toThrow(/model_not_available/);
+      delete process.env.OPENROUTER_API_KEY;
     });
 
     it("a known dedicated-endpoint model is skipped without spending a request", async () => {
@@ -252,11 +263,13 @@ describe("ai-client", () => {
         models.push(m);
         return m === "gone/model" ? errorResponse(404, JSON.stringify({ error: { code: "model_not_found" } })) : mockResponse(togetherResult({ content: "ok" }));
       }) as any;
+      process.env.AI_FALLBACK_MODELS = "still/here";
       expect(await chat([{ role: "user", content: "hi" }], { model: "gone/model" })).toBe("ok");
-      expect(models).toEqual(["gone/model", DEFAULT_MODEL]);
+      expect(models).toEqual(["gone/model", "still/here"]);
     });
 
-    it("a BYO provider's 401/402/403 fails over to Together", async () => {
+    it("a BYO provider's 401/402/403 fails over to a configured Together model", async () => {
+      process.env.AI_FALLBACK_MODELS = "some/serverless-model";
       const urls: string[] = [];
       global.fetch = vi.fn().mockImplementation(async (url: string) => {
         urls.push(url);
