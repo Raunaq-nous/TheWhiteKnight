@@ -15,7 +15,7 @@ Invariants (never weakened): approval gate for every send/submit, LinkedIn draft
 | P2-1 | Feedback capture and playbook proposals | DONE | a95fd9e |
 | P3-1 | End-to-end smoke test (npm run e2e) and plain-English network errors | DONE | e3fcc0f |
 | P3-2 | Authentication moved from Upstash into SQLite | DONE | c273469 |
-| P3-3 | Reasoning control, OpenRouter fallback, Together opt-in, collector fixes | DONE | see section |
+| P3-3 | Reasoning control, OpenRouter fallback, Together opt-in, collector fixes | DONE | 98752a2 |
 
 ## P0-1 Resume content and structure
 Status: DONE
