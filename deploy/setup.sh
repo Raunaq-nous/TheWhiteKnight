@@ -44,7 +44,6 @@ REPO_URL="https://github.com/raunaq-nous/thewhiteknight"
 BRANCH="claude/analyze-repo-structure-pXSLI"
 
 # AI model selection (defaults match .env.example; change only if needed)
-AI_MODEL="deepseek-ai/DeepSeek-V4-Pro"
 AI_VISION_MODEL="meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8"
 
 # Full contents of private/admin-profile.json — paste your real profile below.
@@ -190,7 +189,6 @@ CRON_SECRET=${CRON_SECRET}
 
 # AI
 TOGETHER_API_KEY=${TOGETHER_API_KEY}
-AI_MODEL=${AI_MODEL}
 AI_VISION_MODEL=${AI_VISION_MODEL}
 OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
 

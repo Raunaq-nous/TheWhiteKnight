@@ -1,9 +1,22 @@
 {
-  "_note": "Default OpenRouter model chains (October 2026). Ids could not be resolved from https://openrouter.ai/api/v1/models in the build sandbox; validate them on the server with `npm run check:models` (SERVER-CHECKS.md). Every chain is editable in Settings.",
+  "_note": "Default OpenRouter model chains. Every id was checked against https://openrouter.ai/api/v1/models (November 2026); `npm run check:models` re-checks them on the server. Every chain is editable in Settings. The `fallback` chain is tried after the task's chain fails: a non-reasoning model, so the answer never competes with reasoning for tokens. Together is not in any default chain.",
   "chains": {
-    "structured": ["z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash", "z-ai/glm-5.3"],
-    "writing": ["z-ai/glm-5.3", "moonshotai/kimi-k3", "anthropic/claude-sonnet-5.5"],
-    "vision": ["qwen/qwen3.8-27b"]
+    "structured": [
+      "z-ai/glm-5.3-flash",
+      "deepseek/deepseek-v4.1-flash",
+      "z-ai/glm-5.3"
+    ],
+    "writing": [
+      "z-ai/glm-5.3",
+      "moonshotai/kimi-k3",
+      "anthropic/claude-sonnet-5.5"
+    ],
+    "vision": [
+      "qwen/qwen3.8-27b"
+    ],
+    "fallback": [
+      "meta-llama/llama-3.3-70b-instruct"
+    ]
   },
   "taskChains": {
     "scoring": "structured",
@@ -22,9 +35,37 @@
   },
   "_pricesNote": "USD per 1M tokens [input, output], used to estimate spend for providers that do not report cost (OpenRouter reports its own). Unknown models use the provider default.",
   "pricesPerMTok": {
-    "together": { "default": [0.88, 0.88] },
-    "anthropic": { "default": [3, 15], "claude-opus-4-7": [15, 75] },
-    "openai": { "default": [2.5, 10], "gpt-4o": [2.5, 10] },
-    "openrouter": { "default": [1, 3] }
+    "together": {
+      "default": [
+        0.88,
+        0.88
+      ]
+    },
+    "anthropic": {
+      "default": [
+        3,
+        15
+      ],
+      "claude-opus-4-7": [
+        15,
+        75
+      ]
+    },
+    "openai": {
+      "default": [
+        2.5,
+        10
+      ],
+      "gpt-4o": [
+        2.5,
+        10
+      ]
+    },
+    "openrouter": {
+      "default": [
+        1,
+        3
+      ]
+    }
   }
 }

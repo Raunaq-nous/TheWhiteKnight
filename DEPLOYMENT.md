@@ -32,7 +32,6 @@ If you deploy to Vercel anyway, add these environment variables:
 | Variable | Value |
 |---|---|
 | `TOGETHER_API_KEY` | Your Together AI API key |
-| `AI_MODEL` | `deepseek-ai/DeepSeek-V4-Pro` |
 | `AI_VISION_MODEL` | `meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8` |
 | `SETUP_SECRET` | One-time secret for admin account creation |
 | `ADMIN_EMAIL` | Your email address |

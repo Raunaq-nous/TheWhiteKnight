@@ -1,15 +1,16 @@
 import "server-only";
 // Model probes behind login (/api/health/models) and `npm run check:models`.
 // Results are cached for 10 minutes; the public /api/health is liveness only.
-//   - OpenRouter: every configured chain id is checked against OpenRouter's
-//     public model list (https://openrouter.ai/api/v1/models).
-//   - Together: every configured model gets a direct 1-token probe; models
-//     that are not serverless are flagged by name.
+//   - OpenRouter: every id in a configured chain (structured, writing, vision,
+//     fallback) is checked against OpenRouter's public model list
+//     (https://openrouter.ai/api/v1/models). Nothing outside a chain is checked.
+//   - Together: only a model configured explicitly gets a direct 1-token probe;
+//     one that is not serverless is flagged by name. With none configured
+//     there is nothing to check.
 // Never returns key values: only whether each key is configured.
 
 import { configuredTogetherModels, probeTogetherModel, type ModelProbe } from "../../ai-client";
 import { resolveAllChains, CHAIN_NAMES, type ChainName } from "../../ai-gateway";
-import { getDb } from "../db";
 
 export const MODEL_HEALTH_TTL_MS = 10 * 60 * 1000;
 
@@ -28,23 +29,6 @@ export type ModelHealthReport = {
 };
 
 const g = globalThis as unknown as { __careeros_model_health?: { at: number; report: ModelHealthReport } };
-
-/** Distinct Together models saved in users' model settings (names only). */
-function storedTogetherModels(): string[] {
-  try {
-    const rows = getDb().prepare("SELECT data FROM singletons WHERE key = 'model_settings'").all() as { data: string }[];
-    const out = new Set<string>();
-    for (const r of rows) {
-      try {
-        const s = JSON.parse(r.data) as { provider?: string; model?: string };
-        if ((s.provider ?? "together") === "together" && s.model) out.add(s.model);
-      } catch { /* skip */ }
-    }
-    return [...out];
-  } catch {
-    return [];
-  }
-}
 
 export async function fetchOpenRouterModelIds(fetchImpl: typeof fetch = fetch): Promise<Set<string>> {
   const res = await fetchImpl("https://openrouter.ai/api/v1/models", { headers: { Accept: "application/json" } });
@@ -65,12 +49,10 @@ export async function probeModels(opts: { force?: boolean; now?: number; fetchIm
   try { listed = await fetchOpenRouterModelIds(opts.fetchImpl); } catch (e) { listError = (e as Error).message; }
   const orChains = entries.map(e => ({ ...e, listed: listed ? listed.has(e.model) : null }));
 
+  // Only Together models configured explicitly (AI_MODEL, AI_MODEL_<TASK>,
+  // AI_FALLBACK_MODELS) are checked: nothing else ever calls Together. A model
+  // saved in someone's settings has no effect on calls, so it is not checked.
   const configured = configuredTogetherModels();
-  for (const m of storedTogetherModels()) {
-    const c = configured.find(x => x.model === m);
-    if (c) c.usedFor.push("stored user model setting");
-    else configured.push({ model: m, usedFor: ["stored user model setting"] });
-  }
   const togetherKey = !!process.env.TOGETHER_API_KEY;
   const probes = await Promise.all(configured.map(async c => ({
     ...(togetherKey ? await probeTogetherModel(c.model) : { model: c.model, status: "error" as const, detail: "not probed: TOGETHER_API_KEY missing" }),

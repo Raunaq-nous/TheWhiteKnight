@@ -70,6 +70,40 @@ function mapPosting(p: any, board: WorkdayBoard, company: string): JobResult | n
   return job;
 }
 
+// Workday's search box takes a few plain words. A long phrase with commas,
+// quotes or boolean words (our scan query joins every target title) is
+// rejected with 422, so it is reduced to at most MAX_SEARCH_WORDS plain words.
+export const MAX_SEARCH_WORDS = 4;
+const SEARCH_STOPWORDS = new Set(["or", "and", "not", "the", "of", "for", "to", "in", "at", "an"]);
+export function workdaySearchText(query: string | undefined): string {
+  const words = (query ?? "").replace(/[^\p{L}\p{N}\s+#.-]/gu, " ").split(/\s+/).filter(w => w.length > 1 && !SEARCH_STOPWORDS.has(w.toLowerCase()));
+  return [...new Set(words.map(w => w.toLowerCase()))].slice(0, MAX_SEARCH_WORDS).join(" ").slice(0, 60);
+}
+
+type WorkdayReply = { ok: true; data: any } | { ok: false; status: number; detail: string };
+
+async function postWorkday(board: WorkdayBoard, endpoint: string, offset: number, searchText: string): Promise<WorkdayReply> {
+  const origin = `https://${board.host}`;
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      // The careers site's own page makes this request, so Workday sees the same context.
+      Origin: origin,
+      Referer: `${origin}/${board.site}`,
+      "Accept-Language": "en-US",
+      "User-Agent": "Mozilla/5.0 (compatible; CareerOS job search)",
+    },
+    body: JSON.stringify({ appliedFacets: {}, limit: PAGE_SIZE, offset, searchText }),
+    cache: "no-store",
+  });
+  if (res.ok) return { ok: true, data: await res.json() };
+  // Keep a short piece of the reply: a 422 names the field it dislikes.
+  const detail = typeof res.text === "function" ? (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160) : "";
+  return { ok: false, status: res.status ?? 0, detail };
+}
+
 async function fetchWorkday(board: WorkdayBoard, input: CollectorInput, company: string): Promise<CollectorResult> {
   const endpoint = `https://${board.host}/wday/cxs/${board.tenant}/${board.site}/jobs`;
   const maxPages = Math.max(1, input.maxPages ?? DEFAULT_MAX_PAGES);
@@ -77,20 +111,26 @@ async function fetchWorkday(board: WorkdayBoard, input: CollectorInput, company:
   const seen = new Set<string>();
   let total = 0;
   let offset = 0;
+  let searchText = workdaySearchText(input.query);
   try {
     for (let page = 0; page < maxPages; page++) {
       if (page > 0) await sleep(workdayOptions.pageDelayMs);
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ appliedFacets: {}, limit: PAGE_SIZE, offset, searchText: input.query ?? "" }),
-        cache: "no-store",
-      });
-      if (!res.ok) {
-        const error = `Workday HTTP ${res.status ?? "error"}`;
+      let reply = await postWorkday(board, endpoint, offset, searchText);
+      // 422 on the first request: the search text is the usual cause. Ask for
+      // the whole board instead (the scan filters by keyword afterwards).
+      if (!reply.ok && reply.status === 422 && page === 0 && searchText) {
+        searchText = "";
+        reply = await postWorkday(board, endpoint, offset, searchText);
+      }
+      if (!reply.ok) {
+        // A 422 past the first page means the board has no more pages to give
+        // (Workday refuses an offset beyond what it will serve): that is the
+        // end of the results, not a failure.
+        if (reply.status === 422 && page > 0) break;
+        const error = `Workday HTTP ${reply.status || "error"}${reply.detail ? `: ${reply.detail}` : ""}`;
         return page === 0 ? { jobs: [], error } : { jobs, error };
       }
-      const data: any = await res.json();
+      const data: any = reply.data;
       if (!data || typeof data !== "object" || !Array.isArray(data.jobPostings)) {
         const error = "Workday: malformed response";
         return page === 0 ? { jobs: [], error } : { jobs, error };

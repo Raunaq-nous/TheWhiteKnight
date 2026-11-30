@@ -5,7 +5,7 @@
 // served each. Editing is admin-only (server-wide provider keys).
 import { useEffect, useState } from "react";
 
-type Chain = "structured" | "writing" | "vision";
+type Chain = "structured" | "writing" | "vision" | "fallback";
 type Call = { at: string; task: string; provider: string; modelRequested: string; modelServed: string; promptTokens: number; completionTokens: number; reasoningTokens: number; costUsd: number; ok: boolean; error?: string };
 type View = {
   isAdmin: boolean;
@@ -22,18 +22,19 @@ const CHAIN_LABELS: Record<Chain, string> = {
   structured: "Structured tasks (scoring, JD extraction, requirement map, resume selection, gap analysis, evaluator, skill extraction)",
   writing: "Writing (summary, cover letters, outreach, pitches)",
   vision: "Vision (screenshots and PDFs)",
+  fallback: "Fallback (a non-reasoning model, tried when a task's own chain fails)",
 };
 const PROVIDERS = ["openrouter", "together", "anthropic", "openai"];
 
 export function ModelGatewaySettings() {
   const [view, setView] = useState<View | null>(null);
-  const [chains, setChains] = useState<Record<Chain, string>>({ structured: "", writing: "", vision: "" });
+  const [chains, setChains] = useState<Record<Chain, string>>({ structured: "", writing: "", vision: "", fallback: "" });
   const [caps, setCaps] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
 
   const load = (v: View) => {
     setView(v);
-    setChains({ structured: v.resolved.structured.join("\n"), writing: v.resolved.writing.join("\n"), vision: v.resolved.vision.join("\n") });
+    setChains({ structured: v.resolved.structured.join("\n"), writing: v.resolved.writing.join("\n"), vision: v.resolved.vision.join("\n"), fallback: v.resolved.fallback.join("\n") });
     setCaps(Object.fromEntries(PROVIDERS.map(p => [p, v.caps[p] === null || v.caps[p] === undefined ? "" : String(v.caps[p])])));
   };
 
@@ -62,8 +63,8 @@ export function ModelGatewaySettings() {
   return (
     <div data-testid="model-gateway-settings" style={{ ...mono, display: "grid", gap: 16 }}>
       <div style={{ color: "var(--text-secondary)" }}>
-        OpenRouter key {view.keys.openrouter ? "set" : "missing (OPENROUTER_API_KEY)"} · Together key {view.keys.together ? "set (last fallback)" : "missing"}
-        . Each chain is sent as OpenRouter's fallback list with data collection denied. Validate ids with <code>npm run check:models</code>.
+        OpenRouter key {view.keys.openrouter ? "set" : "missing (OPENROUTER_API_KEY)"} · Together key {view.keys.together ? "set (used only for a model you configure explicitly)" : "not set"}
+        . Each model in a chain is tried in turn with reasoning kept low so the answer fits (data collection denied). Validate ids with <code>npm run check:models</code>.
       </div>
       {(Object.keys(CHAIN_LABELS) as Chain[]).map(c => (
         <label key={c} style={{ display: "grid", gap: 4 }}>
