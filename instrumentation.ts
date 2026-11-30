@@ -7,5 +7,10 @@ export async function register() {
     // error code) and rethrown in plain English instead of "fetch failed".
     const { installFetchDiagnostics } = await import("./lib/net-error");
     installFetchDiagnostics("server");
+    // One-time: clear saved model settings that name a model no longer
+    // available. Never blocks or breaks start-up.
+    import("./lib/server/model-settings-migration")
+      .then(m => m.clearUnavailableModelSettings())
+      .catch(e => console.error("[CareerOS migration] model setting cleanup failed:", e instanceof Error ? e.message : e));
   }
 }

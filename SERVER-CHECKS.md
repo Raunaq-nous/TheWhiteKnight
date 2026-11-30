@@ -116,3 +116,27 @@ curl -s -X POST -H "Content-Type: application/json" -d '{"email":"'"$ADMIN_EMAIL
 sqlite3 private/careeros.db "select email, role, created_at from users; select count(*) from sessions;"   # your admin row, and live sessions
 ```
 Then sign in at /login, make an invite in the app (Settings), and register a second user with it in a private window. To reset a forgotten password, run `npm run create-admin -- "$ADMIN_EMAIL"` again (it signs you out everywhere). The old `UPSTASH_REDIS_REST_*`, `KV_REST_API_*` and `SESSION_SECRET` settings are no longer read; remove them from `.env`. Accounts and invites that were in Upstash are not migrated (the database was archived); your data in SQLite is keyed by email, so signing up again with the same email shows it all.
+
+## P3-3 Reasoning control, OpenRouter fallback, Together opt-in, collector fixes
+Deploy as in section 0, then check the server's `.env`: remove any `AI_MODEL`, `AI_MODEL_<TASK>` or `AI_FALLBACK_MODELS` that names a model you have not confirmed is serverless on Together (the old setup script wrote `AI_MODEL=deepseek-ai/DeepSeek-V4-Pro`; with it set, the health check will fail and name it).
+```
+grep -nE '^(AI_MODEL|AI_MODEL_[A-Z_]+|AI_FALLBACK_MODELS)=' .env       # expect no output
+npm run check:models                          # every id in every chain (incl. the new fallback chain) exists; Together only if configured
+pm2 restart careeros                          # the one-time cleanup of saved model settings runs at start
+pm2 logs careeros --lines 200 --nostream | grep "CareerOS migration"   # what it cleared (or "nothing to clear; done")
+npm run e2e                                   # scoring, resume and drafts should now pass
+# Per-call reasoning settings (effort, reserve, max_tokens, finish reason) for every OpenRouter call:
+pm2 logs careeros --lines 400 --nostream | grep "reasoning=\["
+# Which model served recent calls:
+curl -s -H "Cookie: $CAREEROS_COOKIE" https://<host>/api/gateway | jq '.resolved, (.recentCalls | map_values(.[0] | {modelServed, ok}))'
+```
+Collectors (needs the real sites; the build sandbox could not reach either):
+```
+# Workday (Salesforce): expect jobs, and if it still fails the error now carries Workday's own message after "HTTP 422:"
+curl -s -X POST -H "Content-Type: application/json" -H "Origin: https://salesforce.wd12.myworkdayjobs.com" -d '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}' https://salesforce.wd12.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/jobs | jq '.total, (.jobPostings | length)'
+# The Muse: pages start at 1
+curl -s -o /dev/null -w "%{http_code}\n" "https://www.themuse.com/api/public/jobs?page=1&descending=true"   # expect 200
+curl -s -o /dev/null -w "%{http_code}\n" "https://www.themuse.com/api/public/jobs?page=0&descending=true"   # if this is 404, that was the bug
+npm run capture:fixtures -- --workday=https://salesforce.wd12.myworkdayjobs.com/en-US/External_Career_Site
+```
+

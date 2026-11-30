@@ -8,7 +8,6 @@ services:
       # Required — set these in a .env file next to docker-compose.yml
       # or export them in your shell before running docker compose up.
       TOGETHER_API_KEY: ${TOGETHER_API_KEY}
-      AI_MODEL: ${AI_MODEL:-deepseek-ai/DeepSeek-V4-Pro}
       AI_VISION_MODEL: ${AI_VISION_MODEL:-meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8}
       SETUP_SECRET: ${SETUP_SECRET}
       ADMIN_EMAIL: ${ADMIN_EMAIL}

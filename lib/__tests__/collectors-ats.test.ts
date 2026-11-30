@@ -122,6 +122,62 @@ describe("ATS collectors", () => {
       expect(r.jobs[22].externalId).toBe("/job/Dubai/Business-Operations-Lead_R0103");
     });
 
+    describe("422 (the live failure on Salesforce)", () => {
+      const res422 = (body = '{"errorCode":"HTTP_422","message":"searchText is invalid"}') => ({ ok: false, status: 422, json: async () => JSON.parse(body), text: async () => body });
+      const board = { careersUrl: "https://salesforce.wd12.myworkdayjobs.com/en-US/External_Career_Site", companyName: "Salesforce" };
+      const sent = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body));
+
+      it("a long scan query (every target title, commas, quotes) is cut to a few plain words", async () => {
+        const { workdaySearchText } = await import("../server/services/collectors/workday");
+        expect(workdaySearchText(`Consultant, "Engagement Manager" OR Project Leader; AI Implementation Lead (Forward Deployed) Strategy`)).toBe("consultant engagement manager project");
+        expect(workdaySearchText("  ")).toBe("");
+        expect(workdaySearchText(undefined)).toBe("");
+        expect(workdaySearchText("C++ Engineer")).toBe("c++ engineer");
+        fetchMock.mockResolvedValueOnce(jsonRes({ total: 1, jobPostings: [template(1)] }));
+        await workdayCollector.collect({ ...board, query: `Consultant, "Engagement Manager" OR Project Leader; AI Implementation Lead` });
+        expect(sent()[0].searchText).toBe("consultant engagement manager project");
+        expect(sent()[0].limit).toBe(20);
+      });
+
+      it("sends the careers site's own origin and referer, and Accept: application/json", async () => {
+        fetchMock.mockResolvedValueOnce(jsonRes({ total: 1, jobPostings: [template(1)] }));
+        await workdayCollector.collect(board);
+        const h = fetchMock.mock.calls[0][1].headers;
+        expect(h.Origin).toBe("https://salesforce.wd12.myworkdayjobs.com");
+        expect(h.Referer).toBe("https://salesforce.wd12.myworkdayjobs.com/External_Career_Site");
+        expect(h.Accept).toBe("application/json");
+        expect(fetchMock.mock.calls[0][0]).toBe("https://salesforce.wd12.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/jobs");
+      });
+
+      it("a 422 on the first request is retried once with no search text, and the jobs come back", async () => {
+        fetchMock.mockResolvedValueOnce(res422()).mockResolvedValueOnce(jsonRes({ total: 2, jobPostings: [template(1), template(2)] }));
+        const r = await workdayCollector.collect({ ...board, query: "consultant" });
+        expect(sent().map(b => b.searchText)).toEqual(["consultant", ""]);
+        expect(r.error).toBeUndefined();
+        expect(r.jobs).toHaveLength(2);
+      });
+
+      it("a 422 that persists is reported with the start of Workday's own message", async () => {
+        fetchMock.mockResolvedValue(res422());
+        const r = await workdayCollector.collect({ ...board, query: "consultant" });
+        expect(fetchMock).toHaveBeenCalledTimes(2); // once with the words, once without; no more
+        expect(r.jobs).toEqual([]);
+        expect(r.error).toBe('Workday HTTP 422: {"errorCode":"HTTP_422","message":"searchText is invalid"}');
+      });
+
+      it("a 422 on a later page is the end of the results, not a failure: what was found is kept, with no error", async () => {
+        fetchMock
+          .mockResolvedValueOnce(jsonRes({ total: 1200, jobPostings: page0.jobPostings }))
+          .mockResolvedValueOnce(jsonRes({ total: 0, jobPostings: Array.from({ length: 20 }, (_, i) => template(100 + i)) }))
+          .mockResolvedValueOnce(res422());
+        const r = await workdayCollector.collect({ ...board, maxPages: 10 });
+        expect(r.error).toBeUndefined();
+        expect(r.jobs).toHaveLength(40);
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        expect(sent()[2].offset).toBe(40);
+      });
+    });
+
     it("caps pages with maxPages", async () => {
       fetchMock.mockResolvedValue(jsonRes({ total: 500, jobPostings: page0.jobPostings }));
       const r = await workdayCollector.collect({ tenant: "acme/wd5/External", maxPages: 3 });

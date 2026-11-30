@@ -412,7 +412,7 @@ describe("aggregator and remote-board collectors", () => {
       const r = await theMuseCollector.collect({ query: "product", location: "New York, NY" });
       const u = urlOf();
       expect(u.origin + u.pathname).toBe("https://www.themuse.com/api/public/jobs");
-      expect(u.searchParams.get("page")).toBe("0");
+      expect(u.searchParams.get("page")).toBe("1"); // pages start at 1; page=0 is a 404
       expect(u.searchParams.get("descending")).toBe("true");
       expect(u.searchParams.get("location")).toBe("New York, NY");
       expect(r.jobs).toHaveLength(1);
@@ -426,6 +426,17 @@ describe("aggregator and remote-board collectors", () => {
         via: "The Muse",
         remote: true,
       });
+    });
+  });
+
+  describe("theMuseCollector errors", () => {
+    it("asks for page 1 (page 0 is a 404), and a 404 says which page was not found", async () => {
+      fetchMock.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
+      const r = await theMuseCollector.collect({});
+      expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("page")).toBe("1");
+      expect(r).toEqual({ jobs: [], error: "The Muse HTTP 404 (page 1 not found)" });
+      fetchMock.mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({}) });
+      expect((await theMuseCollector.collect({})).error).toBe("The Muse HTTP 429");
     });
   });
 

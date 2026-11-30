@@ -6,7 +6,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import os from "os";
 import path from "path";
 import fs from "fs";
-import { chat, visionExtract, CHEAP_MODEL } from "../ai-client";
+import { chat, visionExtract } from "../ai-client";
+import { parseModelList, _setModelMetadataForTesting, _resetModelMetadataForTesting } from "../ai-models";
 import { setGatewayHooks, resolveChain, chainNameForTask, DEFAULT_CHAINS, overSpendCap, type AiCallRecord } from "../ai-gateway";
 
 const ORIGINAL_ENV = { ...process.env };
@@ -19,14 +20,30 @@ const orReply = (content: string, model = "z-ai/glm-5.3-flash") => ({
 });
 const togetherReply = (content: string) => ({ choices: [{ message: { content }, finish_reason: "stop" }], usage: { prompt_tokens: 10, completion_tokens: 5 } });
 
+// The reasoning metadata OpenRouter's model list reports for the default chains (real shapes, November 2026).
+const entry = (id: string, reasoning?: Record<string, unknown>) => ({ id, ...(reasoning ? { reasoning, supported_parameters: ["reasoning", "max_tokens"] } : { supported_parameters: ["max_tokens"] }), top_provider: { max_completion_tokens: 131072 } });
+const MODEL_LIST = {
+  data: [
+    entry("z-ai/glm-5.3-flash", { mandatory: true, supported_efforts: ["max", "high", "low"] }),
+    entry("deepseek/deepseek-v4.1-flash", { mandatory: false, supported_efforts: ["max", "high", "low", "none"] }),
+    entry("z-ai/glm-5.3", { mandatory: true, supported_efforts: ["max", "high", "low"] }),
+    entry("moonshotai/kimi-k3", { mandatory: false, supported_efforts: ["max", "high", "low", "none"] }),
+    entry("anthropic/claude-sonnet-5.5", { mandatory: true, supported_efforts: ["max", "xhigh", "high", "medium", "low"] }),
+    entry("qwen/qwen3.8-27b", { mandatory: false, supported_efforts: ["xhigh", "medium", "low", "none"] }),
+    entry("meta-llama/llama-3.3-70b-instruct"),
+  ],
+};
+
 let records: AiCallRecord[];
 beforeEach(() => {
+  _setModelMetadataForTesting(parseModelList(MODEL_LIST));
   process.env.OPENROUTER_API_KEY = "or-test-key-SECRET";
   process.env.TOGETHER_API_KEY = "tg-test-key-SECRET";
   records = [];
   setGatewayHooks({ record: r => { records.push(r); } });
 });
 afterEach(() => {
+  _resetModelMetadataForTesting();
   process.env = { ...ORIGINAL_ENV };
   global.fetch = ORIGINAL_FETCH;
   setGatewayHooks(null);
@@ -41,6 +58,9 @@ describe("chains", () => {
     expect(chainNameForTask("vision")).toBe("vision");
     expect(DEFAULT_CHAINS.structured.length).toBe(3);
     expect(DEFAULT_CHAINS.writing.length).toBe(3);
+    // The fallback is a single non-reasoning OpenRouter model; Together is in no default chain.
+    expect(DEFAULT_CHAINS.fallback).toEqual(["meta-llama/llama-3.3-70b-instruct"]);
+    expect(JSON.stringify(DEFAULT_CHAINS)).not.toMatch(/together|deepseek-ai|Llama-3\.3-70B-Instruct-Turbo/);
   });
 
   it("an operator edit replaces a chain; an empty edit keeps the default", () => {
@@ -51,19 +71,22 @@ describe("chains", () => {
 });
 
 describe("OpenRouter requests", () => {
-  it("sends the task's chain as OpenRouter's native fallback list, denies data collection, and records the model that served", async () => {
+  it("sends the task's first model with its own reasoning plan, denies data collection, and records the model that served", async () => {
     let url = ""; let body: any; let headers: any;
     global.fetch = vi.fn().mockImplementation(async (u: string, init: any) => { url = u; body = JSON.parse(init.body); headers = init.headers; return ok(orReply("hello", "deepseek/deepseek-v4.1-flash")); }) as any;
     const out = await chat([{ role: "user", content: "score" }], { task: "scoring" });
     expect(out).toBe("hello");
     expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
-    expect(body.models).toEqual(DEFAULT_CHAINS.structured);
+    expect(body.models).toBeUndefined(); // one request per model, each with its own plan
     expect(body.model).toBe(DEFAULT_CHAINS.structured[0]);
+    expect(body.reasoning).toEqual({ effort: "low" }); // GLM Flash: reasoning is mandatory, lowest effort is "low"
+    expect(body.max_tokens).toBe(2000 + 3000); // the answer plus the reasoning "low" can still use
     expect(body.provider).toEqual({ data_collection: "deny" });
     expect(body.usage).toEqual({ include: true });
     expect(headers.Authorization).toBe("Bearer or-test-key-SECRET");
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({ provider: "openrouter", task: "scoring", modelServed: "deepseek/deepseek-v4.1-flash", promptTokens: 100, completionTokens: 20, reasoningTokens: 5, costUsd: 0.0012, ok: true });
+    expect(records[0].reasoning).toMatch(/first effort=low answer=2000 reserve=3000 max_tokens=5000/);
   });
 
   it("never logs or records a key", async () => {
@@ -74,22 +97,40 @@ describe("OpenRouter requests", () => {
     expect(JSON.stringify(records) + logs.join("\n")).not.toContain("SECRET");
   });
 
-  it("Together is the last fallback: a failed OpenRouter call (402) falls through to Together", async () => {
-    const urls: string[] = [];
-    global.fetch = vi.fn().mockImplementation(async (u: string) => {
-      urls.push(u);
-      return u.includes("openrouter") ? err(402, { error: { code: 402, message: "Insufficient credits" } }) : ok(togetherReply("from together"));
+  it("a failed model hands over to the next in its chain, then to the non-reasoning fallback chain, all on OpenRouter", async () => {
+    const models: string[] = [];
+    global.fetch = vi.fn().mockImplementation(async (u: string, init: any) => {
+      const m = JSON.parse(init.body).model;
+      models.push(m);
+      return m === "meta-llama/llama-3.3-70b-instruct" ? ok(orReply("from fallback", m)) : err(402, { error: { code: 402, message: "Insufficient credits" } });
     }) as any;
-    expect(await chat([{ role: "user", content: "hi" }], { task: "scoring" })).toBe("from together");
-    expect(urls[0]).toContain("openrouter");
-    expect(urls[1]).toContain("together");
-    expect(records.find(r => r.provider === "openrouter")?.ok).toBe(false);
+    expect(await chat([{ role: "user", content: "hi" }], { task: "scoring" })).toBe("from fallback");
+    expect(models).toEqual([...DEFAULT_CHAINS.structured, "meta-llama/llama-3.3-70b-instruct"]);
+    expect(records.filter(r => r.provider === "openrouter" && !r.ok).length).toBeGreaterThan(0);
   });
 
-  it("model_not_available and empty content also fall through to Together", async () => {
-    for (const bad of [err(400, { error: { code: "model_not_available" } }), ok(orReply(""))]) {
-      global.fetch = vi.fn().mockImplementation(async (u: string) => (u.includes("openrouter") ? bad : ok(togetherReply("tg")))) as any;
-      expect(await chat([{ role: "user", content: "hi" }], { task: "scoring" })).toBe("tg");
+  it("Together is never tried by default, even with a Together key; a model configured explicitly is the last resort", async () => {
+    const urls: string[] = [];
+    global.fetch = vi.fn().mockImplementation(async (u: string) => { urls.push(u); return u.includes("openrouter") ? err(402, { error: { message: "no credits" } }) : ok(togetherReply("from together")); }) as any;
+    await expect(chat([{ role: "user", content: "hi" }], { task: "scoring" })).rejects.toThrow(/OpenRouter error 402/);
+    expect(urls.some(u => u.includes("together"))).toBe(false);
+
+    process.env.AI_FALLBACK_MODELS = "some/serverless-model";
+    urls.length = 0;
+    expect(await chat([{ role: "user", content: "hi" }], { task: "scoring" })).toBe("from together");
+    expect(urls.at(-1)).toContain("together");
+  });
+
+  it("model_not_available and empty content (not caused by reasoning) hand over to the next model", async () => {
+    for (const bad of [err(400, { error: { code: "model_not_available" } }), ok({ model: "x", choices: [{ message: { content: "" }, finish_reason: "stop" }], usage: { completion_tokens: 0 } })]) {
+      const models: string[] = [];
+      global.fetch = vi.fn().mockImplementation(async (_u: string, init: any) => {
+        const m = JSON.parse(init.body).model;
+        models.push(m);
+        return models.length === 1 ? bad : ok(orReply("next one answered", m));
+      }) as any;
+      expect(await chat([{ role: "user", content: "hi" }], { task: "scoring" })).toBe("next one answered");
+      expect(models).toEqual([DEFAULT_CHAINS.structured[0], DEFAULT_CHAINS.structured[1]]);
     }
   });
 
@@ -119,8 +160,8 @@ describe("OpenRouter requests", () => {
     expect(await p).toBe("text");
     vi.useRealTimers();
     const orCalls = calls.filter(c => c.url.includes("openrouter"));
-    expect(orCalls[0].models).toEqual(DEFAULT_CHAINS.vision);
-    expect(new Set(orCalls.map(c => JSON.stringify(c.models))).size).toBe(1); // one chain, retried only by backoff
+    expect(orCalls[0].model).toBe(DEFAULT_CHAINS.vision[0]);
+    expect(new Set(orCalls.map(c => c.model)).size).toBe(1); // one vision model, retried only by backoff
     expect(calls.at(-1)!.url).toContain("together");
   });
 });
@@ -131,6 +172,7 @@ describe("spend guard", () => {
     expect(overSpendCap("openrouter")).toBe(true);
     expect(overSpendCap("together")).toBe(false);
     const urls: string[] = [];
+    process.env.AI_FALLBACK_MODELS = "some/serverless-model"; // a Together model configured explicitly
     global.fetch = vi.fn().mockImplementation(async (u: string) => { urls.push(u); return ok(togetherReply("tg")); }) as any;
     expect(await chat([{ role: "user", content: "hi" }], { task: "scoring" })).toBe("tg");
     expect(urls.every(u => !u.includes("openrouter"))).toBe(true);
@@ -188,7 +230,7 @@ describe("model health (behind login, cached 10 minutes)", () => {
     const { probeModels, _resetModelHealthCacheForTesting, MODEL_HEALTH_TTL_MS } = await import("../server/services/model-health");
     _resetModelHealthCacheForTesting();
     delete process.env.TOGETHER_API_KEY; // no live Together probes
-    const listed = [...DEFAULT_CHAINS.structured, ...DEFAULT_CHAINS.writing]; // vision id missing
+    const listed = [...DEFAULT_CHAINS.structured, ...DEFAULT_CHAINS.writing, ...DEFAULT_CHAINS.fallback]; // vision id missing
     const fetchImpl = vi.fn().mockImplementation(async () => ok({ data: listed.map(id => ({ id })) })) as unknown as typeof fetch;
     const r1 = await probeModels({ now: 1_000, fetchImpl });
     expect(r1.cached).toBe(false);

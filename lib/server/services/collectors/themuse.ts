@@ -3,7 +3,8 @@ import type { CollectorInput, CollectorResult, JobCollector, JobResult } from ".
 
 // The Muse public jobs API (keyless; an api_key only raises the rate
 // limit). No free-text search parameter, so we fetch one page (newest
-// first) and filter by query client-side. Not remote-only: remote is set
+// first) and filter by query client-side. Pages are numbered from 1: page=0
+// is out of range and answers 404. Not remote-only: remote is set
 // when a listed location is "Flexible / Remote" or similar.
 // Docs: https://www.themuse.com/developers/api/v2
 const USER_AGENT = "CareerOS/1.0 (personal job search tool)";
@@ -49,14 +50,15 @@ export const theMuseCollector: JobCollector = {
   name: "themuse",
   async collect(input: CollectorInput): Promise<CollectorResult> {
     try {
-      const params = new URLSearchParams({ page: "0", descending: "true" });
+      // Pages are numbered from 1; page=0 is out of range and answers 404.
+      const params = new URLSearchParams({ page: "1", descending: "true" });
       if (input.location) params.set("location", input.location);
       const res = await fetch(`https://www.themuse.com/api/public/jobs?${params.toString()}`, {
         cache: "no-store",
         headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
         signal: AbortSignal.timeout(20_000),
       });
-      if (!res.ok) return { jobs: [], error: `The Muse HTTP ${res.status}` };
+      if (!res.ok) return { jobs: [], error: `The Muse HTTP ${res.status}${res.status === 404 ? " (page 1 not found)" : ""}` };
       const data = await res.json();
       if (!Array.isArray(data?.results)) return { jobs: [], error: "The Muse: unexpected response shape" };
       const jobs = data.results

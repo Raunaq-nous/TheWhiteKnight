@@ -1,6 +1,7 @@
 // Server-only AI client. Supports Together AI (default), Anthropic, and OpenAI.
 import { ZodSchema } from "zod";
 import { describeNetworkError } from "./net-error";
+import { getModelMetadata, planReasoning, budgetFor, retryPlan, type ReasoningMeta, type ReasoningPlan } from "./ai-models";
 import { assertRunBudget, chainNameForTask, resolveChain, overSpendCap, recordAiCall, estimateCostUsd, type GatewayProvider } from "./ai-gateway";
 
 const TOGETHER_BASE = "https://api.together.xyz/v1";
@@ -28,13 +29,14 @@ export function isKnownNonServerless(model: string | undefined | null): boolean 
   return !!model && KNOWN_NON_SERVERLESS_MODELS.some(m => m.toLowerCase() === model.toLowerCase());
 }
 
-// Together models tried, in order, after the primary fails over. Override
-// with AI_FALLBACK_MODELS (comma-separated). Serverless only.
-const DEFAULT_FALLBACK_MODELS = [CHEAP_MODEL];
-
+// Together is NOT in any default chain: it serves Llama 3.3 70B (and DeepSeek
+// V4 Pro before it) on dedicated endpoints only. A Together model is used
+// only when it is configured explicitly: AI_MODEL, AI_MODEL_<TASK> or
+// AI_FALLBACK_MODELS (comma-separated), and the health check confirms it is
+// serverless (it flags any that is not, by name).
 export function getFallbackModels(): string[] {
-  const env = process.env.AI_FALLBACK_MODELS?.split(",").map(m => m.trim()).filter(Boolean);
-  return (env?.length ? env : DEFAULT_FALLBACK_MODELS).filter(m => !isKnownNonServerless(m));
+  const env = process.env.AI_FALLBACK_MODELS?.split(",").map(m => m.trim()).filter(Boolean) ?? [];
+  return env.filter(m => !isKnownNonServerless(m));
 }
 const DEFAULT_VISION_MODEL = "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8";
 
@@ -105,17 +107,22 @@ export function getModelForTask(task: AiTask): string {
   return process.env[TASK_ENV_VARS[task]] ?? TASK_DEFAULT_MODEL[task];
 }
 
-/** Every Together model this deployment is configured to call (task models, AI_MODEL, fallbacks), deduplicated. */
+/**
+ * Every Together model this deployment is EXPLICITLY configured to call
+ * (AI_MODEL, AI_MODEL_<TASK>, AI_FALLBACK_MODELS), deduplicated. The built-in
+ * task defaults are not listed: nothing calls them any more.
+ */
 export function configuredTogetherModels(): { model: string; usedFor: string[] }[] {
   const uses = new Map<string, Set<string>>();
   const note = (model: string | undefined, use: string) => {
-    if (!model) return;
-    if (!uses.has(model)) uses.set(model, new Set());
-    uses.get(model)!.add(use);
+    const m = model?.trim();
+    if (!m) return;
+    if (!uses.has(m)) uses.set(m, new Set());
+    uses.get(m)!.add(use);
   };
-  for (const task of Object.keys(TASK_ENV_VARS) as AiTask[]) note(getModelForTask(task), `task:${task}`);
-  note(process.env.AI_MODEL ?? DEFAULT_MODEL, "AI_MODEL (untasked calls)");
-  for (const m of getFallbackModels()) note(m, "failover");
+  for (const task of Object.keys(TASK_ENV_VARS) as AiTask[]) note(process.env[TASK_ENV_VARS[task]], `task:${task} (${TASK_ENV_VARS[task]})`);
+  note(process.env.AI_MODEL, "AI_MODEL (untasked calls)");
+  for (const m of getFallbackModels()) note(m, "failover (AI_FALLBACK_MODELS)");
   return [...uses].map(([model, set]) => ({ model, usedFor: [...set] }));
 }
 // Fallback vision models tried in order when the primary returns 5xx
@@ -430,23 +437,27 @@ async function chatOpenAI(messages: ChatMessage[], opts: ChatOptions, apiKey: st
   return result.choices?.[0]?.message?.content?.trim() ?? "";
 }
 
+type OrReply = { content: string; finishReason: string; completionTokens: number; reasoningTokens: number; served: string };
+
 /**
- * OpenRouter (OpenAI-compatible). One request carries the whole chain as
- * OpenRouter's native fallback list ("models"), with provider routing set to
- * deny data collection. The response names the model that actually served.
+ * One OpenRouter request to ONE model, with that model's reasoning plan.
+ * Reasoning tokens count against max_tokens, so the plan sets the effort
+ * (from the model list) and sizes max_tokens as the answer plus the
+ * reasoning the effort can still use. Every request logs its settings.
  */
-async function chatOpenRouter(messages: ChatMessage[], opts: ChatOptions, chain: string[], task: string): Promise<string> {
-  const key = process.env.OPENROUTER_API_KEY;
-  if (!key) throw new ProviderError("OpenRouter error 401: OPENROUTER_API_KEY is not set", 401, null, "OpenRouter", true);
+async function openRouterRequest(
+  key: string, model: string, messages: ChatMessage[], opts: ChatOptions, task: string,
+  plan: ReasoningPlan, maxTokens: number, answerTokens: number, attempt: "first" | "retry",
+): Promise<OrReply> {
   const body: any = {
-    model: chain[0],
-    models: chain,
+    model,
     provider: { data_collection: "deny" },
     messages,
     temperature: opts.temperature ?? 0.7,
-    max_tokens: opts.maxTokens ?? 2000,
+    max_tokens: maxTokens,
     usage: { include: true },
   };
+  if (plan.effort) body.reasoning = { effort: plan.effort };
   if (opts.jsonMode) body.response_format = { type: "json_object" };
   const response = await fetchWithRetry(`${OPENROUTER_BASE}/chat/completions`, {
     method: "POST",
@@ -455,26 +466,90 @@ async function chatOpenRouter(messages: ChatMessage[], opts: ChatOptions, chain:
   }, "OpenRouter");
   const result = await response.json();
   const choice = result.choices?.[0];
-  let content: string = choice?.message?.content ?? "";
   const usage = result.usage ?? {};
   const promptTokens = usage.prompt_tokens ?? 0;
   const completionTokens = usage.completion_tokens ?? 0;
-  const served = result.model ?? chain[0];
+  const reasoningTokens = usage.completion_tokens_details?.reasoning_tokens ?? 0;
+  const served = result.model ?? model;
+  const content = stripThinkBlocks(choice?.message?.content ?? "").trim();
   recordAiCall({
-    at: new Date().toISOString(), task, provider: "openrouter", modelRequested: chain.join(" > "), modelServed: served,
-    promptTokens, completionTokens, reasoningTokens: usage.completion_tokens_details?.reasoning_tokens ?? 0,
+    at: new Date().toISOString(), task, provider: "openrouter", modelRequested: model, modelServed: served,
+    promptTokens, completionTokens, reasoningTokens,
     costUsd: typeof usage.cost === "number" ? usage.cost : estimateCostUsd("openrouter", served, promptTokens, completionTokens), ok: !!content,
+    reasoning: `${attempt} effort=${plan.effort ?? "default"} answer=${answerTokens} reserve=${plan.reserve} max_tokens=${maxTokens} finish=${choice?.finish_reason ?? "unknown"} (${plan.basis})`,
   });
-  content = stripThinkBlocks(content);
-  if (!content.trim()) {
-    // Nothing usable from the whole chain: fail over to the next provider.
-    throw new ProviderError(`OpenRouter error 502 (empty_content): ${served} returned no content (finish_reason=${choice?.finish_reason ?? "unknown"})`, 502, "empty_content", "OpenRouter", true);
+  return { content, finishReason: choice?.finish_reason ?? "unknown", completionTokens, reasoningTokens, served };
+}
+
+/** One model of a chain: its plan, its request, and one retry if reasoning used the whole budget. */
+async function chatOpenRouterModel(
+  key: string, model: string, meta: ReasoningMeta | undefined, metaKnown: boolean,
+  messages: ChatMessage[], opts: ChatOptions, task: string, kind: "structured" | "writing",
+): Promise<string> {
+  const answerTokens = opts.maxTokens ?? 2000;
+  const plan = planReasoning(metaKnown ? meta : undefined, kind);
+  const maxTokens = budgetFor(answerTokens, plan, meta);
+  const first = await openRouterRequest(key, model, messages, opts, task, plan, maxTokens, answerTokens, "first");
+  if (first.content) return first.content;
+
+  // Empty because reasoning used the whole budget: retry THIS model once with
+  // reasoning lowered (or off) and a larger budget, before failing over.
+  const reasoningStarved = first.finishReason === "length" || first.reasoningTokens > 0;
+  if (reasoningStarved) {
+    const retry = retryPlan(meta, plan, answerTokens, first.completionTokens);
+    console.warn(`[CareerOS AI] ${model} returned no answer (reasoning_tokens=${first.reasoningTokens} of max_tokens=${maxTokens}); retrying once: ${retry.plan.basis}, max_tokens=${retry.maxTokens}`);
+    const second = await openRouterRequest(key, model, messages, opts, task, retry.plan, retry.maxTokens, answerTokens, "retry");
+    if (second.content) return second.content;
+    throw new ProviderError(`OpenRouter error 502 (empty_content): ${second.served} used its whole budget on reasoning twice (finish_reason=${second.finishReason}, reasoning_tokens=${second.reasoningTokens})`, 502, "empty_content", "OpenRouter", true);
   }
-  return content.trim();
+  throw new ProviderError(`OpenRouter error 502 (empty_content): ${first.served} returned no content (finish_reason=${first.finishReason})`, 502, "empty_content", "OpenRouter", true);
+}
+
+/**
+ * OpenRouter (OpenAI-compatible). Each model of the chain is tried in order,
+ * one request each, so each gets its own reasoning plan (effort and budget)
+ * from the model list; a model that fails (or returns nothing) hands over to
+ * the next. Data collection is denied.
+ */
+async function chatOpenRouter(messages: ChatMessage[], opts: ChatOptions, chain: string[], task: string): Promise<string> {
+  const key = process.env.OPENROUTER_API_KEY;
+  if (!key) throw new ProviderError("OpenRouter error 401: OPENROUTER_API_KEY is not set", 401, null, "OpenRouter", true);
+  const metadata = await getModelMetadata();
+  const kind: "structured" | "writing" = task === "vision" ? "structured" : chainNameForTask(task) === "writing" ? "writing" : "structured";
+  let lastErr: ProviderError | null = null;
+  for (const model of chain) {
+    try {
+      return await chatOpenRouterModel(key, model, metadata?.get(model), !!metadata, messages, opts, task, kind);
+    } catch (e) {
+      if (!(e instanceof ProviderError && e.failover)) throw e;
+      // The host itself is unreachable (DNS, refused, timeout): trying the
+      // other models of this chain would only repeat the wait.
+      if (e.status === 0) throw e;
+      lastErr = e;
+      console.warn(`[CareerOS AI] openrouter model ${model} failed (${e.status}${e.code ? ` ${e.code}` : ""}); ${model === chain[chain.length - 1] ? "chain exhausted" : "trying the next model in the chain"}`);
+    }
+  }
+  throw lastErr ?? new ProviderError("OpenRouter error 502: the model chain is empty", 502, "empty_chain", "OpenRouter", true);
 }
 
 function resolveTogetherModel(opts: ChatOptions): string {
   return opts.model ?? (opts.task ? getModelForTask(opts.task) : undefined) ?? process.env.AI_MODEL ?? DEFAULT_MODEL;
+}
+
+/**
+ * Together models to try: only ones configured explicitly (a model passed by
+ * the caller, the task's AI_MODEL_<TASK>, AI_MODEL, AI_FALLBACK_MODELS, or a
+ * Together model saved in provider settings that is not the built-in
+ * placeholder). Models known to need a dedicated endpoint are never tried.
+ */
+function explicitTogetherModels(opts: ChatOptions, provider?: ProviderSettings): string[] {
+  const env = (n: string) => process.env[n]?.trim() || undefined;
+  const out: (string | undefined)[] = [opts.model];
+  if (provider?.provider === "together" && provider.model && provider.model !== CHEAP_MODEL) out.push(provider.model);
+  if (opts.task) out.push(env(TASK_ENV_VARS[opts.task]));
+  if (!opts.task) out.push(env("AI_MODEL"));
+  out.push(...getFallbackModels());
+  return [...new Set(out.filter((m): m is string => !!m).filter(m => !isKnownNonServerless(m)))];
 }
 
 type Attempt = { label: string; provider: GatewayProvider; run: () => Promise<string> };
@@ -495,28 +570,32 @@ function buildAttempts(messages: ChatMessage[], opts: ChatOptions, provider?: Pr
     attempts.push({ label: `openai:${model ?? "default"}`, provider: "openai", run: () => chatOpenAI(messages, { ...opts, model }, provider.apiKey!) });
   }
   const isVision = messages.some(m => Array.isArray(m.content));
-  // The gateway: the task's OpenRouter chain, before Together.
+  // The gateway: the task's OpenRouter chain, then (for text) the non-reasoning
+  // fallback chain; Together only for a model configured explicitly.
   if (process.env.OPENROUTER_API_KEY && !opts.skipGateway) {
     const chainName = isVision ? "vision" : chainNameForTask(opts.task);
     // Always the chain: an explicit opts.model names a Together model.
     const chain = resolveChain(chainName);
+    const task = isVision ? "vision" : (opts.task ?? "drafting");
     if (chain.length) {
-      attempts.push({ label: `openrouter:${chainName}[${chain.join(",")}]`, provider: "openrouter", run: () => chatOpenRouter(messages, opts, chain, isVision ? "vision" : (opts.task ?? "drafting")) });
+      attempts.push({ label: `openrouter:${chainName}[${chain.join(",")}]`, provider: "openrouter", run: () => chatOpenRouter(messages, opts, chain, task) });
+    }
+    const fallback = isVision ? [] : resolveChain("fallback").filter(m => !chain.includes(m));
+    if (fallback.length) {
+      attempts.push({ label: `openrouter:fallback[${fallback.join(",")}]`, provider: "openrouter", run: () => chatOpenRouter(messages, opts, fallback, task) });
     }
   }
-  // A Together fallback behind another provider never reuses that provider's model name.
-  const byo = attempts.some(a => a.provider === "anthropic" || a.provider === "openai");
-  const primaryTogether = byo
-    ? resolveTogetherModel({ ...opts, model: undefined })
-    : resolveTogetherModel({ ...opts, model: opts.model ?? provider?.model });
-  // Together is the last fallback, used only when its key exists (or when
-  // nothing else is configured, so the missing-key error is explicit).
-  const togetherModels = attempts.length && !process.env.TOGETHER_API_KEY ? [] : [primaryTogether];
-  if (!isVision && process.env.TOGETHER_API_KEY) {
-    togetherModels.push(...[opts.task ? getModelForTask(opts.task) : DEFAULT_MODEL, ...getFallbackModels()]);
+  const togetherModels = explicitTogetherModels(opts, provider);
+  // Nothing else configured at all: Together with its default, so the error
+  // names the real problem (a missing key or a model needing a dedicated endpoint).
+  if (!attempts.length && !togetherModels.length) {
+    const legacy = resolveTogetherModel({ ...opts, model: opts.model ?? provider?.model });
+    togetherModels.push(isKnownNonServerless(legacy) ? DEFAULT_MODEL : legacy);
   }
+  // With another provider configured, Together needs its own key.
+  const useTogether = !attempts.length || !!process.env.TOGETHER_API_KEY;
   const seen = new Set<string>();
-  for (const model of togetherModels) {
+  for (const model of useTogether && !isVision ? togetherModels : useTogether && opts.model ? [opts.model] : []) {
     if (seen.has(model)) continue;
     seen.add(model);
     attempts.push({ label: `together:${model}`, provider: "together", run: () => chatTogether(messages, { ...opts, model }) });
@@ -535,20 +614,25 @@ export async function chat(messages: ChatMessage[], opts: ChatOptions = {}, prov
   }
   if (!attempts.length) throw new Error("Every configured AI provider is at its monthly spend cap. Raise a cap in Settings or wait for the new month.");
   let lastErr: unknown = null;
+  // A provider whose host could not be reached is not asked again this call.
+  const unreachable = new Set<GatewayProvider>();
   for (let i = 0; i < attempts.length; i++) {
+    if (unreachable.has(attempts[i].provider)) continue;
     try {
       return await attempts[i].run();
     } catch (e) {
       lastErr = e;
+      if (e instanceof ProviderError && e.status === 0) unreachable.add(attempts[i].provider);
       if (e instanceof ProviderError) {
         recordAiCall({
           at: new Date().toISOString(), task: opts.task ?? "drafting", provider: attempts[i].provider, modelRequested: attempts[i].label,
           modelServed: "", promptTokens: 0, completionTokens: 0, reasoningTokens: 0, costUsd: 0, ok: false, error: `${e.status}${e.code ? ` ${e.code}` : ""}`,
         });
       }
-      const canFailOver = e instanceof ProviderError && e.failover && i < attempts.length - 1;
+      const next = attempts.slice(i + 1).find(a => !unreachable.has(a.provider));
+      const canFailOver = e instanceof ProviderError && e.failover && !!next;
       if (!canFailOver) throw e;
-      console.warn(`[CareerOS AI] failover: ${attempts[i].label} failed (${(e as ProviderError).status}${(e as ProviderError).code ? ` ${(e as ProviderError).code}` : ""}); trying ${attempts[i + 1].label}`);
+      console.warn(`[CareerOS AI] failover: ${attempts[i].label} failed (${(e as ProviderError).status}${(e as ProviderError).code ? ` ${(e as ProviderError).code}` : ""}); trying ${next!.label}`);
     }
   }
   throw lastErr ?? new Error("No AI provider configured");
