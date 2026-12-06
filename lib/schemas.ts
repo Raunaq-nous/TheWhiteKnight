@@ -214,6 +214,10 @@ export const ProfileExtractionResultSchema = z.object({
     category: z.string(),
     items: z.array(z.string()),
   })).nullable().optional(),
+  sectors: z.array(z.object({
+    sector: z.string(),
+    items: z.array(z.string()),
+  })).nullable().optional(),
 });
 
 // ---------------------------------------------------------------------------

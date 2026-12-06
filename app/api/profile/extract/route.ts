@@ -26,11 +26,13 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { text, profile, providerSettings, diffAgainstText } = await req.json() as {
+    const { text, profile, providerSettings, diffAgainstText, mode } = await req.json() as {
       text: string;
       profile: Profile;
       providerSettings?: ProviderSettings;
       diffAgainstText?: string;
+      // "resume_import": the person's latest resume, extracted in full so conflicts can be listed.
+      mode?: "enrich" | "resume_import";
     };
 
     if (!text?.trim() || text.trim().length < 30) {
@@ -41,8 +43,8 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await chatJSON<ExtractedProfileData>(
-      [{ role: "user", content: profileExtractionPrompt(text, profile, diffAgainstText) }],
-      { temperature: 0.2, maxTokens: 3000, task: "profile_extraction" },
+      [{ role: "user", content: profileExtractionPrompt(text, profile, diffAgainstText, mode === "resume_import" ? "resume_import" : "enrich") }],
+      { temperature: 0.2, maxTokens: mode === "resume_import" ? 8000 : 3000, task: "profile_extraction" },
       providerSettings,
       ProfileExtractionResultSchema,
     );

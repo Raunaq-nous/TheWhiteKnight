@@ -13,13 +13,14 @@ const ENTITY_LABELS: Record<MergeDiffItem["entityType"], string> = {
   publication: "PUBLICATION",
   certification: "CERTIFICATION",
   skill: "SKILL",
+  sector: "SECTOR",
 };
 
 /**
- * Shared preview/diff review UI for profile enrichment (Features 1 & 3).
- * Every item is add-only or additive-merge-only (never overwrites/deletes
- * existing data) and requires an explicit ADD click — nothing is ever
- * auto-applied.
+ * Shared preview/diff review UI for profile enrichment and resume import.
+ * Every item needs an explicit APPROVE; only approved items are written.
+ * Additions never overwrite existing wording; a CONFLICT (the resume and the
+ * profile disagree) replaces that one field only when approved.
  */
 export function ProfileMergeReview({
   items,
@@ -54,7 +55,7 @@ export function ProfileMergeReview({
       const next = applyMergeDiffItem(profile, item);
       const ok = await saveProfile(next);
       if (!ok) return; // saveProfile already surfaced a toast
-      showToast(`Added: ${item.summary}`, "ok");
+      showToast(item.action === "conflict" ? `Updated: ${item.targetLabel}` : `Added: ${item.summary}`, "ok");
       const showsPushOffer = !!offerPortfolioPush && item.entityType === "project" && item.action === "add";
       if (showsPushOffer) {
         setPushable(prev => ({ ...prev, [item.id]: item.payload as CandidateProject }));
@@ -90,8 +91,8 @@ export function ProfileMergeReview({
         <div key={item.id} style={{ background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "12px 14px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 6 }}>
             <div>
-              <span className="label" style={{ fontSize: "0.5625rem", color: "var(--accent)", marginRight: 8 }}>
-                {ENTITY_LABELS[item.entityType]} · {item.action.toUpperCase()}
+              <span className="label" style={{ fontSize: "0.5625rem", color: item.action === "conflict" ? "var(--error, #e55)" : "var(--accent)", marginRight: 8 }}>
+                {ENTITY_LABELS[item.entityType]} · {item.action === "conflict" ? "CONFLICT" : item.action === "add" ? "MISSING FROM PROFILE" : "NEW DETAIL"}
               </span>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-primary)", marginTop: 4 }}>
                 {item.summary}
@@ -104,7 +105,7 @@ export function ProfileMergeReview({
                 disabled={busy === item.id}
                 onClick={() => accept(item)}
               >
-                {busy === item.id ? "ADDING..." : "ADD"}
+                {busy === item.id ? "SAVING..." : "APPROVE"}
               </button>
               <button
                 className="btn"
@@ -112,7 +113,7 @@ export function ProfileMergeReview({
                 disabled={busy === item.id}
                 onClick={() => skip(item)}
               >
-                SKIP
+                REJECT
               </button>
             </div>
           </div>

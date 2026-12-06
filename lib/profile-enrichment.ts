@@ -31,9 +31,10 @@ export async function extractProfileData(
   text: string,
   profile: Profile,
   diffAgainstText?: string,
+  mode: "enrich" | "resume_import" = "enrich",
 ): Promise<ExtractedProfileData> {
   const { data } = await postJson<{ data: ExtractedProfileData }>("/api/profile/extract", {
-    text, profile, providerSettings: providerSettings(), diffAgainstText,
+    text, profile, providerSettings: providerSettings(), diffAgainstText, mode,
   });
   return data;
 }

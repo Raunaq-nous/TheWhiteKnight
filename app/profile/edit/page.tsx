@@ -133,6 +133,12 @@ export default function ProfileEditPage() {
   const updatePub = (id: string, key: keyof Publication, val: any) => set("publications", profile.publications.map(p => p.id === id ? { ...p, [key]: val } : p));
   const removePub = (id: string) => set("publications", profile.publications.filter(p => p.id !== id));
 
+  // --- Sector experience helpers (resume SECTOR EXPERIENCE: "Sector: items") ---
+  const sectors = profile.sectorExperience ?? [];
+  const addSector = () => set("sectorExperience", [...sectors, { id: nanoid(), sector: "", items: "" }]);
+  const updateSector = (id: string, key: "sector" | "items", val: string) => set("sectorExperience", sectors.map(x => (x.id === id ? { ...x, [key]: val } : x)));
+  const removeSector = (id: string) => set("sectorExperience", sectors.filter(x => x.id !== id));
+
   // --- Skills helpers ---
   const updateSkillCategory = (cat: string, val: string) => set("skills", { ...profile.skills, [cat]: val });
   const renameCategory = (oldKey: string, newKey: string) => {
@@ -332,6 +338,27 @@ export default function ProfileEditPage() {
                     </span>
                   ))}
                 </div>
+              </div>
+            ))}
+
+            <div className="label" style={{ margin: "28px 0 8px" }}>SECTOR EXPERIENCE</div>
+            <p style={{ color: "var(--text-tertiary)", fontSize: "0.8125rem", fontFamily: "var(--font-mono)", marginBottom: 12 }}>
+              One line per sector on the resume ("Energy: solar, nuclear, power grids"), ordered by relevance to each job.
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
+              <button className="btn btn-primary" style={btnStyle} onClick={addSector}>+ ADD SECTOR</button>
+            </div>
+            {sectors.map(x => (
+              <div key={x.id} style={{ display: "flex", gap: 12, alignItems: "flex-end", marginBottom: 10 }}>
+                <Field label="SECTOR">
+                  <input style={{ ...inputStyle, width: 220 }} value={x.sector} onChange={e => updateSector(x.id, "sector", e.target.value)} placeholder="Energy and utilities" />
+                </Field>
+                <div style={{ flex: 1 }}>
+                  <Field label="ITEMS (comma-separated)">
+                    <input style={inputStyle} value={x.items} onChange={e => updateSector(x.id, "items", e.target.value)} placeholder="Solar, nuclear, power grids" />
+                  </Field>
+                </div>
+                <button className="btn" style={dangerBtnStyle} onClick={() => removeSector(x.id)}>REMOVE</button>
               </div>
             ))}
           </div>
