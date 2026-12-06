@@ -9,6 +9,8 @@
 
 import { Profile, RoleType } from "./profile";
 import type { Application } from "./store";
+import { assessTrackFit, assignmentFromFit } from "./track-fit";
+import { OFF_TRACK } from "./career-tracks";
 import type { ResumeContent, ResumeSectionKey } from "./resume-schema";
 // A plain data import (resolveJsonModule) — client-safe, no fs, no
 // server-only. This lets resolveConfiguredYearsOfExperience/
@@ -220,50 +222,52 @@ export function withArchetypeSequence(content: ResumeContent, archetype: ResumeA
   return { ...content, sectionSequence: [...RESUME_SPECS[archetype].sectionSequence] };
 }
 
-const KEYWORD_RULES: { archetype: ResumeArchetype; pattern: RegExp }[] = [
+// A bare "AI" or "ML" in a company name, a sector or a JD requirement says
+// nothing about what the job is (an AI company's sales role is full of them),
+// so for the AI/ML engineering archetype those only count in the role TITLE;
+// elsewhere it takes a phrase that names the work.
+const AI_ML_TITLE = /\b(machine learning|\bml\b|\bai\b|software engineer|backend engineer|full[\s-]?stack|data scientist|ml engineer)\b/i;
+const AI_ML_PHRASE = /\b(machine learning|ml engineer|software engineer|backend engineer|full[\s-]?stack|data scientist)\b/i;
+
+const KEYWORD_RULES: { archetype: ResumeArchetype; pattern: RegExp; titlePattern?: RegExp }[] = [
   { archetype: "vc_investing", pattern: /\b(venture capital|vc associate|vc analyst|growth equity|investment associate|portfolio (?:company|management)|fund (?:manager|associate)|\bvc\b)\b/i },
   { archetype: "finance_ib", pattern: /\b(investment bank(?:ing)?|m&a|mergers (?:and|&) acquisitions|corporate finance|equity research|ib analyst|\bib\b)\b/i },
   { archetype: "consulting", pattern: /\b(strategy consult(?:ing|ants?)?|management consult(?:ing|ants?)?|consulting services|mckinsey|bain(?:\s*&\s*company)?|bcg|boston consulting)\b/i },
   { archetype: "product", pattern: /\b(product manager|product management|\bpm\b(?!\s*\/))/i },
-  { archetype: "ai_ml_engineering", pattern: /\b(machine learning|\bml\b|\bai\b|software engineer|backend engineer|full[\s-]?stack|data scientist|ml engineer)\b/i },
+  { archetype: "ai_ml_engineering", pattern: AI_ML_PHRASE, titlePattern: AI_ML_TITLE },
 ];
 
-function roleTypeToArchetype(roleType: RoleType | undefined): ResumeArchetype {
-  switch (roleType) {
-    case "strategy-consulting": return "consulting";
-    case "product": return "product";
-    case "ai-tech":
-    case "engineering":
-    case "data":
-      return "ai_ml_engineering";
-    case "finance": return "finance_ib";
-    default: return "general";
+export type ArchetypeBasis = "override" | "manual_track" | "keywords" | "track" | "off_track";
+export type ArchetypeDetection = { archetype: ResumeArchetype; basis: ArchetypeBasis; note: string };
+
+/**
+ * The resume archetype for a job, and why. A specialist archetype is used only
+ * on evidence: an explicit choice, a manual track, a keyword that names the
+ * work, or a career track the job fits with reasonable confidence. A job no
+ * track fits (off-track) gets the closest general archetype ("general"); the
+ * profile's own specialism is not forced onto it.
+ */
+export function detectResumeArchetypeDetailed(_profile: Profile, app: Application, override?: ResumeArchetype): ArchetypeDetection {
+  if (override) return { archetype: override, basis: "override", note: "chosen explicitly" };
+  if (app.track?.method === "manual") return { archetype: app.track.archetype, basis: "manual_track", note: `track set by hand (${app.track.id})` };
+
+  const body = [app.role ?? "", app.company ?? "", app.sector ?? "", ...(app.jdParsed?.keyRequirements ?? [])].join(" ");
+  for (const { archetype, pattern, titlePattern } of KEYWORD_RULES) {
+    if (pattern.test(body) || (titlePattern && titlePattern.test(app.role ?? ""))) return { archetype, basis: "keywords", note: "a keyword in the job names this kind of work" };
   }
+
+  const track = app.track ?? assignmentFromFit(assessTrackFit(app));
+  if (track.id === OFF_TRACK) return { archetype: "general", basis: "off_track", note: `off-track: ${track.why ?? "no career track fits"}; using the general archetype` };
+  return { archetype: track.archetype, basis: "track", note: `fits career track ${track.id} (confidence ${track.confidence})` };
 }
 
 /**
  * Detect the resume archetype for a given application.
- * Precedence: explicit override > JD/company keyword match > profile.roleType > "general".
+ * Precedence: explicit override > manual track > keyword match > the career
+ * track the job fits > "general" (off-track). See detectResumeArchetypeDetailed.
  */
-export function detectResumeArchetype(
-  profile: Profile,
-  app: Application,
-  override?: ResumeArchetype,
-): ResumeArchetype {
-  if (override) return override;
-
-  const haystack = [
-    app.role ?? "",
-    app.company ?? "",
-    app.sector ?? "",
-    ...(app.jdParsed?.keyRequirements ?? []),
-  ].join(" ");
-
-  for (const { archetype, pattern } of KEYWORD_RULES) {
-    if (pattern.test(haystack)) return archetype;
-  }
-
-  return roleTypeToArchetype(profile.roleType);
+export function detectResumeArchetype(profile: Profile, app: Application, override?: ResumeArchetype): ResumeArchetype {
+  return detectResumeArchetypeDetailed(profile, app, override).archetype;
 }
 
 // Named-firm match ONLY — deliberately narrower than the "consulting"

@@ -393,8 +393,8 @@ RANKING RULES — relevance is 0-100, judged ONLY against the JD TOP REQUIREMENT
 PROFILE SUMMARY — at most 3 sentences and about 60 words in total (never more than 70):
 1. Sentence 1: professional identity framed to the target role (Product Manager, API Platform), "7" years of experience (use exactly this figure), and current position (Senior Product Manager at Acme AI).
 2. Sentences 2-3: the specific experiences that answer the JD TOP REQUIREMENTS, stated concretely: what was done, for whom, in which sector or geography. Name the work; no adjectives about the candidate.
-- NEVER: "first principles", "approaches every engagement", "passionate", "proven track record", "results-oriented", or any phrase from the banned lists. NEVER meta-commentary about how well past firms or experience "match" this role.
-- NEVER a figure (a $, %, or count) that also appears in any bullet: the bullets carry the numbers; the summary carries the positioning.
+- NEVER use any of these words or phrases (the checker rejects each one, even inside a longer word): "first principles", "approaches every engagement", "excited to apply", "passionate about", "synergy", "cutting-edge", "innovative solutions", "self-starter", "proven track record", "consumer-facing", "results-oriented", "leveraged", "spearheaded", "synergies", "dynamic professional", "seasoned professional". NEVER meta-commentary about how well past firms or experience "match" this role.
+- NEVER a figure (a $, %, or count) that also appears in any bullet: the bullets carry the numbers; the summary carries the positioning. The bullets already carry these numbers, so none of them may appear in the summary: 1, 3, 18, 32, 200. Only the years-of-experience claim in sentence 1 may contain a number.
 - Do NOT copy JD wording wholesale: describe the candidate's real work in the candidate's own terms.
 
 SKILLS — at most 2 rows of at most 6 items, ONLY items that match the JD TOP REQUIREMENTS, copied exactly from this taxonomy (category names included). Include the Technical row only for a technical role. Never generic filler ("Strategic Initiatives", "Business Development", "Data Analysis"):

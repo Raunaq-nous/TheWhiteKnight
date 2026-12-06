@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { Profile } from "../profile";
 import type { Application } from "../store";
 import {
-  detectResumeArchetype, withArchetypeSequence, RESUME_SPECS, RESUME_ARCHETYPE_LABELS, ResumeArchetype,
+  detectResumeArchetype, detectResumeArchetypeDetailed, withArchetypeSequence, RESUME_SPECS, RESUME_ARCHETYPE_LABELS, ResumeArchetype,
   isMbbConsulting, parseYearsOfExperience, resolveMaxPages,
   resolveTargetArchetypeKey, resolveConfiguredYearsOfExperience, resolveConfiguredMaxPages,
 } from "../resume-archetype";
@@ -275,10 +275,13 @@ describe("detectResumeArchetype", () => {
     expect(detectResumeArchetype(profile, app)).toBe("ai_ml_engineering");
   });
 
-  it("falls back to profile.roleType when the JD has no keyword match", () => {
+  it("a job with no keyword match that no career track fits is off-track: general, whatever the profile's own specialism", () => {
     const profile = baseProfile({ roleType: "strategy-consulting" });
     const app = baseApp({ role: "Generalist Role", company: "Some Company" });
-    expect(detectResumeArchetype(profile, app)).toBe("consulting");
+    const d = detectResumeArchetypeDetailed(profile, app);
+    expect(d.archetype).toBe("general");
+    expect(d.basis).toBe("off_track");
+    expect(d.note).toMatch(/off-track/);
   });
 
   it("falls back to general when nothing matches", () => {

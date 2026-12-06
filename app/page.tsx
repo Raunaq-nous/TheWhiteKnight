@@ -7,6 +7,7 @@ import { ScoreBar, StatusPill, Header, Footer } from "./components";
 import CodeBrain from "./code-brain";
 import { getApplications, deleteApplication, Application } from "../lib/store";
 import { hasProfile } from "../lib/profile";
+import { TrackBadge } from "./track-badge";
 
 function AppCard({ app, onDelete }: { app: Application; onDelete: (id: string, label: string) => void }) {
   return (
@@ -22,7 +23,7 @@ function AppCard({ app, onDelete }: { app: Application; onDelete: (id: string, l
           <ScoreBar score={app.score} />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
-          <span className="label">{app.bucket}</span>
+          <span className="label">{app.bucket} <TrackBadge track={app.track} compact /></span>
           <span className="label" style={{ color: "var(--text-tertiary)", fontSize: "0.625rem" }}>
             {("capturedAt" in app) ? app.capturedAt : ""}
           </span>

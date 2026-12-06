@@ -16,7 +16,7 @@ import { generateEvaluatedResume } from "../lib/server/services/resume-generatio
 import { runResumeExport } from "../lib/server/resume-export-pipeline";
 import type { ResumeArchetype } from "../lib/resume-archetype";
 import { roleSubLabelGroups } from "../lib/resume-sublabels";
-import { splitSentences } from "../lib/resume-summary";
+import { splitSentences, describeSummaryReport } from "../lib/resume-summary";
 import type { ResumeContent } from "../lib/resume-schema";
 
 function printExperience(c: ResumeContent): void {
@@ -46,7 +46,7 @@ async function main() {
   const { data, fill } = r;
 
   console.log(`\n=== ${app.company} | ${app.role} ===`);
-  console.log(`archetype=${r.archetype} maxPages=${r.maxPages} aiJd=${fill.aiJd} technicalJd=${fill.technicalJd}`);
+  console.log(`archetype=${r.archetype} (${r.archetypeBasis}: ${r.archetypeNote}) maxPages=${r.maxPages} aiJd=${fill.aiJd} technicalJd=${fill.technicalJd}`);
 
   console.log(`\n=== JD TOP REQUIREMENTS (${r.jdRequirements.length}) ===`);
   if (r.jdWarning) console.log(`WARNING: ${r.jdWarning}`);
@@ -58,8 +58,7 @@ async function main() {
   console.log(`\n=== SUMMARY (${splitSentences(data.summary).length} sentences, ${data.summary.split(/\s+/).filter(Boolean).length} words) ===`);
   console.log(data.summary);
   const s = r.summaryReport;
-  console.log(`rule check: ${s.violations.length ? `first draft broke ${s.violations.join("; ")}` : "first draft passed"}` +
-    `${s.retried ? `; retried -> ${s.violationsAfterRetry.length ? s.violationsAfterRetry.join("; ") : "passed"}` : ""}${s.repaired ? "; repaired deterministically" : ""}`);
+  console.log(`rule check: ${describeSummaryReport(s)}`);
 
   console.log(`\n=== EXPERIENCE ===`);
   console.log(`eligible bullets=${fill.eligibleBullets} (ineligible, no outcome clause: ${fill.ineligibleBullets}); relevance threshold=${fill.relevanceThreshold}`);

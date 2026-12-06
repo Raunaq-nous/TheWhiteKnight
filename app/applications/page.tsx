@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Header, Footer, ScoreBar, StatusPill } from "../components";
 import { getApplications, Application } from "../../lib/store";
 import { STATUSES } from "../data";
+import { TrackBadge } from "../track-badge";
 
 export default function ApplicationsPage() {
   const [apps, setApps] = useState<Application[]>([]);
@@ -65,7 +66,7 @@ export default function ApplicationsPage() {
               <span className="mono" style={{ fontWeight: 500, textTransform: "uppercase", fontSize: "0.8125rem" }}>{app.company}</span>
               <span style={{ fontSize: "0.8125rem", color: "var(--text-secondary)" }}>{app.role}</span>
               <span className="label" style={{ alignSelf: "center" }}>{app.location}</span>
-              <span className="label" style={{ alignSelf: "center" }}>{app.bucket}</span>
+              <span className="label" style={{ alignSelf: "center" }}>{app.bucket} <TrackBadge track={app.track} compact /></span>
               <ScoreBar score={app.score} />
               <StatusPill status={app.status} days={app.days ?? 0} />
             </Link>

@@ -22,9 +22,10 @@ import { ResumeContentSchema, ResumeContent, normalizeResumeContent, resumeConte
 import { evaluateArtifact, resumeChecks, withEvaluatorGate } from "./evaluator";
 import type { ArtifactEvaluation } from "../../evaluation";
 import {
-  detectResumeArchetype, withArchetypeSequence, resolveConfiguredMaxPages, resolveConfiguredYearsOfExperience,
-  resolveTargetArchetypeKey, ResumeArchetype,
+  detectResumeArchetypeDetailed, withArchetypeSequence, resolveConfiguredMaxPages, resolveConfiguredYearsOfExperience,
+  resolveTargetArchetypeKey, ResumeArchetype, type ArchetypeBasis,
 } from "../../resume-archetype";
+import { describeSummaryReport } from "../../resume-summary";
 import { clampToOnePageBudget } from "../../resume-budget";
 import { resolveResumeSelections } from "../../resume-selection";
 import { runFormatGate, FormatGateResult } from "../../resume-format-gate";
@@ -61,6 +62,9 @@ export type GenerateResumeContentResult = {
   // The bullet on the resume covering each top requirement.
   coverage: RequirementCoverage[];
   summaryReport: SummaryReport;
+  /** Why this archetype: an explicit choice, a manual track, a keyword, the track the job fits, or off-track (general). */
+  archetypeBasis: ArchetypeBasis;
+  archetypeNote: string;
   fill: FillStats & { finalEstimatedLines: number; aiJd: boolean; technicalJd: boolean };
 };
 
@@ -76,7 +80,8 @@ export async function generateResumeContent(
   resumeArchetype?: ResumeArchetype,
   options: { evaluatorFindings?: string[] | null; playbook?: Playbook | null } = {},
 ): Promise<GenerateResumeContentResult> {
-  const archetype = detectResumeArchetype(profile, app, resumeArchetype);
+  const detection = detectResumeArchetypeDetailed(profile, app, resumeArchetype);
+  const archetype = detection.archetype;
   const maxPages = resolveConfiguredMaxPages(profile, app, archetype);
   // Years flex by TARGET (spec Part 3); projects are never read. The real,
   // stored profile is untouched.
@@ -130,16 +135,17 @@ export async function generateResumeContent(
   const finalEstimatedLines = estimateDocxLines(finalContent, archetype, maxPages);
   const renderedBulletCount = finalContent.experience.reduce((n: number, e) => n + e.bullets.length, 0);
   console.log(
-    `[CareerOS] resume generated for ${app?.company ?? "unknown"} — archetype=${archetype} maxPages=${maxPages} ` +
+    `[CareerOS] resume generated for ${app?.company ?? "unknown"} — archetype=${archetype} (${detection.basis}: ${detection.note}) maxPages=${maxPages} ` +
     `jdRequirements=${jd.requirements.length}${jd.tooThin ? " (THIN JD)" : ""} aiJd=${aiJd} eligible=${fill.stats.eligibleBullets} ` +
     `ineligible=${fill.stats.ineligibleBullets} modelRanked=${fill.stats.modelRankedIds} -> roles=${finalContent.experience.length} ` +
     `bullets=${renderedBulletCount} estLines=${finalEstimatedLines}/${fill.stats.targetLines} reserve=${finalContent.reserve?.length ?? 0} ` +
-    `summaryViolations=${summaryReport.violations.length} confidentiality=${confidentialityGate.ok ? "ok" : "BLOCKED " + confidentialityGate.blockedTerms.join(",")}`,
+    `summaryViolations=${summaryReport.violations.length}${summaryReport.violations.length ? ` [${describeSummaryReport(summaryReport)}]` : ""} confidentiality=${confidentialityGate.ok ? "ok" : "BLOCKED " + confidentialityGate.blockedTerms.join(",")}`,
   );
 
   return {
     data: finalContent, archetype, maxPages, formatGate, toolPlacementGate, confidentialityGate,
     jdRequirements: jd.requirements, jdWarning: jd.warning, coverage, summaryReport,
+    archetypeBasis: detection.basis, archetypeNote: detection.note,
     fill: { ...fill.stats, finalEstimatedLines, aiJd, technicalJd },
   };
 }

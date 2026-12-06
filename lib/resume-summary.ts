@@ -79,3 +79,42 @@ export function repairSummary(summary: string, input: SummaryCheckInput): string
   while (kept.length > 1 && words(kept.join(" ")).length > SUMMARY_MAX_WORDS) kept.pop();
   return kept.join(" ");
 }
+
+// ─── Which rule broke ───────────────────────────────────────────────────────
+
+export type SummaryRule = "max_sentences" | "max_words" | "filler_phrase" | "banned_phrase" | "repeated_figure" | "jd_copy";
+
+/** The rule a violation message from summaryViolations belongs to. */
+export function summaryRuleOf(violation: string): SummaryRule {
+  if (/sentences \(max/.test(violation)) return "max_sentences";
+  if (/words \(about/.test(violation)) return "max_words";
+  if (/^uses "/.test(violation)) return "filler_phrase";
+  if (/^uses banned phrase/.test(violation)) return "banned_phrase";
+  if (/^repeats figure/.test(violation)) return "repeated_figure";
+  return "jd_copy";
+}
+
+const ruleList = (violations: string[]) => violations.map(v => `${summaryRuleOf(v)} (${v})`).join("; ");
+
+/** One line saying which summary rule(s) the first draft broke, what the retry did, and whether code had to repair it. */
+export function describeSummaryReport(r: { violations: string[]; retried: boolean; violationsAfterRetry: string[]; repaired: boolean }): string {
+  if (!r.violations.length) return "first draft passed every summary rule";
+  const after = r.retried
+    ? `; model retry ${r.violationsAfterRetry.length ? `still broke ${ruleList(r.violationsAfterRetry)}` : "passed"}`
+    : r.violationsAfterRetry.length ? `; still broke ${ruleList(r.violationsAfterRetry)}` : "";
+  return `first draft broke ${ruleList(r.violations)}${after}${r.repaired ? "; repaired in code (sentences dropped)" : ""}`;
+}
+
+// ─── What the generator is told, so it can obey the checker ─────────────────
+
+/** Every phrase the checker rejects, so the prompt can list them instead of saying "the banned lists". */
+export function bannedSummaryPhrases(): string[] {
+  return [...new Set([...((profileRulesConfig as { bannedPhrases?: string[] }).bannedPhrases ?? []), ...EXTRA_BANNED])];
+}
+
+/** The figures the bullets already carry (the summary may not repeat them), numerically sorted. */
+export function figuresInBullets(bulletTexts: string[], limit = 60): string[] {
+  const all = new Set(bulletTexts.flatMap(t => [...bareNumbers(t)]));
+  return [...all].sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b)).slice(0, limit);
+}
+

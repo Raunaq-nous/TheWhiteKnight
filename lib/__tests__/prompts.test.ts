@@ -284,7 +284,10 @@ describe("prompt builder snapshots", () => {
   it("resumePrompt's summary instructions ban meta-commentary about firm fit and generic consulting filler (BUG: fluffy summary)", () => {
     const consulting = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
     expect(consulting).toContain("NEVER meta-commentary about how well past firms");
-    expect(consulting).toContain('NEVER: "first principles", "approaches every engagement"');
+    expect(consulting).toContain('"first principles", "approaches every engagement"');
+    // The checker's own banned list is printed, not just referred to.
+    expect(consulting).toContain('"passionate about"');
+    expect(consulting).toContain('"leveraged"');
   });
 
   it("resumePrompt's summary: at most 3 sentences / ~60 words, identity + years + current position, then concrete JD-answering experience", () => {

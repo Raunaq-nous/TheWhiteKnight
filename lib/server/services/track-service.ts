@@ -10,6 +10,7 @@ import { chatJSON, type ProviderSettings } from "../../ai-client";
 import { trackConfirmPrompt, skillExtractionPrompt, pathwayDraftPrompt } from "../../prompts";
 import { CAREER_TRACKS, trackById, type TrackId } from "../../career-tracks";
 import { classifyTrackByRules, extractSkillsByRules, normaliseSkills } from "../../skill-demand";
+import { assignmentFromFit } from "../../track-fit";
 import { applicationRepo, profileRepo } from "../repositories";
 import type { Application } from "../../store";
 
@@ -17,13 +18,15 @@ const TrackSchema = z.object({ trackId: z.string().nullable() });
 const SkillsSchema = z.object({ skills: z.array(z.string()) });
 const PathwaySchema = z.object({ steps: z.array(z.string()).min(1), proof: z.string(), estimate: z.string() });
 
-/** The application's track: rules, then the model when two tracks are close. A manual track is kept. */
-export async function classifyTrack(app: Application, providerSettings?: ProviderSettings, opts: { useModel?: boolean } = {}): Promise<Application["track"]> {
+/**
+ * The application's track: rules, then the model when two tracks are close.
+ * A manual track is kept. A job no track fits with reasonable confidence is
+ * labelled off-track (resume archetype "general"), never forced onto a track.
+ */
+export async function classifyTrack(app: Application, providerSettings?: ProviderSettings, opts: { useModel?: boolean } = {}): Promise<NonNullable<Application["track"]>> {
   if (app.track?.method === "manual") return app.track;
   const rules = classifyTrackByRules(app);
-  if (!rules) return null;
-  let id: TrackId = rules.id;
-  let method: "rules" | "model" = "rules";
+  if (!rules) return assignmentFromFit(null);
   if (rules.ambiguous && opts.useModel) {
     try {
       const top = rules.scores.filter(s => s.score > 0).slice(0, 3).map(s => trackById(s.id)!);
@@ -33,10 +36,15 @@ export async function classifyTrack(app: Application, providerSettings?: Provide
         providerSettings,
         TrackSchema,
       );
-      if (r.trackId && top.some(t => t.id === r.trackId)) { id = r.trackId as TrackId; method = "model"; }
+      if (r.trackId && top.some(t => t.id === r.trackId)) {
+        const t = trackById(r.trackId)!;
+        return { id: t.id, archetype: t.resumeArchetype, confidence: rules.confidence, method: "model" };
+      }
+      // The model says none of the close tracks fits.
+      if (r.trackId === null) return { ...assignmentFromFit({ ...rules, fits: false, why: `${rules.why}; the model found no track that fits` }), method: "model" };
     } catch { /* keep the rules answer */ }
   }
-  return { id, archetype: trackById(id)!.resumeArchetype, confidence: rules.confidence, method };
+  return assignmentFromFit(rules);
 }
 
 /** Normalised skills for a JD: the rules vocabulary, plus the model's list when allowed. */

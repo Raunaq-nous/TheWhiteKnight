@@ -8,6 +8,23 @@ import type { SourceCategory } from "./job-sources";
 
 export type TrackId = "consulting_strategy" | "ai_deployment_strategy" | "forward_deployed_engineer" | "venture_capital";
 
+/** The label a job gets when no track fits with reasonable confidence (lib/track-fit.ts). */
+export const OFF_TRACK = "off_track" as const;
+
+/**
+ * A job's track: one of the four, or off-track (resume archetype "general").
+ * `closest` and `why` explain an off-track job: which track was nearest and
+ * what was missing.
+ */
+export type TrackAssignment = {
+  id: TrackId | typeof OFF_TRACK;
+  archetype: ResumeArchetype;
+  confidence: number;
+  method: "rules" | "model" | "manual";
+  closest?: TrackId;
+  why?: string;
+};
+
 export type SeedPathway = { skill: string; steps: string[]; proof: string; estimate: string; covers?: string[] };
 
 export type CareerTrack = {
