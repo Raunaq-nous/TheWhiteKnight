@@ -15,7 +15,7 @@ pm2 restart careeros   # or: systemctl restart careeros
 ```
 npm run verify:resume -- <email> <slug> consulting
 ```
-Expect: the top 5 JD requirements with the bullet covering each; the summary (at most 3 sentences, about 60 words) with its rule check; bullets per employer with scope lines and sub-labels only at Bain and Aranca; each skill with the bullet id that evidences it (no "NO EVIDENCE" lines); education satellite and publications lines; the measured page count and page-two fill.
+Expect: the top 5 JD requirements with the bullet covering each; the profile paragraph (three sentences, at most 95 words) with its rule check; bullets per employer (every role), sub-labels only where a role has 2+ selected bullets of each kind; each skill with the bullet id that evidences it; the measured page count (at most 2, A4) and page-two fill. (Updated by P4-1.)
 
 ## P0-2 Fresh-context evaluator gate
 ```
@@ -151,3 +151,20 @@ npm run verify:resume -- <email> <slug>        # prints "rule check: first draft
 ```
 Off-track: ingest the Anthropic Account Executive posting (or any sales, recruiting or operations role) at /ingest. Expect an OFF-TRACK badge in the scoring panel (hover for why), on the job page and on the pipeline card; generating its resume should log `archetype=general (off_track: ...)`. A role that fits a track (a Forward Deployed Engineer) shows its track and no badge in lists. To override a wrong label, set the track by hand on the job page (the TRACK select).
 
+
+## P4 One resume structure, contact search, resume import
+Deploy:
+```
+su - careeros -c 'cd /home/careeros/app && git fetch origin claude/analyze-repo-structure-pXSLI && git reset --hard origin/claude/analyze-repo-structure-pXSLI && git log -1 --format="deployed %h %s" && rm -rf .next && npm install && npm run build && (pm2 delete careeros; pm2 start npm --name careeros -- start) && pm2 save'
+```
+E7, the structure in all six modes with real models (spend cap $0.50):
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run verify:structure -- raunaq1509@gmail.com <slug>'
+```
+Expect six lines, each `headings PROFILE>EXPERIENCE>BUILDS>SECTORS>SKILLS+CERTS>EDUCATION+PUBS  pages 2 ... PASS` (a section your profile has no data for is absent, never reordered), sub-labels at Bain only, and exit code 0. A section missing because the profile lacks it: use "Import your latest resume" on the profile page, or add Sector experience on the profile Skills tab.
+
+E8, the end-to-end smoke test (ten steps):
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run e2e 2>&1 | grep -v "^\[CareerOS AI\]"'
+```
+Expect step 5 to pass the structure checks (heading order, role lines, sub-labels, 3+ builds, Certifications line, PROFILE, exact bullet text, PDF headings in order, at most two pages) and step 8 to say which contact-search provider ran and how many profiles it found, or the exact reason it could not (couldn't reach Exa / the key was rejected / the plan doesn't include API access / out of credit / rate limited / not set up). Never "fetch failed".

@@ -106,12 +106,13 @@ describe("C7: what conflicts, decided item by item", () => {
 
   it("only an approved item is written; approving one conflict changes that one field", () => {
     const before = profile();
+    const snapshot = JSON.stringify(before);
     const location = items().find(i => i.action === "conflict" && i.summary.includes("location"))!;
     const after = applyMergeDiffItem(before, location);
     expect(after.experience[0]).toEqual({ ...before.experience[0], location: "Gurugram" });
     expect(after.experience[1]).toEqual(before.experience[1]);
-    // Rejecting is simply not applying: the profile is untouched.
-    expect(profile()).toEqual(before);
+    // Applying never mutates; rejecting is simply not applying, so the profile is untouched.
+    expect(JSON.stringify(before)).toBe(snapshot);
   });
 
   it("other flows (paste-a-brain-dump, portfolio pull) do not raise conflicts", () => {

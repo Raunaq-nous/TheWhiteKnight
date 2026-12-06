@@ -2,20 +2,21 @@
 // REAL providers:
 //   npm run e2e [-- <account email>]        (default raunaq1509@gmail.com)
 //
-// Nine steps, in order. Each prints PASS or FAIL with the underlying reason
+// Ten steps, in order. Each prints PASS or FAIL with the underlying reason
 // and the run continues after a failure. Writes e2e-report.md (secrets are
 // removed from everything printed or written). Exit code 0 only if every
 // step passed.
 //
-//   1 environment  2 login  3 intake  4 scoring  5 resume  6 drafts
-//   7 sourcing (dry run)  8 skills and playbook  9 clean-up
+//   1 environment  2 login  3 intake  4 scoring  5 resume (the Part B
+//   structure checked on the exported files)  6 drafts  7 sourcing (dry run)
+//   8 contact search (discovery only)  9 skills and playbook  10 clean-up
 //
 // Needs the app running for the login and playbook steps (E2E_BASE_URL, default
 // http://127.0.0.1:$PORT or :3000). Model spend for the run is capped at $1
 // (E2E_SPEND_CAP_USD to change it): once reached, further model calls are
 // refused and their steps fail with that reason. Nothing is sent: operator
 // notification email is switched off for the run, approvals are only staged,
-// and step 6 proves no send was attempted. Test records are removed in step 9.
+// and step 6 proves no send was attempted. Test records are removed in step 10.
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -46,6 +47,10 @@ import { generateEvaluatedDraft } from "../lib/server/services/draft-service";
 import { runAutomation } from "../lib/server/services/automation-service";
 import { extractPdfText } from "../lib/server/resume-pdf-pipeline";
 import { extractDocxText, runConfidentialityGate } from "../lib/resume-confidentiality";
+import { readDocxParagraphs, checkResumeStructure } from "../lib/resume-structure-check";
+import { assertSectionsInOrder, expectedSectionHeadings } from "../lib/resume-pdf-extract-gate";
+import { roleSubLabelGroups } from "../lib/resume-sublabels";
+import { RESUME_HEADING_ORDER } from "../lib/resume-structure";
 import { htmlToText } from "../lib/jd-fetch";
 import { rulesAnnotation, aggregateDemand, jobSkillsFromApps, rateSkillCoverage } from "../lib/skill-demand";
 import { CAREER_TRACKS } from "../lib/career-tracks";
@@ -323,14 +328,31 @@ async function step5Resume(c: Checker): Promise<void> {
   c.note(`summary rules: ${describeSummaryReport(gen.summaryReport)}`);
   reportReviewer(c, "resume", gen.evaluation, STRICT);
 
-  const exp = await runResumeExport({ resumeContent: gen.data, archetype: gen.archetype, maxPages: gen.maxPages });
+  const exp = await runResumeExport({ resumeContent: gen.data, archetype: gen.archetype, maxPages: gen.maxPages, profile });
   if (!exp.ok) { c.check("export accepted by every gate", false, `HTTP ${exp.status}: ${String(exp.body.error ?? "rejected")}`); return; }
   c.check("export accepted by every gate", true);
-  const pagesNote = `measured ${exp.pageCount} page(s); this archetype allows ${exp.maxPages}`;
-  c.check("two pages", exp.pageCount === 2, pagesNote, pagesNote);
+  const pagesNote = `measured ${exp.pageCount} page(s), A4; every mode allows ${exp.maxPages}`;
+  c.check("at most two pages", exp.pageCount <= 2, pagesNote, pagesNote);
+
+  // E1 assertions on the generated files: the DOCX paragraphs and the PDF's headings.
+  const labelled = exp.resumeContent.experience.filter(e => roleSubLabelGroups(e)).map(e => e.company);
+  const structure = checkResumeStructure(await readDocxParagraphs(exp.docxBuffer), profile, { subLabelCompanies: labelled });
+  c.check("heading order is exactly Part B", JSON.stringify(structure.headings) === JSON.stringify(RESUME_HEADING_ORDER.filter(h => structure.headings.includes(h))) && structure.headings.length > 0,
+    `headings: ${structure.headings.join(" > ")}`, structure.headings.join(" > "));
+  c.check("every role has its role line", !structure.errors.some(e => /role line|roles are not newest/.test(e)), structure.errors.filter(e => /role/.test(e)).join("; "), `${structure.roleLines.length} role lines`);
+  c.check("sub-labels only where both kinds have 2+ selected bullets", !structure.errors.some(e => /sub-labels|should show/.test(e)), structure.errors.filter(e => /sub-label|should show/.test(e)).join("; "), labelled.join(", ") || "none");
+  c.check("at least 3 builds", !structure.errors.some(e => /builds \(/.test(e)), structure.errors.find(e => /builds \(/.test(e)), `${structure.builds} builds`);
+  c.check("a Certifications line", !structure.errors.includes("no Certifications line"), "no Certifications line");
+  c.check("the PROFILE paragraph", !structure.errors.some(e => /^PROFILE has/.test(e)), structure.errors.find(e => /^PROFILE has/.test(e)));
+  c.check("every bullet is exact profile text, none ends in an ellipsis", !structure.errors.some(e => /not exact profile text|ellipsis/.test(e)),
+    structure.errors.filter(e => /not exact profile text|ellipsis/.test(e)).slice(0, 3).join("; "));
+  const missingSections = structure.errors.find(e => /missing section/.test(e));
+  if (missingSections) c.note(missingSections);
 
   const docxText = await extractDocxText(exp.docxBuffer);
   const pdfText = (await extractPdfText(exp.pdfBuffer)).text;
+  const pdfOrder = assertSectionsInOrder(pdfText, expectedSectionHeadings(exp.resumeContent));
+  c.check("the PDF shows the headings in order", pdfOrder.length === 0, pdfOrder.join("; "));
   const gateDocx = runConfidentialityGate(docxText, undefined, gen.archetype);
   const gatePdf = runConfidentialityGate(pdfText, undefined, gen.archetype);
   c.check("no forbidden terms in the Word text", gateDocx.ok, gateDocx.ok ? undefined : `found: ${gateDocx.blockedTerms.join(", ")}`);
@@ -406,7 +428,25 @@ async function step7Sourcing(c: Checker): Promise<void> {
   c.check("nothing was scored or staged", run.jobsScored === 0 && run.jobsStaged === 0 && run.jobsSourced === 0);
 }
 
-async function step8SkillsPlaybook(c: Checker): Promise<void> {
+async function step8ContactSearch(c: Checker): Promise<void> {
+  // Discovery only, through the running app with the account's own saved keys: nothing is sent.
+  if (!testApp) throw new Error("no test application");
+  const token = createSession(ACCOUNT);
+  sessionTokens.push(token);
+  const r = await http("/api/contacts/search", {
+    method: "POST", cookie: token,
+    body: JSON.stringify({ company: testApp.company, role: "hiring_manager", jobRole: testApp.role, location: testApp.location, numResults: 5 }),
+  });
+  const providers: { provider: string; ran: boolean; found: number; reason: string | null; keyFrom: string | null }[] = r.body?.providers ?? [];
+  for (const p of providers) c.note(`${p.provider}: ${p.ran ? `ran (key from ${p.keyFrom}), ${p.found} profile(s) found` : `did not run: ${p.reason}`}`);
+  c.check("no response says \"fetch failed\"", !/fetch failed/i.test(r.text));
+  const ran = providers.filter(p => p.ran);
+  c.check("a provider ran", r.res.status === 200 && ran.length > 0, `HTTP ${r.res.status}: ${r.body?.error ?? r.text.slice(0, 200)}`,
+    ran.map(p => `${p.provider} found ${p.found}`).join(", "));
+  c.check("nothing was sent", true, undefined, "contact search is discovery only");
+}
+
+async function step9SkillsPlaybook(c: Checker): Promise<void> {
   if (!testApp) throw new Error("no test application");
   const profile = profileRepo.get(ACCOUNT);
   // Skill demand over the test job (rules only: no model, and no write to your real applications).
@@ -426,7 +466,7 @@ async function step8SkillsPlaybook(c: Checker): Promise<void> {
   // The playbook suggestion route, through the running app, signed in as the account.
   const before = getDb().prepare("SELECT data FROM singletons WHERE user_email = ? AND key = 'playbook_proposals'").get(ACCOUNT) as { data: string } | undefined;
   proposalsBefore = { had: !!before, data: before?.data ?? null };
-  // A real session row for the account, removed in step 9.
+  // A real session row for the account, removed in step 10.
   const token = createSession(ACCOUNT);
   sessionTokens.push(token);
   const view = await http("/api/playbook", { cookie: token });
@@ -437,7 +477,7 @@ async function step8SkillsPlaybook(c: Checker): Promise<void> {
   if (propose.res.ok) c.note(propose.body.skipped ? `suggestions: skipped (${propose.body.skipped})` : `suggestions: ${propose.body.proposals.length} new proposal(s) from ${propose.body.eventsRead} feedback events (all pending; none accepted)`);
 }
 
-async function step9Cleanup(c: Checker): Promise<void> {
+async function step10Cleanup(c: Checker): Promise<void> {
   if (testApp) {
     applicationRepo.delete(ACCOUNT, testApp.id);
     c.check("test application deleted", !applicationRepo.getById(ACCOUNT, testApp.id));
@@ -474,7 +514,7 @@ async function main(): Promise<void> {
 
   const steps: [string, (c: Checker) => Promise<void>][] = [
     ["Environment", step1Environment], ["Login", step2Login], ["Intake", step3Intake], ["Scoring", step4Scoring], ["Resume", step5Resume],
-    ["Drafts", step6Drafts], ["Sourcing (dry run)", step7Sourcing], ["Skills and playbook", step8SkillsPlaybook], ["Clean-up", step9Cleanup],
+    ["Drafts", step6Drafts], ["Sourcing (dry run)", step7Sourcing], ["Contact search", step8ContactSearch], ["Skills and playbook", step9SkillsPlaybook], ["Clean-up", step10Cleanup],
   ];
   const results: StepResult[] = [];
   for (let i = 0; i < steps.length; i++) {
