@@ -16,7 +16,7 @@ Invariants (never weakened): approval gate for every send/submit, LinkedIn draft
 | P3-1 | End-to-end smoke test (npm run e2e) and plain-English network errors | DONE | e3fcc0f |
 | P3-2 | Authentication moved from Upstash into SQLite | DONE | c273469 |
 | P3-3 | Reasoning control, OpenRouter fallback, Together opt-in, collector fixes | DONE | 98752a2 |
-| P3-4 | Best-fit e2e job, off-track classification, summary rule logging | DONE | see section |
+| P3-4 | Best-fit e2e job, off-track classification, summary rule logging | DONE | c1e0fa0 |
 
 ## P0-1 Resume content and structure
 Status: DONE
