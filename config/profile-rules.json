@@ -1,78 +1,187 @@
 {
   "forbiddenTerms": [
-    { "match": "nuclear utility", "replace": "green energy entity", "severity": "block" },
-    { "match": "10 GW", "replace": null, "severity": "block" },
-    { "match": "$10.45B", "replace": "$10 billion", "severity": "block" },
-    { "match": "CAP Ops", "replace": null, "severity": "block" },
-    { "match": "BCN", "replace": null, "severity": "block" },
-    { "match": "knowledge graph-linked", "replace": "AI-based", "severity": "block", "scope": "consulting" },
-    { "match": "PX Pulse", "pattern": "\\bpx[\\s-]*pulse\\b", "replace": "the risk-analysis module", "severity": "block" },
-    { "match": "Haus Nous", "pattern": "\\bhaus[\\s-]*nous\\b", "replace": "AI-first strategy consulting platform", "severity": "block" },
-    { "match": "—", "replace": ", ", "severity": "block" }
+    {
+      "match": "nuclear utility",
+      "replace": "green energy entity",
+      "severity": "block"
+    },
+    {
+      "match": "10 GW",
+      "replace": null,
+      "severity": "block"
+    },
+    {
+      "match": "$10.45B",
+      "replace": "$10 billion",
+      "severity": "block"
+    },
+    {
+      "match": "CAP Ops",
+      "replace": null,
+      "severity": "block"
+    },
+    {
+      "match": "BCN",
+      "replace": null,
+      "severity": "block"
+    },
+    {
+      "match": "knowledge graph-linked",
+      "replace": "AI-based",
+      "severity": "block",
+      "scope": "consulting"
+    },
+    {
+      "match": "PX Pulse",
+      "pattern": "\\bpx[\\s-]*pulse\\b",
+      "replace": "the risk-analysis module",
+      "severity": "block"
+    },
+    {
+      "match": "Haus Nous",
+      "pattern": "\\bhaus[\\s-]*nous\\b",
+      "replace": "AI-first strategy consulting platform",
+      "severity": "block"
+    },
+    {
+      "match": "\u2014",
+      "replace": ", ",
+      "severity": "block"
+    }
   ],
   "neverCite": [
-    "5,232-activity", "$3.8 billion validation", "release count", "dev environment URL"
+    "5,232-activity",
+    "$3.8 billion validation",
+    "release count",
+    "dev environment URL"
   ],
   "resumeEligibility": {
-    "eligibleWithoutOutcome": ["internal AI strategy team", "project economics and cost modelling engine"],
-    "pinFirstInAiBuildsWhenAiJd": ["internal AI strategy team"]
+    "eligibleWithoutOutcome": [
+      "internal AI strategy team",
+      "project economics and cost modelling engine"
+    ],
+    "pinFirstInAiBuildsWhenAiJd": [
+      "internal AI strategy team"
+    ]
   },
-  "scopeLinePatterns": ["^(?:served as |serving as |acted as )?(?:the )?primary client interface\\b", "^lead(?:ing|s)? cross-functional teams\\b"],
+  "scopeLinePatterns": [
+    "^(?:served as |serving as |acted as )?(?:the )?primary client interface\\b",
+    "^lead(?:ing|s)? cross-functional teams\\b"
+  ],
   "scopeLines": {
     "Aranca": "Primary client interface across 12+ mandates for Fortune 500 and PE-backed clients across EMEA and North America."
   },
   "educationNotes": {
     "Manipal Institute of Technology": "Worked on the control system of a satellite during an ISRO-guided student project; co-authored multiple published research papers."
   },
-  "resumePublicationVenues": ["Economic Times", "Dataquest"],
+  "resumePublicationVenues": [
+    "Economic Times",
+    "Dataquest"
+  ],
   "skillsTaxonomy": {
-    "Strategy and transformation": ["enterprise process reinvention", "discovery workshops and pain-point diagnosis", "process modelling and taxonomy design", "target-state design", "value frameworks and business case modelling", "KPI and benefits realisation", "operating model design", "change management and adoption planning", "executive stakeholder management", "market entry", "GTM strategy", "M&A advisory", "financial modelling", "investment evaluation", "due diligence", "pricing strategy", "commercial diligence", "portfolio strategy", "market sizing"],
-    "AI and technology": ["agentic AI and agent architecture design", "multi-agent orchestration", "agentic retrieval and knowledge graphs", "Anthropic Claude", "Microsoft Azure", "cloud deployment", "AI governance and access control", "prompt engineering", "custom AI skills"],
-    "Technical": ["Python", "TypeScript", "React", "FastAPI", "SQL", "LangChain", "Next.js", "vector databases", "Claude Code", "Cursor", "GitHub", "APIs"]
+    "Strategy and transformation": [
+      "enterprise process reinvention",
+      "discovery workshops and pain-point diagnosis",
+      "process modelling and taxonomy design",
+      "target-state design",
+      "value frameworks and business case modelling",
+      "KPI and benefits realisation",
+      "operating model design",
+      "change management and adoption planning",
+      "executive stakeholder management",
+      "market entry",
+      "GTM strategy",
+      "M&A advisory",
+      "financial modelling",
+      "investment evaluation",
+      "due diligence",
+      "pricing strategy",
+      "commercial diligence",
+      "portfolio strategy",
+      "market sizing"
+    ],
+    "AI and technology": [
+      "agentic AI and agent architecture design",
+      "multi-agent orchestration",
+      "agentic retrieval and knowledge graphs",
+      "Anthropic Claude",
+      "Microsoft Azure",
+      "cloud deployment",
+      "AI governance and access control",
+      "prompt engineering",
+      "custom AI skills"
+    ],
+    "Technical": [
+      "Python",
+      "TypeScript",
+      "React",
+      "FastAPI",
+      "SQL",
+      "LangChain",
+      "Next.js",
+      "vector databases",
+      "Claude Code",
+      "Cursor",
+      "GitHub",
+      "APIs"
+    ]
   },
   "skillEvidencePatterns": {
-      "enterprise process reinvention": "process reinvention|reinvent\\w* (?:\\w+ ){0,3}process|ai-first future-state|workflow and workforce modernization",
-      "discovery workshops and pain-point diagnosis": "discovery workshop|pain[- ]points?|current-state diagnos",
-      "process modelling and taxonomy design": "process taxonomy|taxonomy design|process model",
-      "target-state design": "target[- ]state|future[- ]state",
-      "value frameworks and business case modelling": "business case|value bridge|value framework|investment case",
-      "KPI and benefits realisation": "\\bkpis?\\b|benefits realis|benefits realiz",
-      "operating model design": "operating model|governance model|engagement model",
-      "change management and adoption planning": "change management|adoption|rollout",
-      "executive stakeholder management": "c-suite|board[- ]level|executive|investment[- ]committee|leadership team",
-      "market entry": "market entry|entering|vertical entry|india market",
-      "GTM strategy": "go-to-market|\\bgtm\\b|launch strategy|channel strategy",
-      "M&A advisory": "\\bm&a\\b|acquisition|joint venture",
-      "financial modelling": "financial (?:return )?models?|financial model|cost modelling|irr analysis|business plan",
-      "investment evaluation": "investment|irr|hurdle rate|capital redeployment",
-      "due diligence": "due diligence|diligence",
-      "pricing strategy": "pricing",
-      "commercial diligence": "commercial (?:due )?diligence|market attractiveness|competitive (?:analysis|assessment)",
-      "portfolio strategy": "portfolio (?:strategy|architecture|intelligence)|solution portfolio",
-      "market sizing": "market sizing|sizing",
-      "agentic AI and agent architecture design": "agentic|ai agents?|multiple ai agents|agents? running",
-      "multi-agent orchestration": "multiple ai agents|multi-agent",
-      "agentic retrieval and knowledge graphs": "agentic retrieval|knowledge graph",
-      "Anthropic Claude": "\\bclaude\\b|anthropic",
-      "Microsoft Azure": "\\bazure\\b",
-      "cloud deployment": "\\bazure\\b|cloud deploy|deployed on .*cloud",
-      "AI governance and access control": "ai governance|access control|digital governance|stage-gate",
-      "prompt engineering": "prompt engineering|\\bprompts?\\b",
-      "custom AI skills": "custom ai skills|agent skills",
-      "Python": "\\bpython\\b",
-      "TypeScript": "\\btypescript\\b",
-      "React": "\\breact\\b",
-      "FastAPI": "\\bfastapi\\b",
-      "SQL": "\\bsql\\b|postgres",
-      "LangChain": "\\blangchain\\b",
-      "Next.js": "next\\.js",
-      "vector databases": "vector (?:database|store|db)",
-      "Claude Code": "claude code",
-      "Cursor": "\\bcursor\\b",
-      "GitHub": "\\bgithub\\b",
-      "APIs": "\\bapis?\\b"
+    "enterprise process reinvention": "process reinvention|reinvent\\w* (?:\\w+ ){0,3}process|ai-first future-state|workflow and workforce modernization",
+    "discovery workshops and pain-point diagnosis": "discovery workshop|pain[- ]points?|current-state diagnos",
+    "process modelling and taxonomy design": "process taxonomy|taxonomy design|process model",
+    "target-state design": "target[- ]state|future[- ]state",
+    "value frameworks and business case modelling": "business case|value bridge|value framework|investment case",
+    "KPI and benefits realisation": "\\bkpis?\\b|benefits realis|benefits realiz",
+    "operating model design": "operating model|governance model|engagement model",
+    "change management and adoption planning": "change management|adoption|rollout",
+    "executive stakeholder management": "c-suite|board[- ]level|executive|investment[- ]committee|leadership team",
+    "market entry": "market entry|entering|vertical entry|india market",
+    "GTM strategy": "go-to-market|\\bgtm\\b|launch strategy|channel strategy",
+    "M&A advisory": "\\bm&a\\b|acquisition|joint venture",
+    "financial modelling": "financial (?:return )?models?|financial model|cost modelling|irr analysis|business plan",
+    "investment evaluation": "investment|irr|hurdle rate|capital redeployment",
+    "due diligence": "due diligence|diligence",
+    "pricing strategy": "pricing",
+    "commercial diligence": "commercial (?:due )?diligence|market attractiveness|competitive (?:analysis|assessment)",
+    "portfolio strategy": "portfolio (?:strategy|architecture|intelligence)|solution portfolio",
+    "market sizing": "market sizing|sizing",
+    "agentic AI and agent architecture design": "agentic|ai agents?|multiple ai agents|agents? running",
+    "multi-agent orchestration": "multiple ai agents|multi-agent",
+    "agentic retrieval and knowledge graphs": "agentic retrieval|knowledge graph",
+    "Anthropic Claude": "\\bclaude\\b|anthropic",
+    "Microsoft Azure": "\\bazure\\b",
+    "cloud deployment": "\\bazure\\b|cloud deploy|deployed on .*cloud",
+    "AI governance and access control": "ai governance|access control|digital governance|stage-gate",
+    "prompt engineering": "prompt engineering|\\bprompts?\\b",
+    "custom AI skills": "custom ai skills|agent skills",
+    "Python": "\\bpython\\b",
+    "TypeScript": "\\btypescript\\b",
+    "React": "\\breact\\b",
+    "FastAPI": "\\bfastapi\\b",
+    "SQL": "\\bsql\\b|postgres",
+    "LangChain": "\\blangchain\\b",
+    "Next.js": "next\\.js",
+    "vector databases": "vector (?:database|store|db)",
+    "Claude Code": "claude code",
+    "Cursor": "\\bcursor\\b",
+    "GitHub": "\\bgithub\\b",
+    "APIs": "\\bapis?\\b"
   },
-  "skillsFiller": ["strategic initiatives", "business development", "data analysis", "communication", "leadership", "teamwork", "problem solving", "stakeholder management", "project management", "microsoft office", "excel", "powerpoint"],
+  "skillsFiller": [
+    "strategic initiatives",
+    "business development",
+    "data analysis",
+    "communication",
+    "leadership",
+    "teamwork",
+    "problem solving",
+    "stakeholder management",
+    "project management",
+    "microsoft office",
+    "excel",
+    "powerpoint"
+  ],
   "employerLocations": {
     "Bain and Company": "Gurgaon",
     "Aranca": "Mumbai",
@@ -89,20 +198,11 @@
     "vc_investing": "10+",
     "chief_of_staff": "10+"
   },
-  "pagesByArchetype": {
-    "consulting_senior": 2,
-    "consulting_mbb": 2,
-    "ai_product": 2,
-    "product": 2,
-    "ai_ml_engineering": 2,
-    "startup": 2,
-    "vc_investing": 2,
-    "chief_of_staff": 2,
-    "consulting": 2,
-    "finance_ib": 2,
-    "general": 2
-  },
-  "sideBuildsAllowed": ["ai_product", "startup", "vc_investing"],
+  "sideBuildsAllowed": [
+    "ai_product",
+    "startup",
+    "vc_investing"
+  ],
   "toolPlacement": {
     "Workflow and Workforce Modernization Studio": "Bain and Company",
     "Portfolio and project intelligence cockpit": "Bain and Company",
@@ -115,32 +215,111 @@
     "Document intelligence engine": "Aranca"
   },
   "bannedPhrases": [
-    "excited to apply", "passionate about", "synergy", "cutting-edge",
-    "innovative solutions", "self-starter", "proven track record", "consumer-facing"
+    "excited to apply",
+    "passionate about",
+    "synergy",
+    "cutting-edge",
+    "innovative solutions",
+    "self-starter",
+    "proven track record",
+    "consumer-facing"
   ],
   "boldingMethodologyTerms": [
-    "evaluation framework", "C-suite decision document", "decision document",
-    "CapEx and OpEx optimisation levers", "CapEx and OpEx optimization levers",
-    "stage-gate governance", "governance framework", "governance model",
-    "Monte Carlo", "value bridge", "taxonomy", "investment case", "investment committee",
-    "concept selection study", "performance improvement", "capital program readiness",
-    "risk-analysis module", "schedule quality scoring", "go-to-market strategy",
-    "financial model", "financial business case", "business case", "M&A roadmap",
-    "market sizing", "bid advisory", "pricing model", "solution portfolio architecture",
-    "market attractiveness analysis", "long-range business plan", "cost modelling engine",
-    "project economics", "survey intelligence platform", "document intelligence engine",
-    "knowledge management system", "workforce modernization studio",
-    "current-state diagnosis", "future-state design", "EBITDA value bridge",
-    "delivery readiness", "partnership and ecosystem design", "stage-gate reviewer",
-    "early-warning alerts", "critical paths", "resource levelling", "channel architecture",
-    "unit economics", "voice of customer", "turnaround strategy", "spend taxonomy",
+    "evaluation framework",
+    "C-suite decision document",
+    "decision document",
+    "CapEx and OpEx optimisation levers",
+    "CapEx and OpEx optimization levers",
+    "stage-gate governance",
+    "governance framework",
+    "governance model",
+    "Monte Carlo",
+    "value bridge",
+    "taxonomy",
+    "investment case",
+    "investment committee",
+    "concept selection study",
+    "performance improvement",
+    "capital program readiness",
+    "risk-analysis module",
+    "schedule quality scoring",
+    "go-to-market strategy",
+    "financial model",
+    "financial business case",
+    "business case",
+    "M&A roadmap",
+    "market sizing",
+    "bid advisory",
+    "pricing model",
+    "solution portfolio architecture",
+    "market attractiveness analysis",
+    "long-range business plan",
+    "cost modelling engine",
+    "project economics",
+    "survey intelligence platform",
+    "document intelligence engine",
+    "knowledge management system",
+    "workforce modernization studio",
+    "current-state diagnosis",
+    "future-state design",
+    "EBITDA value bridge",
+    "delivery readiness",
+    "partnership and ecosystem design",
+    "stage-gate reviewer",
+    "early-warning alerts",
+    "critical paths",
+    "resource levelling",
+    "channel architecture",
+    "unit economics",
+    "voice of customer",
+    "turnaround strategy",
+    "spend taxonomy",
     "product positioning"
   ],
   "boldingEntityNouns": [
-    "company", "entity", "asset", "marketplace", "operator", "firm", "manufacturer",
-    "provider", "conglomerate", "bank", "utility", "retailer", "brand", "developer",
-    "institution", "association", "agency", "corporation", "group", "enterprise",
-    "network", "platform", "service", "fund", "exchange", "startup",
-    "telecom", "carrier"
-  ]
+    "company",
+    "entity",
+    "asset",
+    "marketplace",
+    "operator",
+    "firm",
+    "manufacturer",
+    "provider",
+    "conglomerate",
+    "bank",
+    "utility",
+    "retailer",
+    "brand",
+    "developer",
+    "institution",
+    "association",
+    "agency",
+    "corporation",
+    "group",
+    "enterprise",
+    "network",
+    "platform",
+    "service",
+    "fund",
+    "exchange",
+    "startup",
+    "telecom",
+    "carrier"
+  ],
+  "resumeFloors": {
+    "_note": "Minimum bullets per role on every resume (when the profile has that many). Matched by company name. A role not listed gets _default. builds is the minimum number of independent builds.",
+    "roles": {
+      "Bain and Company": {
+        "consulting_engagement": 4,
+        "ai_build": 3
+      },
+      "Madcue": {
+        "total": 1
+      }
+    },
+    "_default": {
+      "total": 2
+    },
+    "builds": 3
+  }
 }

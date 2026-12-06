@@ -323,21 +323,18 @@ Em dashes · "excited to apply" · "passionate about" · "synergy" · "leverage"
 2. **One project per bullet.** Never combine two distinct projects.
 3. **No "first principles" and no "approaches every engagement"** anywhere in the summary. Show the thinking through the concrete work instead.
 4. **Verb-first bullets** with selective bolding inside. Never bold label prefixes.
-5. **Skills sections lean:** at most two rows of at most six items each, only skills that match the JD's top requirements, drawn from the Part 6 taxonomy. The Technical row appears only for a technical role. Never generic filler ("Strategic Initiatives", "Business Development", "Data Analysis"), never a forced "Leadership" row.
+5. **Skills from the profile, evidenced:** one line per category from the profile's skills, categories and items ordered by relevance to the job, then a "Certifications:" line. There is no row or item cap. A listed skill must be evidenced in the profile's own bullets. Never generic filler, never a forced "Leadership" row.
 6. **Pipe separators** for education, certifications and the header contact line.
 7. **GitHub repos described by function**, never listed parenthetically.
-8. All Part 1 confidentiality gates apply, to every field that reaches the resume: the summary, scope lines, bullets, skills, education lines and link labels.
-9. **Company by company, nothing else.** No Relevant Projects section and no Key Projects band on any archetype; resume generation never reads the profile's projects. Every employer build already exists as an experience bullet under its employer's AI BUILDS sub-label.
+8. All Part 1 confidentiality gates apply, as checks, to every field that reaches the resume: the profile paragraph, bullets, builds, sectors, skills, education lines and link labels. A profile bullet that fails the check is left out; profile text is never rewritten. Only the model-written profile paragraph is substituted.
+9. **One structure, every job.** The sections below, in this order, for every mode, career track, saved draft and render path. Modes and tracks change emphasis only (which bullets, their order, the profile paragraph's emphasis, the order of builds, sectors and skills), never structure, headings or page count. No Key Projects band, no leadership section, no scope line.
+10. **Text integrity.** Every bullet is exactly the profile's text apart from approved bolding. Nothing is truncated, rewritten or ended with an ellipsis. A bullet too long for the space is selected whole or not at all.
 
 ### Page length
 
-| Target | Pages |
-|---|---|
-| Senior consulting Manager roles (Accenture, BCG, Big 4) | **2** |
-| Startup, AI, product, VC roles | **1** |
-| MBB (McKinsey, Bain, BCG core strategy) | **1** |
+**At most two A4 pages, in every mode, MBB included.**
 
-**Density rule, both directions.** Fill the page — bottom white space means the content is too thin, so add real projects rather than stretching spacing. If a second page is used it must be at least half full. Never shrink below the minimum font to force a fit.
+**Fitting to two pages.** Floors first (Bain 4 consulting engagements and 3 AI builds, any other role 2, Madcue 1, independent builds 3, when the profile has that many), then whole bullets by relevance while two pages hold. If over two pages, reduce in this order: builds down to 3; sectors down to the 3 most relevant; skill items down to 8 per line; then the lowest-relevance bullets above each floor. Never drop a section, go below a floor or truncate. If page two is under half full, add the next most relevant whole bullets; when none fits, export with a warning rather than padding. Export measures the real PDF and applies the same steps.
 
 ### Bullet formula
 
@@ -354,37 +351,37 @@ Bold **keywords distributed through the bullet**, not one long bold lead phrase.
 ### Section structure — senior consulting
 
 ```
-PROFILE SUMMARY                          at most 3 sentences, about 60 words
-EXPERIENCE
-  Company | Role | Dates | Location      dotted top border, larger type
-    Scope line                           one line under the role title
-    CONSULTING ENGAGEMENTS               small grey uppercase sub-label
+Full name
+location | phone | email
+Portfolio: <address> (bold, first, clickable) | LinkedIn | GitHub   (links from the profile)
+PROFILE                       three sentences, at most 95 words
+EXPERIENCE                    every role, newest first
+  Company | Title                 Dates | Location
+    CONSULTING ENGAGEMENTS    only with 2+ selected consulting AND 2+ selected AI-build bullets
       • bullets
-    AI BUILDS AND PROCESS REINVENTION    small grey uppercase sub-label
+    AI BUILDS
       • bullets
-SKILLS                                   at most 2 rows x 6 items
-EDUCATION                                degree line, satellite line, publications line
+INDEPENDENT BUILDS            from profile.projects, by relevance, at least 3
+SECTOR EXPERIENCE             "Sector: items", from the profile's sector experience, by relevance
+SKILLS AND CERTIFICATIONS     one line per category, then "Certifications: ..."
+EDUCATION AND PUBLICATIONS    degree line, its achievements, then publications
 ```
 
-**Role structure.** Under each role title, one scope line ("Primary client interface across 12+ mandates...", "Leading cross-functional teams...") instead of listing scope as an engagement. The two sub-labels appear only on a role with bullets in both categories (Bain and Aranca); Evalueserve, Tecnova and Madcue are flat lists, and a founder role is never labelled. At Aranca, "Led the internal AI strategy team" leads AI BUILDS whenever the JD is AI-related, and the project economics and cost modelling engine is eligible there.
+A section with no profile data is omitted (the resume import warns about it); nothing else omits a section.
 
-**Selection.** Before generating, extract the JD's top 5 requirements; fewer than 3 means the JD text is too thin, and that is flagged. A bullet is eligible only with an outcome clause (a number, a consequence or a named decision). Eligible bullets are ranked by JD relevance, with impact only as a tiebreak, and ordered within each employer by JD relevance.
+**Role structure.** No scope line under the title. The two sub-labels appear only on a role with at least 2 selected bullets in each category (Bain with the current profile); a founder role is never labelled. Categories are stored per bullet (bulletTags), never guessed. Tool placement (below) still applies.
 
-**Length without padding.** Taper by recency and seniority: the current role carries its full relevant set, the previous role the next most, the two before it 3 to 4 each, the oldest (and any founder role) 2. Above a role's floor, only bullets above the relevance threshold are added. If eligible content runs out before page two is half full, stop and export with a warning rather than padding or blocking.
-
-**Education.** The degree line, the compressed satellite line (Part 5), and one line for the Economic Times and Dataquest publications. Nothing more.
+**Selection.** Before generating, extract the JD's top 5 requirements; fewer than 3 means the JD text is too thin, and that is flagged. Every bullet is a candidate: an outcome clause is one ranking signal, never a gate, so a relevant bullet with no figure can lead. The model ranks bullet ids by relevance to the job; code selects whole bullets from that ranking.
 
 ### Profile summary formula
 
-At most **3 sentences and about 60 words**.
+Exactly **three sentences, at most 95 words**.
 
-1. **Sentence 1:** professional identity framed to the target role, years of experience per `yearsByArchetype` (Part 3), and current position.
-2. **Sentences 2 and 3:** the specific experiences that answer the JD's top requirements, stated concretely: what was done, for whom, in which sector or geography.
+1. **Sentence 1:** identity, years of experience per `yearsByArchetype` (Part 3), and current role.
+2. **Sentence 2:** the most relevant work, sectors and regions, the most relevant listed first.
+3. **Sentence 3:** building and deploying AI tools, and the founded venture.
 
-Never "first principles", never "approaches every engagement", no banned phrase, no meta-commentary about fit, and **no figure that also appears in a bullet** (the bullets carry the numbers; the summary carries the positioning). Do not copy JD wording wholesale. A summary that breaks a rule gets one corrective rewrite, then a deterministic repair (keep sentence 1, drop later sentences that repeat a bullet figure, trim to 3 sentences and the word limit).
-
-*Reference shape:*
-> Strategy consultant with 10+ years of experience, positioned for capital excellence leadership and currently a Project Leader at Bain and Company. Leads concept selection, capital program readiness and asset performance work for energy and infrastructure clients across South America and North America. Builds AI-enabled diagnostics that put schedule and cost risk in front of executives.
+Never "first principles", never "approaches every engagement", no banned phrase, no meta-commentary about fit, no em dashes, and **no figure that also appears in a bullet**. Do not copy JD wording wholesale. A paragraph that breaks a rule gets one corrective rewrite, then a deterministic repair.
 
 ### Tool placement
 
@@ -404,9 +401,9 @@ Each build belongs to a specific employer. Never reassign, never merge.
 
 **The cockpit and the diagnostic toolkit are different tools.** Never merge them.
 
-### Side builds
+### Independent builds
 
-CareerOS, the fantasy cricket platform, MateMate, the AI-first consulting platform, the AI proposal builder, the solar benchmarking tool and the solar PV cost modelling system belong on **startup, VC and AI/product resumes only**. Suppress on senior management-consulting resumes, where space is better spent on client engagements.
+The profile's projects render as INDEPENDENT BUILDS on every resume, at least 3, ordered by relevance to the job. Over two pages, builds are the first thing reduced, never below 3.
 
 ---
 
@@ -437,16 +434,7 @@ Link colour        1155CC with single underline
 Date colour        555555
 ```
 
-### One-page dense format
-
-```
-Body               size 16
-Company header     size 19
-Section header     size 18
-Page margins       top 340, right 580, bottom 340, left 580
-Bullet spacing     after 7–8
-Bullet line        190–210
-```
+Page size A4 (11906 x 16838 twips). Every resume uses the two-page format above; the one-page dense format is no longer selected.
 
 ---
 
@@ -459,9 +447,10 @@ Run in order. Any failure is a failed build.
 3. Convert to PDF via LibreOffice headless
 4. Extract text with `pdftotext`; confirm em dash count is **0**
 5. Confirm **no forbidden term** from Part 1 appears in the extracted text
-6. Check page count with `pdfinfo` against the archetype's allowance
-7. If two pages, confirm page two is at least half full
-8. Render at 90–100 dpi with `pdftoppm` and visually inspect page fill
+6. Check page count with `pdfinfo`: at most two, A4
+7. Confirm the Part 8 headings appear, each on its own line, in order
+8. If two pages, confirm page two is at least half full
+9. Render at 90–100 dpi with `pdftoppm` and visually inspect page fill
 
 ---
 
@@ -479,7 +468,7 @@ The opposite of LinkedIn. Name every firm, stack every keyword, fill every field
 
 ### Resumes
 
-Tailor per JD. Never send a generic version. Match the JD's own vocabulary where honest. Two pages for senior consulting; one page elsewhere.
+Tailor per JD. Never send a generic version. Match the JD's own vocabulary where honest. At most two pages for every role.
 
 ---
 

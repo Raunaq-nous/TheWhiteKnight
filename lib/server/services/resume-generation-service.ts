@@ -1,40 +1,35 @@
 import "server-only";
-// THE canonical resume-generation pipeline — the ONLY place a ResumeContent
-// is ever built from a model call. Every caller (the interactive
-// /api/generate route, the automation autopilot's draft-service.ts) MUST
-// go through generateResumeContent() below, never call resumePrompt +
-// chatJSON directly. That is the actual invariant a gap let slip through
-// once already: draft-service.ts's "resume" branch duplicated this
-// pipeline but forgot the resolveResumeSelections step, so automation-
-// drafted resumes rendered raw model-authored bullet prose instead of real
-// profile bullets selected by id — exactly the fabrication risk the
-// selection-not-rewriting architecture (lib/resume-selection.ts) exists to
-// close. There is now exactly one implementation, so that gap cannot
-// reopen by one caller drifting out of sync with the other. A source-level
-// test (lib/__tests__/resume-generation-invariant.test.ts) enforces this
-// structurally: any file that imports resumePrompt or resumeRefinePrompt
-// must also import resolveResumeSelections — today that's this file alone
-// (plus app/api/generate/route.ts for the resume-refine path, which
-// already called it correctly).
+// THE canonical resume-generation pipeline: the ONLY place a resume is built
+// from a model call. Every caller (the /api/generate route, the autopilot's
+// draft-service.ts, the verify scripts and the e2e test) goes through
+// generateResumeContent() below.
+//
+//   1. The JD's top requirements (extracted first).
+//   2. The model ranks every available bullet id, writes the profile
+//      paragraph, and orders the builds, sectors and skills. Nothing else:
+//      no layout, no bullet text.
+//   3. Code assembles the resume in the ONE structure from the profile
+//      (lib/resume-structure.ts): floors, whole bullets by relevance, the
+//      two-page fit. Every bullet is the profile's exact text.
+//   4. The profile paragraph rules, the confidentiality gate (checks only),
+//      the format and tool-placement gates, requirement coverage.
+// The archetype and career track change emphasis only (which bullets, in
+// what order); never structure, headings or page count.
+
 import { chatJSON, ProviderSettings } from "../../ai-client";
-import { resumePrompt } from "../../prompts";
-import { ResumeContentSchema, ResumeContent, normalizeResumeContent, resumeContentToMarkdown } from "../../resume-schema";
+import { resumePrompt, resumeRefinePrompt, playbookBlock } from "../../prompts";
+import { ResumeModelOutputSchema, type ResumeContent, type ResumeModelOutput } from "../../resume-schema";
 import { evaluateArtifact, resumeChecks, withEvaluatorGate } from "./evaluator";
 import type { ArtifactEvaluation } from "../../evaluation";
 import {
-  detectResumeArchetypeDetailed, withArchetypeSequence, resolveConfiguredMaxPages, resolveConfiguredYearsOfExperience,
-  resolveTargetArchetypeKey, ResumeArchetype, type ArchetypeBasis,
+  detectResumeArchetypeDetailed, resolveConfiguredYearsOfExperience, RESUME_MAX_PAGES, ResumeArchetype, type ArchetypeBasis,
 } from "../../resume-archetype";
 import { describeSummaryReport } from "../../resume-summary";
-import { clampToOnePageBudget } from "../../resume-budget";
-import { resolveResumeSelections } from "../../resume-selection";
 import { runFormatGate, FormatGateResult } from "../../resume-format-gate";
-import {
-  enforceEmployerLocations, applyConfidentialitySubstitutions, runConfidentialityGate, type ConfidentialityGateResult,
-} from "../../resume-confidentiality";
-import { buildFilledSelection, buildCandidates, type FillStats } from "../../resume-fill";
-import { estimateDocxLines } from "../../resume-layout-estimate";
-import { suppressSideBuilds, runToolPlacementGate, ToolPlacementGateResult } from "../../resume-tool-placement";
+import { enforceEmployerLocations, runConfidentialityGate, type ConfidentialityGateResult } from "../../resume-confidentiality";
+import { assembleResume, resumeContentToMarkdown, estimatePagesFromLines, estimateResumeLines, type AssembleResult } from "../../resume-structure";
+import { runToolPlacementGate, violatesToolPlacement, ToolPlacementGateResult } from "../../resume-tool-placement";
+import { isAiLeadBullet } from "../../resume-fill";
 import { isAiRelatedJd, isTechnicalJd, jdRelevanceTerms } from "../../resume-jd";
 import { extractTopRequirements } from "./jd-requirements";
 import { finalizeResumeContent, requirementCoverage, type SummaryReport, type RequirementCoverage } from "./resume-finalize";
@@ -45,32 +40,36 @@ import { rulesFor, type Playbook } from "../../playbook";
 export type GenerateResumeContentResult = {
   data: ResumeContent;
   archetype: ResumeArchetype;
-  // The resolved page ceiling (config pagesByArchetype, years rule).
-  // Callers pass it straight to export so the extraction gate checks the
-  // same ceiling the content was built for.
+  /** Always two (lib/resume-archetype.ts RESUME_MAX_PAGES). */
   maxPages: number;
-  // Visibility only: the export route re-runs these against the final
-  // content and is what actually blocks.
+  // Visibility only: the export pipeline re-runs these and is what blocks.
   formatGate: FormatGateResult;
   toolPlacementGate: ToolPlacementGateResult;
-  // Every field that reaches the resume, the summary included.
   confidentialityGate: ConfidentialityGateResult;
-  // Step 0: the JD's top requirements. jdWarning is set when fewer than 3
-  // could be extracted (the JD text is too thin to tailor to).
   jdRequirements: string[];
-  jdWarning: string | null;
-  // The bullet on the resume covering each top requirement.
+  jdWarning?: string;
   coverage: RequirementCoverage[];
   summaryReport: SummaryReport;
-  /** Why this archetype: an explicit choice, a manual track, a keyword, the track the job fits, or off-track (general). */
+  /** Why this archetype (emphasis only). */
   archetypeBasis: ArchetypeBasis;
   archetypeNote: string;
-  fill: FillStats & { finalEstimatedLines: number; aiJd: boolean; technicalJd: boolean };
+  fill: AssembleResult["stats"] & { aiJd: boolean; technicalJd: boolean; modelRankedIds: number; estimatedPages: number; pageTwoFillPercent: number | null };
 };
 
-/** The profile resume generation reads: never profile.projects (every build is an experience bullet). */
+/** The model's relevance per bullet id, on 0-100. */
+export function rankingFromModel(out: Pick<ResumeModelOutput, "bulletRanking">): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const r of out.bulletRanking ?? []) {
+    if (!r?.sourceBulletId) continue;
+    const v = r.relevance <= 1 ? r.relevance * 100 : r.relevance;
+    m.set(r.sourceBulletId, Math.max(m.get(r.sourceBulletId) ?? 0, v));
+  }
+  return m;
+}
+
+/** The profile the resume reads: years flex by target (spec Part 3). The stored profile is untouched. */
 export function resumeSourceProfile(profile: Profile, app: Application, archetype: ResumeArchetype): Profile {
-  return { ...profile, projects: [], yearsOfExperience: resolveConfiguredYearsOfExperience(profile, app, archetype) };
+  return { ...profile, yearsOfExperience: resolveConfiguredYearsOfExperience(profile, app, archetype) };
 }
 
 export async function generateResumeContent(
@@ -82,71 +81,71 @@ export async function generateResumeContent(
 ): Promise<GenerateResumeContentResult> {
   const detection = detectResumeArchetypeDetailed(profile, app, resumeArchetype);
   const archetype = detection.archetype;
-  const maxPages = resolveConfiguredMaxPages(profile, app, archetype);
-  // Years flex by TARGET (spec Part 3); projects are never read. The real,
-  // stored profile is untouched.
-  const effectiveProfile = resumeSourceProfile(profile, app, archetype);
+  const source = resumeSourceProfile(profile, app, archetype);
 
-  // STEP 0 — the JD's top 5 requirements, before anything is ranked.
+  // STEP 0: the JD's top requirements, before anything is ranked.
   const jd = await extractTopRequirements(app, providerSettings);
   const aiJd = isAiRelatedJd(app, jd.requirements);
   const technicalJd = isTechnicalJd(app, archetype);
   const jdTerms = jdRelevanceTerms(app, jd.requirements);
+  // Confidentiality is a CHECK: a bullet that would fail is never offered or selected; no text is changed.
+  const isTextAllowed = (text: string) => runConfidentialityGate(text, undefined, archetype).ok;
 
-  // A bullet that would still fail the confidentiality gate after
-  // substitution is never eligible.
-  const isTextAllowed = (text: string) =>
-    runConfidentialityGate(applyConfidentialitySubstitutions(text, undefined, archetype), undefined, archetype).ok;
-  const eligibleIds = new Set(buildCandidates(effectiveProfile, new Map(), maxPages, { isTextAllowed }).pool.map(c => c.id));
-
-  const data = await chatJSON<ResumeContent>(
-    [{ role: "user", content: resumePrompt(effectiveProfile, app, archetype, maxPages, {
-      topRequirements: jd.requirements, eligibleIds, evaluatorFindings: options.evaluatorFindings ?? undefined,
+  const model = await chatJSON<ResumeModelOutput>(
+    [{ role: "user", content: resumePrompt(source, app, archetype, RESUME_MAX_PAGES, {
+      topRequirements: jd.requirements, isTextAllowed, evaluatorFindings: options.evaluatorFindings ?? undefined,
       playbookRules: rulesFor(options.playbook, { artifact: "resume", archetype, trackId: app.track?.id }),
     }) }],
-    // "resume_selection": the model RANKS eligible ids and writes the summary.
+    // "resume_selection": the model RANKS ids and writes the profile paragraph.
     { temperature: 0.4, maxTokens: 6000, task: "resume_selection" },
     providerSettings,
-    ResumeContentSchema,
+    ResumeModelOutputSchema,
   );
+  const ranking = rankingFromModel(model);
 
-  // Selection from the ranking: quality filter, JD relevance first, taper.
-  const fill = buildFilledSelection(effectiveProfile, withArchetypeSequence(data, archetype), archetype, maxPages, { isTextAllowed, jdTerms, aiJd });
-  const filled: ResumeContent = {
-    ...data, experience: fill.experience, keyWinIds: [], keyWins: [], keyWinCompanies: [], projects: [], reserve: fill.reserve,
+  const assembled = assembleResume({
+    profile: source,
+    ranking,
+    jdTerms,
+    summary: model.summary ?? "",
+    orders: { builds: model.buildOrder, sectors: model.sectorOrder, skills: model.skillOrder },
+    isTextAllowed,
+    violatesPlacement: violatesToolPlacement,
+    boost: aiJd ? (text: string) => (isAiLeadBullet(text) ? 15 : 0) : undefined,
+  });
+  const withModelFields: ResumeContent = {
+    ...assembled.content,
+    experience: enforceEmployerLocations(assembled.content.experience),
+    subFocus: model.subFocus ?? null,
+    targetPriorities: jd.requirements,
+    bulletRanking: model.bulletRanking ?? [],
+    requirementCoverage: model.requirementCoverage ?? null,
   };
 
-  // Every bullet's text is re-resolved from the profile by id.
-  const resolved = resolveResumeSelections(filled, effectiveProfile, maxPages);
-  const normalized = normalizeResumeContent(resolved);
-  const withCanonicalLocations = { ...normalized, experience: enforceEmployerLocations(normalized.experience) };
-  const targetKey = resolveTargetArchetypeKey(app, archetype);
-  const withSideBuildsResolved = suppressSideBuilds(withCanonicalLocations, targetKey);
-  const clamped = withArchetypeSequence(clampToOnePageBudget(withSideBuildsResolved, archetype, maxPages), archetype);
-
-  // Skills, education, confidentiality over every field, summary rules.
-  const { content: finalContent, summaryReport, confidentialityGate } = await finalizeResumeContent(clamped, {
-    profile: effectiveProfile, app, archetype, requirements: jd.requirements, jdTerms, aiJd, technicalJd, providerSettings,
+  const { content: finalContent, summaryReport, confidentialityGate } = await finalizeResumeContent(withModelFields, {
+    profile: source, app, archetype, requirements: jd.requirements, jdTerms, aiJd, technicalJd, providerSettings,
   });
   const formatGate = runFormatGate(finalContent);
   const toolPlacementGate = runToolPlacementGate(finalContent);
   const coverage = requirementCoverage(finalContent, jd.requirements);
+  const lines = estimateResumeLines(finalContent);
+  const pages = estimatePagesFromLines(lines);
 
-  const finalEstimatedLines = estimateDocxLines(finalContent, archetype, maxPages);
-  const renderedBulletCount = finalContent.experience.reduce((n: number, e) => n + e.bullets.length, 0);
   console.log(
-    `[CareerOS] resume generated for ${app?.company ?? "unknown"} — archetype=${archetype} (${detection.basis}: ${detection.note}) maxPages=${maxPages} ` +
-    `jdRequirements=${jd.requirements.length}${jd.tooThin ? " (THIN JD)" : ""} aiJd=${aiJd} eligible=${fill.stats.eligibleBullets} ` +
-    `ineligible=${fill.stats.ineligibleBullets} modelRanked=${fill.stats.modelRankedIds} -> roles=${finalContent.experience.length} ` +
-    `bullets=${renderedBulletCount} estLines=${finalEstimatedLines}/${fill.stats.targetLines} reserve=${finalContent.reserve?.length ?? 0} ` +
-    `summaryViolations=${summaryReport.violations.length}${summaryReport.violations.length ? ` [${describeSummaryReport(summaryReport)}]` : ""} confidentiality=${confidentialityGate.ok ? "ok" : "BLOCKED " + confidentialityGate.blockedTerms.join(",")}`,
+    `[CareerOS] resume generated for ${app?.company ?? "unknown"}: archetype=${archetype} (${detection.basis}: ${detection.note}) ` +
+    `jdRequirements=${jd.requirements.length}${jd.tooThin ? " (THIN JD)" : ""} aiJd=${aiJd} candidates=${assembled.stats.candidates} ` +
+    `floors=${assembled.stats.floorBullets} bullets=${assembled.stats.selectedBullets} roles=${finalContent.experience.length} ` +
+    `builds=${finalContent.projects?.length ?? 0} sectors=${finalContent.sectors?.length ?? 0} skillLines=${finalContent.skills.length} ` +
+    `estLines=${lines} (${pages.pages} page(s)) reserve=${assembled.stats.reserve} fitSteps=${assembled.stats.steps.filter(s => s.step !== "add").length} ` +
+    `summaryViolations=${summaryReport.violations.length}${summaryReport.violations.length ? ` [${describeSummaryReport(summaryReport)}]` : ""} ` +
+    `confidentiality=${confidentialityGate.ok ? "ok" : "BLOCKED " + confidentialityGate.blockedTerms.join(",")}`,
   );
 
   return {
-    data: finalContent, archetype, maxPages, formatGate, toolPlacementGate, confidentialityGate,
-    jdRequirements: jd.requirements, jdWarning: jd.warning, coverage, summaryReport,
+    data: finalContent, archetype, maxPages: RESUME_MAX_PAGES, formatGate, toolPlacementGate, confidentialityGate,
+    jdRequirements: jd.requirements, jdWarning: jd.warning ?? undefined, coverage, summaryReport,
     archetypeBasis: detection.basis, archetypeNote: detection.note,
-    fill: { ...fill.stats, finalEstimatedLines, aiJd, technicalJd },
+    fill: { ...assembled.stats, estimatedLines: lines, aiJd, technicalJd, modelRankedIds: ranking.size, estimatedPages: pages.pages, pageTwoFillPercent: pages.pageTwoFillPercent },
   };
 }
 
@@ -165,11 +164,59 @@ export async function generateEvaluatedResume(
     generate: findings => generateResumeContent(profile, app, providerSettings, resumeArchetype, { evaluatorFindings: findings, playbook }),
     evaluate: r => evaluateArtifact({
       kind: "resume",
-      artifact: resumeContentToMarkdown(r.data, r.archetype),
+      artifact: resumeContentToMarkdown(r.data),
       requirements: r.jdRequirements,
       deterministic: resumeChecks(r.data, r.archetype, r.coverage, app.jdRaw ?? ""),
       providerSettings,
     }),
   });
   return { ...artifact, evaluation };
+}
+
+/**
+ * A refine: the model re-ranks, rewrites the profile paragraph or reorders
+ * as the instruction asks; code re-assembles in the same structure. The
+ * bullets the person unchecked stay out. Deterministic repair only for the
+ * paragraph (no extra model call).
+ */
+export async function refineResumeContent(
+  profile: Profile,
+  app: Application,
+  current: ResumeContent,
+  instruction: string,
+  providerSettings: ProviderSettings | undefined,
+  resumeArchetype?: ResumeArchetype,
+  playbook?: Playbook | null,
+): Promise<{ data: ResumeContent; archetype: ResumeArchetype; maxPages: number; confidentialityGate: ConfidentialityGateResult; summaryReport: SummaryReport }> {
+  const archetype = detectResumeArchetypeDetailed(profile, app, resumeArchetype).archetype;
+  const source = resumeSourceProfile(profile, app, archetype);
+  const isTextAllowed = (text: string) => runConfidentialityGate(text, undefined, archetype).ok;
+  const model = await chatJSON<ResumeModelOutput>(
+    [{ role: "user", content: resumeRefinePrompt(source, app, archetype, current, instruction) + playbookBlock(rulesFor(playbook, { artifact: "resume", archetype, trackId: app.track?.id })) }],
+    { temperature: 0.5, maxTokens: 6000, task: "resume_selection" },
+    providerSettings,
+    ResumeModelOutputSchema,
+  );
+  const requirements: string[] = current.targetPriorities ?? app.jdParsed?.keyRequirements ?? [];
+  const aiJd = isAiRelatedJd(app, requirements);
+  const assembled = assembleResume({
+    profile: source,
+    ranking: rankingFromModel(model),
+    jdTerms: jdRelevanceTerms(app, requirements),
+    summary: model.summary ?? current.summary ?? "",
+    orders: { builds: model.buildOrder, sectors: model.sectorOrder, skills: model.skillOrder },
+    isTextAllowed,
+    violatesPlacement: violatesToolPlacement,
+    boost: aiJd ? (text: string) => (isAiLeadBullet(text) ? 15 : 0) : undefined,
+    excludedIds: new Set(current.excludedBulletIds ?? []),
+  });
+  const { content, confidentialityGate, summaryReport } = await finalizeResumeContent({
+    ...assembled.content,
+    experience: enforceEmployerLocations(assembled.content.experience),
+    subFocus: model.subFocus ?? current.subFocus ?? null,
+    targetPriorities: requirements,
+    bulletRanking: model.bulletRanking ?? [],
+    requirementCoverage: model.requirementCoverage ?? current.requirementCoverage ?? null,
+  }, { profile: source, app, archetype, requirements, providerSettings, allowSummaryRetry: false });
+  return { data: content, archetype, maxPages: RESUME_MAX_PAGES, confidentialityGate, summaryReport };
 }

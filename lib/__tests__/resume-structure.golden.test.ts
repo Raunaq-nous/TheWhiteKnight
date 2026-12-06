@@ -1,0 +1,328 @@
+/**
+ * E1 + E2 golden test: the ONE resume structure on the real DOCX, for every
+ * mode, for modes detected from job text, and for a saved draft carrying an
+ * old stamped sectionSequence. The model is mocked with plausible rankings;
+ * the profile fixture has all Part B data; the DOCX is rendered for real,
+ * unzipped, and its paragraphs read back (lib/resume-structure-check.ts).
+ *
+ * E3 (selection) and E4 (pages) are at the bottom.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+vi.mock("../ai-client", () => ({ chatJSON: vi.fn(), chat: vi.fn() }));
+
+import { chatJSON } from "../ai-client";
+import { generateResumeContent } from "../server/services/resume-generation-service";
+import { generateResumeDocxBuffer } from "../resume-docx";
+import { readDocxParagraphs, checkResumeStructure } from "../resume-structure-check";
+import {
+  RESUME_HEADING_ORDER, assembleResume, restructureContent, estimateResumeLines, estimatePagesFromLines, fitToTwoPages,
+  reduceOneStep, floorFor, BUILDS_FLOOR, LINES_PER_PAGE, FIT_LINES,
+} from "../resume-structure";
+import { ResumeContentSchema, type ResumeContent } from "../resume-schema";
+import { detectResumeArchetypeDetailed, type ResumeArchetype } from "../resume-archetype";
+import { listProfileBullets } from "../profile-bullets";
+import { jdRelevanceTerms } from "../resume-jd";
+import { fullStructureProfile } from "./fixtures/full-structure-profile";
+import { getSeedProfile, type Profile } from "../profile";
+import type { Application } from "../store";
+
+const MODES: ResumeArchetype[] = ["consulting", "vc_investing", "finance_ib", "product", "ai_ml_engineering", "general"];
+const BAIN = "Bain and Company";
+
+function app(role: string, requirements: string[], extra = ""): Application {
+  return {
+    id: "a", slug: "a", company: "Acme", role, location: "Mumbai", remote: false, status: "sourced", score: 0,
+    bucket: "", sector: "", seniority: "senior", sourceUrl: "", capturedAt: "2026-01-01",
+    jdRaw: `${role}. ${requirements.join(". ")}. ${extra}`,
+    jdParsed: { keyRequirements: requirements, technicalSkills: [], softSkills: [], yearsExperienceRequired: 8, redFlags: [], keywords: [] },
+    nextAction: "", contacts: [], interviews: [], reminders: [], resumeVersions: [], notes: "", emailEvents: [],
+    createdAt: "2026-01-01", updatedAt: "2026-01-01",
+  } as Application;
+}
+
+const SUMMARY = "Strategy consultant with 10+ years of experience, currently a Project Leader at Bain and Company. " +
+  "Leads capital program, market entry and diligence work for energy, infrastructure and technology clients across India, the Middle East and the Americas. " +
+  "Builds and deploys AI tools for clients and co-founded a creator economy platform.";
+
+/** A plausible model: relevance from JD term overlap, every list in its natural order. */
+function mockModel(p: Profile, reqs: string[]) {
+  vi.mocked(chatJSON).mockImplementation((async (messages: { content: string }[]) => {
+    if (!Array.isArray(messages)) return null;
+    const prompt = messages[0].content;
+    if (prompt.includes("Extract the TOP 5 requirements")) return { requirements: reqs };
+    if (prompt.includes("Rewrite this resume profile summary")) return { summary: SUMMARY };
+    if (prompt.includes("DEFAULT IS FAIL")) return { criteria: [] };
+    const terms = jdRelevanceTerms({ role: "", jdParsed: { keyRequirements: reqs } } as unknown as Application, reqs);
+    const rel = (t: string) => Math.min(100, 30 + 15 * new Set(t.toLowerCase().split(/[^a-z0-9]+/).filter(w => terms.has(w))).size);
+    const refs = listProfileBullets(p);
+    return {
+      summary: SUMMARY, subFocus: "x",
+      bulletRanking: refs.filter(r => r.sourceType === "experience").map(r => ({ sourceBulletId: r.id, relevance: rel(r.text) })).sort((a, b) => b.relevance - a.relevance),
+      requirementCoverage: reqs.map(r => ({ requirement: r, sourceBulletId: null })),
+      buildOrder: refs.filter(r => r.sourceType === "project").map(r => r.id).reverse(),
+      sectorOrder: (p.sectorExperience ?? []).map(s => s.sector).reverse(),
+      skillOrder: Object.entries(p.skills).map(([category, items]) => ({ category, items: items.split(",").map(s => s.trim()).reverse() })),
+    };
+  }) as never);
+}
+
+const REQS = ["capital project delivery", "market entry strategy", "AI tools deployed for clients", "due diligence", "executive stakeholder management"];
+
+async function renderAndCheck(content: ResumeContent, p: Profile) {
+  const paragraphs = await readDocxParagraphs(await generateResumeDocxBuffer(content));
+  return { paragraphs, check: checkResumeStructure(paragraphs, p, { subLabelCompanies: [BAIN] }) };
+}
+
+function expectGolden(check: ReturnType<typeof checkResumeStructure>, label: string) {
+  expect(check.errors, label).toEqual([]);
+  expect(check.headings, label).toEqual(RESUME_HEADING_ORDER);
+  expect(check.builds, label).toBeGreaterThanOrEqual(3);
+}
+
+describe("E1/E2 golden: the real DOCX in every mode", () => {
+  beforeEach(() => vi.mocked(chatJSON).mockReset());
+
+  for (const mode of MODES) {
+    it(`${mode}: Part B headings in order, every role line, Bain-only sub-labels, 3+ builds, Certifications, PROFILE; exact bullet text`, async () => {
+      const p = fullStructureProfile();
+      mockModel(p, REQS);
+      const r = await generateResumeContent(p, app("Senior Manager", REQS), undefined, mode);
+      const { paragraphs, check } = await renderAndCheck(r.data, p);
+      expectGolden(check, mode);
+      const texts = paragraphs.map(x => x.text);
+      expect(texts).toContain(SUMMARY);
+      expect(texts.some(t => t.startsWith("Certifications:"))).toBe(true);
+      // Header: name, then location | phone | email, then the bold portfolio first with LinkedIn and GitHub.
+      expect(texts[1]).toBe("Mumbai, India | +91 00000 00000 | candidate@example.com");
+      expect(texts[2]).toMatch(/^Portfolio: example\.github\.io\/candidate-portfolio {2}\| {2}LinkedIn {2}\| {2}GitHub$/);
+      expect(paragraphs[2].boldText).toBe("Portfolio: example.github.io/candidate-portfolio");
+      // Never more than two pages by the estimate.
+      expect(estimatePagesFromLines(estimateResumeLines(r.data)).pages).toBeLessThanOrEqual(2);
+    });
+  }
+
+  const DETECTED: [string, string][] = [
+    ["portfolio management", "Vice President, Portfolio Management"],
+    ["M&A", "Associate, M&A"],
+    ["corporate finance", "Manager, Corporate Finance"],
+    ["venture capital", "Principal, Venture Capital"],
+    ["machine learning", "Lead, Machine Learning Products"],
+    ["strategy consulting", "Manager, Strategy Consulting"],
+  ];
+  for (const [phrase, role] of DETECTED) {
+    it(`a job mentioning "${phrase}" detects its mode and renders the same structure`, async () => {
+      const p = fullStructureProfile();
+      const reqs = [`${phrase} experience`, ...REQS.slice(0, 4)];
+      const a = app(role, reqs, `This role requires ${phrase}.`);
+      const detected = detectResumeArchetypeDetailed(p, a);
+      expect(MODES).toContain(detected.archetype);
+      mockModel(p, reqs);
+      const r = await generateResumeContent(p, a, undefined);
+      expect(r.archetype).toBe(detected.archetype);
+      expectGolden((await renderAndCheck(r.data, p)).check, `${phrase} -> ${detected.archetype}`);
+    });
+  }
+
+  it("a saved draft with an old stamped sectionSequence re-renders in the new structure (no migration)", async () => {
+    const p = fullStructureProfile();
+    const bain = listProfileBullets(p).filter(b => b.sourceId === BAIN).slice(0, 3);
+    const old = ResumeContentSchema.parse({
+      name: "Old Name", contactLine: "old@example.com", summary: SUMMARY,
+      sectionOrder: "education-first",
+      sectionSequence: ["education", "keyWins", "skills", "experience", "leadership"],
+      keyWins: ["A key win that used to sit in a band."], keyWinIds: [bain[0].id],
+      leadership: ["Led a club."],
+      experience: [{ company: BAIN, role: "Project Leader", tenure: "2025", scope: "An old scope line.", bullets: bain.map((b, i) => ({ sourceBulletId: b.id, text: `${b.text.slice(0, 40)}...`, priority: i + 1 })) }],
+      education: [], skills: [{ category: "Old", items: ["Something"] }],
+    }) as ResumeContent;
+    const fresh = restructureContent(old, { profile: p });
+    const { paragraphs, check } = await renderAndCheck(fresh, p);
+    expectGolden(check, "old draft");
+    const texts = paragraphs.map(x => x.text).join("\n");
+    expect(texts).not.toMatch(/A key win that used to sit|Led a club|An old scope line/);
+    // The draft's own bullets lead Bain, in full profile text (the truncated saved text is not used).
+    const firstBain = paragraphs.find(x => x.isBullet && bain.some(b => b.text === x.text));
+    expect(firstBain?.text).toBe(bain[0].text);
+  });
+
+  it("E2: changing a bullet's text in the content is caught (the check reads the DOCX, not the content)", async () => {
+    const p = fullStructureProfile();
+    mockModel(p, REQS);
+    const r = await generateResumeContent(p, app("Senior Manager", REQS), undefined, "consulting");
+    const tampered = { ...r.data, experience: r.data.experience.map((e, i) => (i === 0 ? { ...e, bullets: e.bullets.map((b, j) => (j === 0 ? { ...b, text: `${b.text.slice(0, 60)}…` } : b)) } : e)) };
+    const { check } = await renderAndCheck(tampered, p);
+    expect(check.errors.join("\n")).toMatch(/not exact profile text/);
+    expect(check.errors.join("\n")).toMatch(/ellipsis/);
+  });
+});
+
+// ─── E3: selection ──────────────────────────────────────────────────────
+
+describe("E3 selection: a bullet without a number is a candidate like any other", () => {
+  const PORT = "Redesigned berth allocation and yard planning for a container port operator, aligning terminal and shipping line schedules.";
+  function e3Profile(): Profile {
+    const numbered = [
+      "Cut procurement spend by 12% for a cement producer across 14 categories.",
+      "Lifted on-time delivery from 78% to 93% for a logistics network of 40 depots.",
+      "Sized a $2 billion market entry case for a chemicals business.",
+      "Raised conversion by 18% across 1,200 retail accounts through a pricing redesign.",
+    ];
+    const plain = [
+      PORT,
+      "Advised a beverage company on route-to-market design for its modern trade channel.",
+      "Shaped an electronics maker's channel partner programme for its Asian distributors.",
+      "Built the governance model for a national grid operator's capital program office.",
+    ];
+    return {
+      ...getSeedProfile(), name: "E3",
+      experience: [{ id: "x", company: "Acme Advisory", role: "Manager", tenure: "2020 - Present", location: "", current: true, bullets: [...numbered, ...plain].join("\n") }],
+    };
+  }
+
+  it("half the bullets have no number and every one remains a candidate", () => {
+    const p = e3Profile();
+    const r = assembleResume({ profile: p, summary: "x" });
+    expect(r.stats.candidates).toBe(8);
+    const shown = new Set([...r.content.experience[0].bullets.map(b => b.text), ...(r.content.reserve ?? []).map(b => b.text)]);
+    expect(shown.size).toBe(8);
+  });
+
+  it("a port-operator bullet without a figure is selected first when it is the most relevant", () => {
+    const p = e3Profile();
+    const reqs = ["port operations and terminal planning", "shipping line scheduling", "container yard planning"];
+    const a = app("Ports Strategy Manager", reqs);
+    const r = assembleResume({ profile: p, summary: "x", jdTerms: jdRelevanceTerms(a, reqs) });
+    const ordered = [...r.content.experience[0].bullets].sort((x, y) => x.priority - y.priority);
+    expect(ordered[0].text).toBe(PORT);
+  });
+});
+
+// ─── E4: pages ──────────────────────────────────────────────────────────
+
+describe("E4 pages: never over two in any mode; the reduction order and floors hold", () => {
+  beforeEach(() => vi.mocked(chatJSON).mockReset());
+
+  /** A profile far longer than two pages: every role doubled, many builds, sectors and skill items. */
+  function hugeProfile(): Profile {
+    const p = fullStructureProfile();
+    const many = <T,>(n: number, f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i));
+    return {
+      ...p,
+      experience: p.experience.map(e => ({ ...e, bullets: `${e.bullets}\n${many(8, i => `Delivered workstream ${i + 1} for ${e.company}, covering a long description of the scope, the stakeholders involved and the results reported to the steering committee in each review.`).join("\n")}` })),
+      projects: [...p.projects, ...many(6, i => ({ id: `px${i}`, name: `Extra Tool ${i + 1}`, description: `An additional build number ${i + 1} with a description long enough to take a full line or more on the page.`, stack: "", outcomes: "", repoUrl: "" }))] as Profile["projects"],
+      sectorExperience: [...(p.sectorExperience ?? []), ...many(5, i => ({ id: `sx${i}`, sector: `Sector ${i + 1}`, items: "One, two, three, four, five" }))],
+      skills: { ...p.skills, Strategy: `${p.skills.Strategy}, ${many(10, i => `capital programs ${i + 1}`).join(", ")}` },
+    };
+  }
+
+  for (const mode of MODES) {
+    it(`${mode}: the estimate never exceeds two pages`, async () => {
+      const p = hugeProfile();
+      mockModel(p, REQS);
+      const r = await generateResumeContent(p, app("Senior Manager", REQS), undefined, mode);
+      expect(estimateResumeLines(r.data) / LINES_PER_PAGE).toBeLessThanOrEqual(2);
+      expect(r.fill.overflow).toBe(false);
+    });
+  }
+
+  it("reduces builds to 3, then sectors to 3, then skill items to 8, then the lowest bullets above each floor; never a section", () => {
+    const p = hugeProfile();
+    const full = assembleResume({ profile: p, summary: SUMMARY }, ).content;
+    // Re-add every reserve bullet so the content is far over two pages, then fit by the estimate.
+    let over: ResumeContent = { ...full, projects: assembleResume({ profile: p, summary: SUMMARY }).content.projects };
+    over = { ...over, projects: [...(over.projects ?? [])], sectors: [...(over.sectors ?? [])] };
+    const allBuilds = (p.projects ?? []).length;
+    const start: ResumeContent = {
+      ...over,
+      projects: listProfileBullets(p).filter(b => b.sourceType === "project").map(b => ({ sourceBulletId: b.id, name: b.sourceId, description: b.text })),
+      sectors: (p.sectorExperience ?? []).map(s => ({ sector: s.sector, items: s.items.split(",").map(x => x.trim()) })),
+      experience: over.experience.map(e => ({ ...e, bullets: [...e.bullets, ...(over.reserve ?? []).filter(x => x.company === e.company).map((x, i) => ({ sourceBulletId: x.sourceBulletId, text: x.text, priority: e.bullets.length + i + 1, category: x.category ?? null, floor: false, score: x.score }))] })),
+      reserve: [],
+    };
+    expect(start.projects!.length).toBe(allBuilds);
+    const steps: string[] = [];
+    let c = start;
+    for (;;) {
+      if (estimateResumeLines(c) <= FIT_LINES) break;
+      const r = reduceOneStep(c);
+      if (!r) break;
+      steps.push(r.step.step);
+      c = r.content;
+    }
+    // The order: every builds step before any sectors step, before skills, before bullets.
+    const rank = { builds: 0, sectors: 1, skills: 2, bullet: 3, add: 4 } as const;
+    expect(steps.map(s => rank[s as keyof typeof rank])).toEqual([...steps.map(s => rank[s as keyof typeof rank])].sort((a, b) => a - b));
+    expect(steps).toContain("bullet");
+    expect(c.projects!.length).toBe(BUILDS_FLOOR);
+    expect(c.sectors!.length).toBe(3);
+    for (const g of c.skills) expect(g.items.length).toBeLessThanOrEqual(8);
+    // Floors respected: every role keeps its floor bullets.
+    for (const e of c.experience) {
+      const rule = floorFor(e.company);
+      const min = (rule.total ?? 0) + (rule.consulting_engagement ?? 0) + (rule.ai_build ?? 0);
+      expect(e.bullets.length, e.company).toBeGreaterThanOrEqual(Math.min(min, start.experience.find(x => x.company === e.company)!.bullets.length));
+    }
+    // No section dropped.
+    expect(c.experience.length).toBe(start.experience.length);
+    expect(c.sectors!.length).toBeGreaterThan(0);
+    expect(c.skills.length).toBe(start.skills.length);
+  });
+
+  it("floors for the current profile: Bain 4 consulting + 3 AI builds, others 2, Madcue 1, builds 3", () => {
+    expect(floorFor(BAIN)).toEqual({ consulting_engagement: 4, ai_build: 3 });
+    expect(floorFor("Madcue")).toEqual({ total: 1 });
+    expect(floorFor("Aranca")).toEqual({ total: 2 });
+    expect(BUILDS_FLOOR).toBe(3);
+    const r = assembleResume({ profile: fullStructureProfile(), summary: SUMMARY });
+    const bain = r.content.experience.find(e => e.company === BAIN)!;
+    expect(bain.bullets.filter(b => b.category === "ai_build").length).toBeGreaterThanOrEqual(3);
+    expect(bain.bullets.filter(b => b.category !== "ai_build").length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("page two under half full gets the next most relevant whole bullets", () => {
+    const p = fullStructureProfile();
+    const base = assembleResume({ profile: p, summary: SUMMARY }).content;
+    // Strip back to the floors, then fit: the fill adds whole reserve bullets while they fit.
+    const floorsOnly: ResumeContent = {
+      ...base,
+      experience: base.experience.map(e => ({ ...e, bullets: e.bullets.filter(b => b.floor) })),
+      reserve: [...(base.reserve ?? []), ...base.experience.flatMap(e => e.bullets.filter(b => !b.floor).map(b => ({ sourceBulletId: b.sourceBulletId, company: e.company, text: b.text, category: b.category ?? null, score: b.score ?? 0 })))].sort((a, b) => b.score - a.score),
+    };
+    const before = estimateResumeLines(floorsOnly);
+    const fitted = fitToTwoPages(floorsOnly, estimateResumeLines);
+    expect(estimateResumeLines(fitted.content)).toBeGreaterThan(before);
+    expect(fitted.steps.some(s => s.step === "add")).toBe(true);
+    const fill = estimatePagesFromLines(estimateResumeLines(fitted.content));
+    if (fill.pages === 2 && (fitted.content.reserve ?? []).length > 0) {
+      // Whatever is left in reserve did not fit whole.
+      expect(estimateResumeLines(fitted.content)).toBeLessThanOrEqual(FIT_LINES);
+    }
+  });
+});
+
+// ─── Real export (opt-in: needs LibreOffice) ───────────────────────────
+// RESUME_LIVE_EXPORT=1 npx vitest run lib/__tests__/resume-structure.golden.test.ts
+// The full export pipeline in every mode: DOCX -> PDF -> pdf-parse, the
+// confidentiality gate on both texts, the PDF heading gate, and the E1
+// structure check on the final DOCX. RESUME_LIVE_EXPORT_DIR saves the PDFs.
+describe.runIf(process.env.RESUME_LIVE_EXPORT === "1")("real export in every mode (LibreOffice)", () => {
+  for (const mode of MODES) {
+    it(`${mode}: at most two A4 pages, headings in order, gates pass`, { timeout: 300_000 }, async () => {
+      const { runResumeExport } = await import("../server/resume-export-pipeline");
+      const p = fullStructureProfile();
+      mockModel(p, REQS);
+      const r = await generateResumeContent(p, app("Senior Manager", REQS), undefined, mode);
+      const ex = await runResumeExport({ resumeContent: r.data, archetype: r.archetype, profile: p });
+      if (!ex.ok) throw new Error(`export rejected: ${JSON.stringify(ex.body)}`);
+      const check = checkResumeStructure(await readDocxParagraphs(ex.docxBuffer), p, { subLabelCompanies: [BAIN] });
+      console.log(`LIVE ${mode}: pages=${ex.pageCount} pageTwo=${ex.pageTwoFillPercent}% steps=${ex.fill.steps.map(s => s.action).join(",")} structure=${check.ok ? "PASS" : check.errors.join("; ")}`);
+      if (process.env.RESUME_LIVE_EXPORT_DIR) {
+        const { writeFileSync } = await import("node:fs");
+        writeFileSync(`${process.env.RESUME_LIVE_EXPORT_DIR}/golden-${mode}.pdf`, ex.pdfBuffer);
+      }
+      expect(ex.pageCount).toBeLessThanOrEqual(2);
+      expectGolden(check, mode);
+    });
+  }
+});

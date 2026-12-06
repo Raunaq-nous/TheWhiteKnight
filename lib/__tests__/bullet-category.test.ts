@@ -126,23 +126,26 @@ describe("server classifier (model mocked)", () => {
   });
 });
 
-describe("live-shaped profile renders sub-labels only where both categories exist", () => {
+// The C5 rule applied to the master-spec tags with EVERY bullet selected: a
+// role is labelled whenever it has 2+ selected bullets of each kind, so with
+// these tags Aranca qualifies too. (The golden test uses a fixture where only
+// Bain carries AI-build tags, as the task states for the current profile.)
+describe("master-spec-tagged profile, every bullet selected: sub-labels only where 2+ of both categories exist", () => {
   it("Bain and Aranca are labelled; Evalueserve, Tecnova and Madcue are flat", () => {
     const p = liveShapedProfile();
     const refs = listProfileBullets(p).filter(r => r.sourceType === "experience");
     const content = {
-      name: "T", contactLine: "t@example.com", summary: "", sectionOrder: "experience-first",
-      sectionSequence: ["experience"], education: [], skills: [],
+      name: "T", contactLine: "t@example.com", summary: "", education: [], skills: [],
       experience: p.experience.map(e => ({
         company: e.company, role: e.role, tenure: e.tenure,
         bullets: refs.filter(r => r.sourceId === e.company).map((r, i) => ({ sourceBulletId: r.id, text: r.text, priority: i + 1, category: r.category ?? null })),
       })),
     } as unknown as ResumeContent;
-    const plan = buildDocxPlan(content, "consulting");
+    const plan = buildDocxPlan(content);
     const labelsByCompany: Record<string, string[]> = {};
     let company = "";
     for (const n of plan) {
-      if (n.kind === "entryHeader") { company = n.left; labelsByCompany[company] = []; }
+      if (n.kind === "roleLine") { company = n.left.split(" | ")[0]; labelsByCompany[company] = []; }
       if (n.kind === "subLabel") labelsByCompany[company].push(n.text);
     }
     expect(labelsByCompany["Bain and Company"]).toEqual([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL]);

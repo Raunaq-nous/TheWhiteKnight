@@ -2,13 +2,9 @@
 // SPEC.md's "Tool placement" and "Side builds" rules (Part 8), driven by
 // config/profile-rules.json's toolPlacement + sideBuildsAllowed, not prose.
 //
-// Two separate operations:
-//   1. suppressSideBuilds — a deterministic content transform (like
-//      clampToOnePageBudget): drops personal side-build projects entirely
-//      for a target archetype the spec doesn't allow them on (senior
-//      consulting, chief of staff) so that space goes to client
-//      engagements instead, per the spec.
-//   2. runToolPlacementGate — a pure, blocking CHECK (like the
+// One operation (side builds are no longer suppressed per target: every
+// resume shows INDEPENDENT BUILDS, lib/resume-structure.ts):
+//   runToolPlacementGate — a pure, blocking CHECK (like the
 //      confidentiality gate): each named build in toolPlacement belongs to
 //      exactly one employer; if that build's name turns up under a
 //      DIFFERENT employer's experience entry, that is a fabrication risk
@@ -41,21 +37,6 @@ function normalizeCompanyName(name: string): string {
     .trim();
 }
 
-/**
- * Drops content.projects (personal side builds — CareerOS, the fantasy
- * cricket platform, MateMate, etc.) entirely when the resolved target
- * archetype key is not in config.sideBuildsAllowed. Senior consulting and
- * chief-of-staff resumes spend that space on client engagements instead.
- * A target key with no config entry at all (e.g. finance_ib/general with
- * no startup signal) is treated the same as "not allowed" — side builds
- * only show where the spec explicitly names them as appropriate.
- */
-export function suppressSideBuilds(content: ResumeContent, targetKey: TargetArchetypeKey | undefined): ResumeContent {
-  const allowed = new Set(CONFIG.sideBuildsAllowed ?? []);
-  if (targetKey && allowed.has(targetKey)) return content;
-  if (!content.projects?.length) return content;
-  return { ...content, projects: [] };
-}
 
 export type ToolPlacementViolation = {
   tool: string;

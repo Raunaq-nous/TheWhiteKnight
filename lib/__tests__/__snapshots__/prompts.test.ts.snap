@@ -264,7 +264,7 @@ Alex Chen"
 `;
 
 exports[`prompt builder snapshots > resumePrompt matches snapshot 1`] = `
-"You are a senior resume strategist specializing in Product Management hiring. Build a tailored resume for Alex Chen applying for the Product Manager, API Platform role at OpenAI.
+"You are a senior resume strategist for Product Management hiring, preparing Alex Chen's resume for the Product Manager, API Platform role at OpenAI.
 
 CANDIDATE PROFILE — SOURCE OF TRUTH (all data below is verified; never add, invent, or extrapolate)
 Name: Alex Chen
@@ -343,19 +343,22 @@ HOW TO READ THIS — bullets are ordered by JD RELEVANCE, with impact (QUANTIFIE
 
 ---
 
-AVAILABLE BULLETS — rank EVERY one of these ids in "bulletRanking". These are the quality-eligible bullets (each has an outcome); nothing outside this list can appear:
+AVAILABLE BULLETS (rank EVERY id in "bulletRanking"):
 Acme AI — Senior Product Manager:
   [e_7oa4xp] Managed 3 cross-functional teams across eng, design, and data
   [e_5vzaor] Led 0-to-1 launch of AI recommendation engine, increasing user engagement by 32%
 DataCo — Product Manager:
   [e_1mlze9v] Reduced churn by 18% through targeted onboarding improvements
   [e_a6s4n4] Shipped data pipeline product serving 200+ enterprise customers
-AutoEval:
-  [p_dk023q] Open-source LLM evaluation harness
-ResumeAI:
-  [p_1s4sse9] AI resume tailoring tool
 
-ATS KEYWORDS — the summary may use these where true: API, platform, LLM, product management, technical PM
+BUILDS (order EVERY id in "buildOrder", most relevant to this job first):
+  [p_dk023q] AutoEval: Open-source LLM evaluation harness
+  [p_1s4sse9] ResumeAI: AI resume tailoring tool
+
+
+SKILLS (order every category in "skillOrder", most relevant first, and within each category order its items most relevant first; use only these names and items):
+  - Product: Roadmapping, PRD writing, A/B testing, user research
+  - Technical: SQL, Python, LLM APIs, data pipelines
 
 ---
 
@@ -374,64 +377,47 @@ STYLE RULES:
 - Banned: "passionate about", "results-oriented", "proven track record", "leveraged", "spearheaded", "facilitated", "synergies", "cutting-edge", "innovative solutions", "self-starter".
 - Vary verbs. Do not start two consecutive bullets with the same word.
 
-HOW THIS RESUME IS BUILT — read before anything else:
-- The resume goes company by company and nothing else: summary, then each employer with its bullets, then skills and education. There is no Key Projects band and no projects section; every build is an experience bullet under its own employer.
-- You RANK every id by relevance to THIS JD in "bulletRanking". Code selects from your ranking: by JD relevance first, impact only as a tiebreak, tapered by recency (the current role carries its full relevant set, the previous role the next most, older roles 3-4, the oldest 2). Text is never yours to write: the exact profile text behind each id is used.
-- The ONLY field you write freely is "summary".
+YOUR JOB, AND ONLY THIS:
+1. Rank every bullet id by relevance to THIS job. Code selects whole bullets from your ranking and uses each bullet's exact profile text; you never write or edit bullet text.
+2. Write the PROFILE paragraph (below). It is the only text you write.
+3. Order the builds, sectors and skills by relevance to this job.
 
-STEP 1 — SUB-FOCUS (before ranking). Two roles in the same archetype can want completely different evidence and must NOT produce interchangeable resumes. Identify the SPECIFIC sub-focus or practice area of THIS role beyond the generic archetype — e.g. a "Capital Excellence" consulting role is about capital project delivery, cost/schedule optimization and capital allocation; a "Performance Improvement" role at the same firm is about operational turnaround and cost reduction. Name it in "subFocus". Then rank using the sub-focus (not the generic archetype) as the lens, together with the JD TOP REQUIREMENTS: start from the pre-ranked order above and apply the sub-focus lens.
+SUB-FOCUS (before ranking). Two roles of the same kind can want very different evidence. Name the specific sub-focus or practice area of THIS role in "subFocus" (one short phrase) and use it, with the JD TOP REQUIREMENTS, as the lens for ranking.
 
-RANKING RULES — relevance is 0-100, judged ONLY against the JD TOP REQUIREMENTS and the role's sub-focus, and must discriminate:
+RANKING RULES: relevance is 0-100, judged ONLY against the JD TOP REQUIREMENTS and the sub-focus, and must discriminate:
 - 85-100: directly evidences one of the top requirements.
-- 60-84: clearly relevant to a top requirement, or to the role's sub-focus.
-- 40-59: adjacent: real, transferable evidence for this JD.
-- 0-39: not relevant to this JD. Bullets below 40 are only used to keep an employer from showing empty.
-- Impact is NOT relevance. A heavily quantified bullet about unrelated work scores low. Two equally relevant bullets are separated by impact in code; you do not need to.
+- 60-84: clearly relevant to a top requirement, or to the sub-focus.
+- 40-59: adjacent, transferable evidence for this job.
+- 0-39: not relevant to this job.
+- Relevance is not impact: a heavily quantified bullet about unrelated work scores low. A bullet with no number can score high when it is relevant.
 - Each engagement is ONE fact: when two ids describe the same engagement, rank the fuller one higher and the other much lower.
 - "requirementCoverage": for each top requirement, the single id that best evidences it, or null. Do not force a weak match.
 
-PROFILE SUMMARY — at most 3 sentences and about 60 words in total (never more than 70):
-1. Sentence 1: professional identity framed to the target role (Product Manager, API Platform), "7" years of experience (use exactly this figure), and current position (Senior Product Manager at Acme AI).
-2. Sentences 2-3: the specific experiences that answer the JD TOP REQUIREMENTS, stated concretely: what was done, for whom, in which sector or geography. Name the work; no adjectives about the candidate.
-- NEVER use any of these words or phrases (the checker rejects each one, even inside a longer word): "first principles", "approaches every engagement", "excited to apply", "passionate about", "synergy", "cutting-edge", "innovative solutions", "self-starter", "proven track record", "consumer-facing", "results-oriented", "leveraged", "spearheaded", "synergies", "dynamic professional", "seasoned professional". NEVER meta-commentary about how well past firms or experience "match" this role.
-- NEVER a figure (a $, %, or count) that also appears in any bullet: the bullets carry the numbers; the summary carries the positioning. The bullets already carry these numbers, so none of them may appear in the summary: 1, 3, 18, 32, 200. Only the years-of-experience claim in sentence 1 may contain a number.
-- Do NOT copy JD wording wholesale: describe the candidate's real work in the candidate's own terms.
+EMPHASIS FOR THIS KIND OF ROLE (Product Management):
+- Put forward: Cross-functional leadership, product sense and measurable shipped outcomes; scope owned for senior roles.
+- Do not put forward: Scope statements with no attached outcome.
+- What screeners look for: End-to-end ownership, cross-functional leadership and business-metric fluency: outcomes (retention, revenue, engagement), not features.
+- Language: Outcome-first phrasing. Enough technical fluency to signal credibility, never overclaimed.
 
-SKILLS — at most 2 rows of at most 6 items, ONLY items that match the JD TOP REQUIREMENTS, copied exactly from this taxonomy (category names included). Include the Technical row only for a technical role. Never generic filler ("Strategic Initiatives", "Business Development", "Data Analysis"):
-- Strategy and transformation: enterprise process reinvention, discovery workshops and pain-point diagnosis, process modelling and taxonomy design, target-state design, value frameworks and business case modelling, KPI and benefits realisation, operating model design, change management and adoption planning, executive stakeholder management, market entry, GTM strategy, M&A advisory, financial modelling, investment evaluation, due diligence, pricing strategy, commercial diligence, portfolio strategy, market sizing
-- AI and technology: agentic AI and agent architecture design, multi-agent orchestration, agentic retrieval and knowledge graphs, Anthropic Claude, Microsoft Azure, cloud deployment, AI governance and access control, prompt engineering, custom AI skills
-- Technical: Python, TypeScript, React, FastAPI, SQL, LangChain, Next.js, vector databases, Claude Code, Cursor, GitHub, APIs
+PROFILE PARAGRAPH ("summary"): exactly three sentences, at most 95 words in total.
+1. Sentence 1: identity framed to this role (Product Manager, API Platform), "7" years of experience (use exactly this figure), and current role (Senior Product Manager at Acme AI).
+2. Sentence 2: the work, sectors and regions most relevant to this job, the most relevant listed first, stated concretely.
+3. Sentence 3: building and deploying AI tools.
+- No meta-commentary about fit or about how past firms "match" this role. No adjectives about the candidate.
+- NEVER use any of these words or phrases (the checker rejects each one, even inside a longer word): "first principles", "approaches every engagement", "excited to apply", "passionate about", "synergy", "cutting-edge", "innovative solutions", "self-starter", "proven track record", "consumer-facing", "results-oriented", "leveraged", "spearheaded", "synergies", "dynamic professional", "seasoned professional".
+- NEVER a figure (a $, %, or count) that also appears in a bullet. The bullets already carry these numbers, so none of them may appear in the paragraph: 1, 3, 18, 32, 200. Only the years claim in sentence 1 may contain a number.
+- Do not copy JD wording wholesale (no run of six words taken from the JD). No em dashes.
 
-EDUCATION — copy institution, degree, field and years exactly from the profile; no achievements (the system adds the approved education lines).
-
-CERTIFICATIONS: NEVER include, for any archetype.
-
-ARCHETYPE — Product Management:
-- SECTION ORDER (enforced by the renderer): summary -> experience -> skills -> education.
-- WHAT SCREENERS WANT: End-to-end ownership (0-to-1 or scaling), cross-functional leadership, and business-metric fluency. Screeners want to see the candidate speak in outcomes (retention, revenue, engagement), not a list of features shipped.
-- LANGUAGE CONVENTIONS: Outcome-first phrasing: 'grew X by Y% by doing Z' rather than 'responsible for X.' Just enough technical fluency to signal credibility — never overclaim engineering depth.
-
-HEADER: the contactLine carries ONLY email | phone. NEVER put location or "open to" preferences anywhere in the header.
-
-LINKS: put LinkedIn/Portfolio/GitHub URLs from the profile in the "links" array (label + exact URL).
-
-OUTPUT — a single JSON object, nothing before or after, matching exactly this shape:
+OUTPUT: a single JSON object, nothing before or after, exactly this shape:
 {
-  "name": string,
-  "contactLine": string (pre-joined "email | phone" ONLY — NEVER include location, "open to" preferences, or links in this string; links go in the links array),
-  "links": [ { "label": string, "url": string } ] (LinkedIn, Portfolio, GitHub from the profile — copy URLs exactly; omit key entirely if the profile has none),
-  "summary": string (the ONLY field you write freely — see PROFILE SUMMARY),
-  "targetPriorities": string[] (the JD TOP REQUIREMENTS above, in order),
-  "subFocus": string (the specific sub-focus/practice-area of THIS role within its archetype — 1 short phrase),
-  "bulletRanking": [ { "sourceBulletId": string, "relevance": number } ] (EVERY id in AVAILABLE BULLETS, each exactly once, most relevant first; relevance 0-100 — see RANKING RULES),
-  "requirementCoverage": [ { "requirement": string, "sourceBulletId": string | null } ] (one entry per JD TOP REQUIREMENT, in order: the single id that best evidences it, or null if none does),
-  "sectionOrder": "education-first" | "experience-first",
-  "experience": [] (leave EMPTY — the system builds Experience from bulletRanking),
-  "education": [ { "institution": string, "degree": string, "field": string, "years": string, "gpa": string (optional) } ],
-  "skills": [ { "category": string, "items": string[] } ] (see SKILLS)
+  "subFocus": string,
+  "summary": string,
+  "bulletRanking": [ { "sourceBulletId": string, "relevance": number } ] (EVERY id in AVAILABLE BULLETS, each exactly once, most relevant first),
+  "requirementCoverage": [ { "requirement": string, "sourceBulletId": string | null } ] (one per JD TOP REQUIREMENT, in order),
+  "buildOrder": string[] (EVERY build id, most relevant first),
+  "sectorOrder": string[] (EVERY sector name, most relevant first),
+  "skillOrder": [ { "category": string, "items": string[] } ] (every skill category with its items, most relevant first)
 }
-
-NEVER output a "certifications" field at all, under any circumstances. Never output "projects", "keyWins", "keyWinIds", "sectionSequence" or "reserve" either: the system sets those.
 
 Output the JSON now. No preamble, no markdown code fence, no explanation."
 `;

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { suppressSideBuilds, runToolPlacementGate, toolPlacementGateFailureMessage } from "../resume-tool-placement";
+// suppressSideBuilds was removed: builds are their own section from profile.projects (Part B).
+import { runToolPlacementGate, toolPlacementGateFailureMessage } from "../resume-tool-placement";
 import type { ResumeContent } from "../resume-schema";
 
 function baseContent(overrides: Partial<ResumeContent> = {}): ResumeContent {
@@ -20,46 +21,6 @@ function baseContent(overrides: Partial<ResumeContent> = {}): ResumeContent {
     ...overrides,
   } as ResumeContent;
 }
-
-describe("suppressSideBuilds", () => {
-  it("suppresses projects for a target key not in sideBuildsAllowed (e.g. senior consulting)", () => {
-    const content = baseContent();
-    const result = suppressSideBuilds(content, "consulting_senior");
-    expect(result.projects).toEqual([]);
-  });
-
-  it("suppresses projects for chief_of_staff, which is also not in sideBuildsAllowed", () => {
-    const content = baseContent();
-    const result = suppressSideBuilds(content, "chief_of_staff");
-    expect(result.projects).toEqual([]);
-  });
-
-  it("keeps projects for a target key that IS in sideBuildsAllowed (ai_product, startup, vc_investing)", () => {
-    const content = baseContent();
-    expect(suppressSideBuilds(content, "ai_product").projects).toHaveLength(1);
-    expect(suppressSideBuilds(content, "startup").projects).toHaveLength(1);
-    expect(suppressSideBuilds(content, "vc_investing").projects).toHaveLength(1);
-  });
-
-  it("suppresses projects when no target key is resolved at all", () => {
-    const content = baseContent();
-    const result = suppressSideBuilds(content, undefined);
-    expect(result.projects).toEqual([]);
-  });
-
-  it("is a no-op when there are no projects to begin with", () => {
-    const content = baseContent({ projects: [] });
-    const result = suppressSideBuilds(content, "consulting_senior");
-    expect(result).toEqual(content);
-  });
-
-  it("does not mutate the input content", () => {
-    const content = baseContent();
-    const snapshot = JSON.stringify(content);
-    suppressSideBuilds(content, "consulting_senior");
-    expect(JSON.stringify(content)).toBe(snapshot);
-  });
-});
 
 describe("runToolPlacementGate", () => {
   it("passes when a named build appears only under its configured employer", () => {

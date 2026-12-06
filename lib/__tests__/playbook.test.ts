@@ -64,10 +64,10 @@ describe("feedback events", () => {
 
   it("records only individually unchecked experience bullets, capped", () => {
     const draft = { experience: [{ company: "Bain", bullets: [{ sourceBulletId: "b1", text: "One" }, { sourceBulletId: "b2", text: "Two" }] }] };
-    const events = uncheckedBulletEvents(draft, { sections: { experience: true }, experience: [[true, false]] }, { applicationId: "a1" });
+    const events = uncheckedBulletEvents(draft, { experience: [[true, false]] }, { applicationId: "a1" });
     expect(events).toEqual([expect.objectContaining({ kind: "bullet_unchecked", sourceBulletId: "b2", text: "Two", employer: "Bain", applicationId: "a1" })]);
-    expect(uncheckedBulletEvents(draft, { sections: { experience: false }, experience: [[false, false]] }, {})).toEqual([]);
-    expect(uncheckedBulletEvents(draft, { sections: {}, experience: [[false, false]] }, {}, 1)).toHaveLength(1);
+    // Sections can no longer be unchecked (one fixed structure): only bullets.
+    expect(uncheckedBulletEvents(draft, { experience: [[false, false]] }, {}, 1)).toHaveLength(1);
   });
 
   it("diffs bullet texts between resume versions", () => {

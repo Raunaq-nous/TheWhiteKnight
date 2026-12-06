@@ -48,8 +48,6 @@ function baseRawContent(overrides: Partial<ResumeContent> = {}): ResumeContent {
     education: [],
     skills: [],
     projects: [],
-    keyWins: [],
-    keyWinIds: [],
     ...overrides,
   } as ResumeContent;
 }
@@ -62,14 +60,12 @@ describe("resolveBulletText", () => {
     expect(resolveBulletText(id, index, 240)).toBe("Managed a smaller internal workstream with no notable result");
   });
 
-  it("compresses a too-long bullet while preserving its outcome clause (BUG B, real O&G example)", () => {
+  it("returns a long bullet whole, exactly the profile text: never compressed or truncated (Part B text integrity)", () => {
     const profile = baseProfile();
     const index = profileBulletIndex(profile);
     const id = bulletId("experience", "Bain & Company", OG_BULLET);
-    const resolved = resolveBulletText(id, index, 240);
-    expect(resolved).not.toBeNull();
-    expect(resolved!.length).toBeLessThanOrEqual(240);
-    expect(resolved).toContain("enabling investment commitment on a previously non-feasible project");
+    expect(OG_BULLET.length).toBeGreaterThan(240);
+    expect(resolveBulletText(id, index, 240)).toBe(OG_BULLET);
   });
 
   it("returns null for an id that doesn't match any real profile bullet — never fabricates", () => {
@@ -123,7 +119,7 @@ describe("resolveResumeSelections — every rendered bullet maps to a real profi
     expect(resolved.experience[0].bullets[0].text).toBe("Managed a smaller internal workstream with no notable result");
   });
 
-  it("drops an entire experience entry whose every selected id was invalid", () => {
+  it("keeps the role (its role line always renders) when every selected id was invalid, with no bullets", () => {
     const profile = baseProfile();
     const raw = baseRawContent({
       experience: [{
@@ -132,7 +128,8 @@ describe("resolveResumeSelections — every rendered bullet maps to a real profi
       }],
     });
     const resolved = resolveResumeSelections(raw, profile);
-    expect(resolved.experience).toHaveLength(0);
+    expect(resolved.experience).toHaveLength(1);
+    expect(resolved.experience[0].bullets).toEqual([]);
   });
 
   it("resolves a valid project selection, filling name/description/repoUrl from the profile, not the model", () => {
@@ -155,34 +152,6 @@ describe("resolveResumeSelections — every rendered bullet maps to a real profi
     });
     const resolved = resolveResumeSelections(raw, profile);
     expect(resolved.projects).toHaveLength(0);
-  });
-
-  it("resolves keyWinIds into parallel, index-aligned keyWins/keyWinIds arrays", () => {
-    const profile = baseProfile();
-    const id = bulletId("experience", "Bain & Company", OG_BULLET);
-    const raw = baseRawContent({ keyWinIds: [id, "e_bad_id"] });
-    const resolved = resolveResumeSelections(raw, profile);
-    expect(resolved.keyWinIds).toEqual([id]);
-    expect(resolved.keyWins).toHaveLength(1);
-    expect(resolved.keyWins![0]).toContain("enabling investment commitment on a previously non-feasible project");
-  });
-
-  it("an id used in keyWinIds and an id used in experience are independent selections — dedupe against this happens downstream (lib/resume-dedupe.ts), not here", () => {
-    const profile = baseProfile();
-    const id = bulletId("experience", "Bain & Company", OG_BULLET);
-    const raw = baseRawContent({
-      keyWinIds: [id],
-      experience: [{
-        company: "Bain & Company", role: "Project Leader", tenure: "Jun 2025 - Present", location: "Gurgaon",
-        bullets: [{ sourceBulletId: id, text: "ignored", priority: 1 }],
-      }],
-    });
-    const resolved = resolveResumeSelections(raw, profile);
-    // Resolution itself doesn't dedupe — both resolve successfully; the
-    // one-page clamp pipeline (dedupeExperienceAgainstTopBand) is what
-    // removes the experience copy once both bands are known together.
-    expect(resolved.keyWinIds).toEqual([id]);
-    expect(resolved.experience[0].bullets[0].sourceBulletId).toBe(id);
   });
 
   it("never touches the freely-written summary field", () => {

@@ -1,12 +1,12 @@
 /**
- * The company-by-company resume rebuild. Runs the REAL generation pipeline
- * with the model mocked (one stand-in answers step 0's requirement
- * extraction, the ranking call and the summary retry), plus the pure rules:
- *   1 confidentiality (PX Pulse, Haus Nous)   6 skills
- *   2 no projects section                     7 taper, no padding
- *   3 JD alignment                            8 education lines
- *   4 summary                                 9 bolding
- *   5 role structure
+ * The resume generation pipeline with the model mocked (one stand-in answers
+ * step 0's requirement extraction, the ranking call and the summary retry),
+ * plus the pure rules it relies on:
+ *   1 confidentiality (PX Pulse, Haus Nous): a check, never a rewrite of profile text
+ *   3 JD alignment                 6 skills evidence
+ *   4 the profile paragraph        9 bolding
+ * The structure itself (headings, role lines, sub-labels, builds, pages) is
+ * covered by resume-structure.golden.test.ts on the real DOCX.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -18,14 +18,12 @@ import { extractTopRequirements, JD_TOO_THIN_WARNING } from "../server/services/
 import {
   applyConfidentialitySubstitutions, applyConfidentialitySubstitutionsToResumeContent, runConfidentialityGate, renderedResumeText,
 } from "../resume-confidentiality";
-import { buildFilledSelection, isEligibleBullet, isScopeLine, scopeLineFor } from "../resume-fill";
 import { hasOutcomeClause } from "../resume-outcome";
 import { summaryViolations, repairSummary, splitSentences } from "../resume-summary";
-import { selectResumeSkills, SKILLS_TAXONOMY, evidenceFor, keepEvidencedSkills } from "../resume-skills";
-import { finalizeEducation, publicationsLine } from "../resume-education";
+import { evidenceFor, keepEvidencedSkills } from "../resume-skills";
 import { computeBoldSpans, splitTextByBoldSpans } from "../resume-bolding";
-import { roleSubLabelGroups, AI_BUILDS_LABEL, CONSULTING_ENGAGEMENTS_LABEL } from "../resume-sublabels";
-import { buildDocxPlan } from "../resume-docx";
+import { roleSubLabelGroups, AI_BUILDS_LABEL } from "../resume-sublabels";
+import { buildResumePlan, assembleResume } from "../resume-structure";
 import { listProfileBullets } from "../profile-bullets";
 import { jdRelevanceTerms, isAiRelatedJd } from "../resume-jd";
 import { liveShapedProfile } from "./fixtures/live-shaped-profile";
@@ -63,11 +61,11 @@ const AI_REQS = [
 const CAPITAL_APP = app("Consulting Manager, Capital Excellence", CAPITAL_REQS, ["capital", "energy", "infrastructure", "investment", "schedule", "risk"]);
 const AI_APP = app("Manager, AI Transformation", AI_REQS, ["AI", "agentic", "transformation", "automation", "platform"]);
 
-/** Live-shaped profile plus a scope bullet and a project the resume must never read. */
+/** Live-shaped profile with a build, education, publications and skills. */
 function profile(): Profile {
   const p = liveShapedProfile();
-  p.experience[0] = { ...p.experience[0], bullets: `Leading cross-functional teams across capital-intensive infrastructure engagements for global clients.\n${p.experience[0].bullets}` };
-  p.projects = [{ id: "p1", name: "Zephyr Ledger", description: "Built Zephyr Ledger, a side project that reconciled 9,999 invoices.", stack: "Python", outcomes: "", repoUrl: "" } as Profile["projects"][number]];
+  p.projects = [{ id: "p1", name: "Zephyr Ledger", description: "Reconciles invoices against purchase orders and flags exceptions.", stack: "Python", outcomes: "", repoUrl: "" } as Profile["projects"][number]];
+  p.skills = { Strategy: "market entry, due diligence, pricing strategy, M&A advisory, financial modelling, market sizing" };
   p.education = [{ id: "ed1", institution: "Manipal Institute of Technology", degree: "B.Tech", field: "Mechanical Engineering", years: "2012 - 2016", gpa: "8.0", achievements: "" } as Profile["education"][number]];
   p.publications = [
     { id: "pub1", title: "AI's impact on green manufacturing", publication: "Economic Times", year: "2024" },
@@ -99,13 +97,10 @@ function mockModel(p: Profile, o: ModelOpts) {
     const ids = new Set([...prompt.matchAll(/\[(e_\w+)\]/g)].map(m => m[1]));
     const refs = listProfileBullets(p).filter(r => ids.has(r.id));
     return {
-      name: "Test Candidate", contactLine: "candidate@example.com | +91 00000 00000",
-      summary: o.summary, targetPriorities: o.reqs, subFocus: "x",
+      summary: o.summary, subFocus: "x",
       bulletRanking: refs.map(r => ({ sourceBulletId: r.id, relevance: relevanceFor(r.text, o.reqs) })).sort((a, b) => b.relevance - a.relevance),
       requirementCoverage: o.reqs.map(r => ({ requirement: r, sourceBulletId: null })),
-      sectionOrder: "experience-first", experience: [],
-      education: [{ institution: "Manipal Institute of Technology", degree: "B.Tech", field: "Mechanical Engineering", years: "2012 - 2016", achievements: ["Captain of the debate team"] }],
-      skills: o.skills ?? [{ category: "Strategy", items: ["Strategic Initiatives", "Business Development", "Data Analysis", "market entry", "due diligence"] }],
+      skillOrder: o.skills ?? null,
     };
   }) as never);
 }
@@ -133,20 +128,28 @@ describe("1. confidentiality: PX Pulse and Haus Nous are blocked, with every spe
     });
   }
 
-  it("every field that reaches a resume is substituted and gated, the summary included", () => {
+  it("every rendered field is gated; only the model-written summary is substituted, profile text never is", () => {
     const c = {
       name: "T", contactLine: "t@example.com", summary: "Built PX Pulse and Haus-Nous.",
-      sectionOrder: "experience-first", links: [{ label: "Haus Nous demo", url: "https://example.com" }],
-      experience: [{ company: "Bain and Company", role: "Project Leader", tenure: "2025", scope: "Leading teams on PX-Pulse rollouts.",
+      links: [{ label: "Haus Nous demo", url: "https://example.com" }],
+      experience: [{ company: "Bain and Company", role: "Project Leader", tenure: "2025",
         bullets: [{ sourceBulletId: "e_1", text: "Shipped Haus Nous to clients.", priority: 1 }] }],
       education: [{ institution: "Manipal", degree: "B.Tech", years: "2016", achievements: ["Mentored on PX Pulse."] }],
       skills: [{ category: "AI", items: ["Haus-Nous platform"] }],
     } as unknown as ResumeContent;
     expect(runConfidentialityGate(renderedResumeText(c)).blockedTerms).toEqual(expect.arrayContaining(["PX Pulse", "Haus Nous"]));
     const clean = applyConfidentialitySubstitutionsToResumeContent(c);
-    expect(runConfidentialityGate(renderedResumeText(clean)).ok).toBe(true);
     expect(clean.summary).toBe("Built the risk-analysis module and AI-first strategy consulting platform.");
-    expect(clean.experience[0].scope).toContain("the risk-analysis module");
+    // Profile text is never rewritten: the bullet is unchanged, so the gate still blocks it.
+    expect(clean.experience[0].bullets[0].text).toBe("Shipped Haus Nous to clients.");
+    expect(runConfidentialityGate(renderedResumeText(clean)).ok).toBe(false);
+  });
+
+  it("assembly leaves out a profile bullet that fails the check instead of rewriting it", () => {
+    const p: Profile = { ...getSeedProfile(), experience: [{ id: "a", company: "Bain and Company", role: "Project Leader", tenure: "2025 - Present", location: "", current: true,
+      bullets: "Built PX Pulse for portfolio reviews across 16 projects.\nLed a capital program review for a utility." }] };
+    const r = assembleResume({ profile: p, summary: "x", isTextAllowed: t => runConfidentialityGate(t).ok });
+    expect(r.content.experience[0].bullets.map(b => b.text)).toEqual(["Led a capital program review for a utility."]);
   });
 });
 
@@ -155,36 +158,24 @@ describe("1. confidentiality: PX Pulse and Haus Nous are blocked, with every spe
 describe("generation pipeline (model mocked)", () => {
   beforeEach(() => vi.mocked(chatJSON).mockReset());
 
-  it("2. never reads profile.projects and renders no projects or Key Projects section", async () => {
-    const p = profile();
-    const prompts: string[] = [];
-    mockModel(p, { reqs: CAPITAL_REQS, summary: GOOD_SUMMARY, prompts });
-    const r = await generateResumeContent(p, CAPITAL_APP, undefined, "consulting");
-    expect(prompts.join("\n")).not.toContain("Zephyr Ledger");
-    expect(r.data.projects ?? []).toEqual([]);
-    expect(r.data.keyWins ?? []).toEqual([]);
-    expect(r.data.sectionSequence).toEqual(["summary", "experience", "skills", "education"]);
-    expect(renderedResumeText(r.data)).not.toContain("Zephyr");
-  });
-
-  it("3. extracts the top requirements first, ranks eligible bullets only, and orders each employer by JD relevance", async () => {
+  it("3. extracts the top requirements first, offers every allowed bullet, and orders each employer by JD relevance", async () => {
     const p = profile();
     const prompts: string[] = [];
     mockModel(p, { reqs: CAPITAL_REQS, summary: GOOD_SUMMARY, prompts });
     const r = await generateResumeContent(p, CAPITAL_APP, undefined, "consulting");
     expect(prompts[0]).toContain("Extract the TOP 5 requirements");
     expect(r.jdRequirements).toEqual(CAPITAL_REQS);
-    expect(r.jdWarning).toBeNull();
+    expect(r.jdWarning).toBeUndefined();
     expect(r.coverage).toHaveLength(5);
-    // Quality filter: no bullet without an outcome clause (unless configured eligible).
-    for (const b of allBullets(r.data)) expect(isEligibleBullet(b.text), b.text).toBe(true);
-    // Ineligible bullets are never offered to the model.
+    // No eligibility exclusion: every experience bullet is offered to the model.
     const rankingPrompt = prompts.find(x => x.includes("AVAILABLE BULLETS"))!;
     const offered = new Set([...rankingPrompt.split("AVAILABLE BULLETS")[1].matchAll(/\[(e_\w+)\]/g)].map(m => m[1]));
-    for (const ref of listProfileBullets(p)) if (offered.has(ref.id)) expect(isEligibleBullet(ref.text), ref.text).toBe(true);
-    // Within each employer, bullets run in JD-relevance order.
-    for (const e of r.data.experience) {
-      const order = [...e.bullets].sort((a, b) => a.priority - b.priority).map(b => relevanceFor(b.text, CAPITAL_REQS));
+    for (const ref of listProfileBullets(p).filter(x => x.sourceType === "experience")) expect(offered.has(ref.id), ref.text).toBe(true);
+    // The prompt carries no layout instructions.
+    expect(rankingPrompt).not.toMatch(/sectionOrder|sectionSequence|keyWinIds|Key Projects|one-page|one page/);
+    // Within each employer (outside sub-label groups), bullets run in relevance order.
+    for (const e of r.data.experience.filter(x => !roleSubLabelGroups(x))) {
+      const order = [...e.bullets].sort((a, b) => a.priority - b.priority).map(b => b.score ?? 0);
       expect(order, e.company).toEqual([...order].sort((a, b) => b - a));
     }
   });
@@ -195,11 +186,8 @@ describe("generation pipeline (model mocked)", () => {
     const capital = await generateResumeContent(p, CAPITAL_APP, undefined, "consulting");
     mockModel(p, { reqs: AI_REQS, summary: GOOD_SUMMARY.replace("capital excellence leadership", "AI transformation leadership") });
     const ai = await generateResumeContent(p, AI_APP, undefined, "consulting");
-    const firstBain = (c: ResumeContent) => [...c.experience[0].bullets].sort((a, b) => a.priority - b.priority)[0].sourceBulletId;
-    expect(firstBain(capital.data)).not.toBe(firstBain(ai.data));
-    const ids = (c: ResumeContent) => new Set(allBullets(c).map(b => b.sourceBulletId));
-    const a = ids(capital.data), b = ids(ai.data);
-    expect([...a].filter(x => !b.has(x)).length).toBeGreaterThan(0);
+    const order = (c: ResumeContent) => c.experience.flatMap(e => [...e.bullets].sort((a, b) => a.priority - b.priority).map(b => b.sourceBulletId)).join(",");
+    expect(order(capital.data)).not.toBe(order(ai.data));
   });
 
   it("3. a thin JD (fewer than 3 requirements) is flagged", async () => {
@@ -222,85 +210,47 @@ describe("generation pipeline (model mocked)", () => {
     expect(summaryViolations(r.data.summary, { bulletTexts })).toEqual([]);
   });
 
-  it("5. scope line under the role title, never an engagement; sub-labels at Bain and Aranca only", async () => {
+  it("5. sub-labels only where a role has 2+ selected bullets of each kind, never on a founder role", async () => {
     const p = profile();
     mockModel(p, { reqs: AI_REQS, summary: GOOD_SUMMARY });
     const r = await generateResumeContent(p, AI_APP, undefined, "consulting");
-    const bain = r.data.experience[0];
-    expect(bain.scope).toBe("Leading cross-functional teams across capital-intensive infrastructure engagements for global clients.");
-    expect(bain.bullets.some(b => isScopeLine(b.text))).toBe(false);
-    const aranca = r.data.experience.find(e => e.company === "Aranca")!;
-    expect(aranca.scope).toMatch(/^Primary client interface across 12\+ mandates/);
-    const labelled = r.data.experience.filter(e => roleSubLabelGroups(e)).map(e => e.company);
-    expect(labelled).toEqual(["Bain and Company", "Aranca"]);
+    for (const e of r.data.experience) {
+      const ai = e.bullets.filter(b => b.category === "ai_build").length;
+      const other = e.bullets.length - ai;
+      const expected = ai >= 2 && other >= 2 && !/founder/i.test(e.role);
+      expect(!!roleSubLabelGroups(e), e.company).toBe(expected);
+    }
+    expect(!!roleSubLabelGroups(r.data.experience[0])).toBe(true);
+    expect(r.data.experience.every(e => !("scope" in e) || !(e as { scope?: string }).scope)).toBe(true);
   });
 
-  it("5. for an AI-related JD, 'Led the internal AI strategy team' leads Aranca's AI BUILDS", async () => {
+  it("5. for an AI-related JD, 'Led the internal AI strategy team' leads its role's AI BUILDS", async () => {
     const p = profile();
     mockModel(p, { reqs: AI_REQS, summary: GOOD_SUMMARY });
     const r = await generateResumeContent(p, AI_APP, undefined, "consulting");
     const aranca = r.data.experience.find(e => e.company === "Aranca")!;
-    const ai = roleSubLabelGroups(aranca)!.find(g => g.label === AI_BUILDS_LABEL)!;
-    expect(ai.bullets[0].text).toMatch(/^Led the internal AI strategy team/);
-    const plan = buildDocxPlan(r.data, "consulting");
-    const i = plan.findIndex(n => n.kind === "entryHeader" && n.left === "Aranca");
-    const afterAiLabel = plan.slice(i).findIndex(n => n.kind === "subLabel" && n.text === AI_BUILDS_LABEL);
-    expect((plan[i + afterAiLabel + 1] as { text: string }).text).toMatch(/^Led the internal AI strategy team/);
-    expect(plan.slice(i).some(n => n.kind === "subLabel" && n.text === CONSULTING_ENGAGEMENTS_LABEL)).toBe(true);
+    const groups = roleSubLabelGroups(aranca);
+    const aiBullets = groups ? groups.find(g => g.label === AI_BUILDS_LABEL)!.bullets : [...aranca.bullets].filter(b => b.category === "ai_build").sort((a, b) => a.priority - b.priority);
+    expect(aiBullets[0].text).toMatch(/^Led the internal AI strategy team/);
   });
 
-  it("6. skills: at most two rows of at most six taxonomy items matching the JD, no filler, no Technical row for a non-technical role", async () => {
+  it("6. every listed skill is evidenced in the profile and the evidence is stored; no 2x6 cap", async () => {
     const p = profile();
     mockModel(p, { reqs: CAPITAL_REQS, summary: GOOD_SUMMARY });
     const r = await generateResumeContent(p, CAPITAL_APP, undefined, "consulting");
-    const taxonomy = new Set(Object.values(SKILLS_TAXONOMY).flat());
-    expect(r.data.skills.length).toBeGreaterThan(0);
-    expect(r.data.skills.length).toBeLessThanOrEqual(2);
-    for (const g of r.data.skills) {
-      expect(g.items.length).toBeLessThanOrEqual(6);
-      expect(g.category).not.toBe("Technical");
-      for (const item of g.items) expect(taxonomy.has(item), item).toBe(true);
-    }
-    const flat = r.data.skills.flatMap(g => g.items).map(x => x.toLowerCase());
-    for (const filler of ["strategic initiatives", "business development", "data analysis"]) expect(flat).not.toContain(filler);
-  });
-
-  it("6. every listed skill is evidenced by a SELECTED bullet, and the evidence is stored", async () => {
-    const p = profile();
-    mockModel(p, { reqs: CAPITAL_REQS, summary: GOOD_SUMMARY, skills: [{ category: "Any", items: ["market entry", "due diligence", "pricing strategy", "M&A advisory", "financial modelling", "market sizing"] }] });
-    const r = await generateResumeContent(p, CAPITAL_APP, undefined, "consulting");
-    const shown = new Map(allBullets(r.data).map(b => [b.sourceBulletId, b.text]));
     const listed = r.data.skills.flatMap(g => g.items);
     expect(listed.length).toBeGreaterThan(0);
-    expect((r.data.skillEvidence ?? []).map(e => e.skill)).toEqual(listed);
-    for (const e of r.data.skillEvidence ?? []) {
-      expect(e.sourceBulletId, e.skill).not.toBeNull();
-      expect(shown.has(e.sourceBulletId!), e.skill).toBe(true);
-    }
+    const all = listProfileBullets(p).map(b => ({ sourceBulletId: b.id, text: b.text }));
+    for (const s of listed) expect(evidenceFor(s, all), s).not.toBeNull();
   });
 
-  it("7. taper: Bain leads, Evalueserve and Tecnova 3-4 at most, Madcue 2; nothing below the relevance bar pads beyond a floor", async () => {
-    const p = profile();
-    mockModel(p, { reqs: CAPITAL_REQS, summary: GOOD_SUMMARY });
-    const r = await generateResumeContent(p, CAPITAL_APP, undefined, "consulting");
-    const n = Object.fromEntries(r.data.experience.map(e => [e.company, e.bullets.length]));
-    expect(n["Bain and Company"]).toBeGreaterThanOrEqual(Math.max(n["Aranca"] ?? 0, n["Evalueserve"] ?? 0, n["Tecnova India"] ?? 0, n["Madcue"] ?? 0));
-    expect(n["Evalueserve"]).toBeLessThanOrEqual(4);
-    expect(n["Tecnova India"]).toBeLessThanOrEqual(4);
-    expect(n["Madcue"]).toBeLessThanOrEqual(2);
-    // Every reserve bullet export could add clears the relevance bar.
-    for (const x of r.data.reserve ?? []) expect(x.score).toBeGreaterThanOrEqual(0.4);
-  });
-
-  it("8. education: the degree, the compressed satellite line and one publications line, nothing more", async () => {
+  it("8. education and publications come from the profile, as written", async () => {
     const p = profile();
     mockModel(p, { reqs: CAPITAL_REQS, summary: GOOD_SUMMARY });
     const r = await generateResumeContent(p, CAPITAL_APP, undefined, "consulting");
     expect(r.data.education).toHaveLength(1);
-    expect(r.data.education[0].achievements).toEqual([
-      "Worked on the control system of a satellite during an ISRO-guided student project; co-authored multiple published research papers.",
-      "Publications: AI's impact on green manufacturing (Economic Times, 2024); Digital governance (Dataquest, 2025)",
-    ]);
+    expect(r.data.education[0].institution).toBe("Manipal Institute of Technology");
+    expect((r.data.publications ?? []).map(x => x.title)).toEqual(p.publications.map(x => x.title));
   });
 
   it("P0-2: the resume goes behind the evaluator gate: a FAIL regenerates once with the findings in the ranking prompt", async () => {
@@ -340,12 +290,12 @@ describe("generation pipeline (model mocked)", () => {
 
 // ─── Pure rules ─────────────────────────────────────────────────────────
 
-describe("3. quality filter and relevance-first selection (pure)", () => {
-  it("an outcome clause makes a bullet eligible; activity alone does not; configured builds are eligible", () => {
+describe("3. relevance-first selection (pure)", () => {
+  it("an outcome clause is one ranking signal, never a gate", () => {
     expect(hasOutcomeClause("Led a concept selection study, authoring the C-suite decision document that unlocked investment.")).toBe(true);
-    expect(isEligibleBullet("Led go-to-market and product launch strategy for a major Indian telecom operator entering CPaaS/CCaaS.")).toBe(false);
-    expect(isEligibleBullet("Built a project economics and cost modelling engine for real-time CapEx, OpEx, and IRR analysis across multiple project concepts at once.")).toBe(true);
-    expect(isEligibleBullet("Led the internal AI strategy team, reforming how research and consulting work gets delivered.")).toBe(true);
+    const ACTIVITY = "Led go-to-market and product launch strategy for a major Indian telecom operator entering CPaaS/CCaaS.";
+    const p: Profile = { ...getSeedProfile(), experience: [{ id: "a", company: "Acme", role: "Manager", tenure: "2025", location: "", current: true, bullets: ACTIVITY }] };
+    expect(assembleResume({ profile: p, summary: "x" }).content.experience[0].bullets.map(b => b.text)).toEqual([ACTIVITY]);
   });
 
   it("a relevant bullet beats a more quantified but irrelevant one", () => {
@@ -353,12 +303,8 @@ describe("3. quality filter and relevance-first selection (pure)", () => {
     const QUANTIFIED = "Scaled a creator platform to 150+ creators and 70,000 monthly viewers, tripling audience in 8 months.";
     const p: Profile = { ...getSeedProfile(), experience: [{ id: "a", company: "Bain and Company", role: "Project Leader", tenure: "2025", location: "", current: true, bullets: [QUANTIFIED, RELEVANT].join("\n") }] };
     const ids = listProfileBullets(p);
-    const ranking = [
-      { sourceBulletId: ids.find(r => r.text === RELEVANT)!.id, relevance: 90 },
-      { sourceBulletId: ids.find(r => r.text === QUANTIFIED)!.id, relevance: 20 },
-    ];
-    const base = { name: "", contactLine: "", summary: "", sectionOrder: "experience-first", experience: [], education: [], skills: [], bulletRanking: ranking } as unknown as ResumeContent;
-    const out = buildFilledSelection(p, base, "consulting", 2);
+    const ranking = new Map([[ids.find(r => r.text === RELEVANT)!.id, 90], [ids.find(r => r.text === QUANTIFIED)!.id, 20]]);
+    const out = assembleResume({ profile: p, summary: "x", ranking }).content;
     const bullets = [...out.experience[0].bullets].sort((a, b) => a.priority - b.priority);
     expect(bullets[0].text).toBe(RELEVANT);
   });
@@ -379,7 +325,7 @@ describe("3. quality filter and relevance-first selection (pure)", () => {
 
 describe("4. summary rules (pure)", () => {
   const bulletTexts = ["Cut manual review effort by 80% across 16 projects.", "Lifted IRR from 6% to the 10% hurdle rate."];
-  it("flags more than 3 sentences, more than ~60 words, filler, banned phrases, repeated figures and copied JD wording", () => {
+  it("flags more than 3 sentences, more than 95 words, filler, banned phrases, repeated figures and copied JD wording", () => {
     const v = summaryViolations(
       "One. Two. Three. Four approaches every engagement from first principles and is passionate about synergy. Cut review effort by 80%. Delivers capital project delivery for energy and infrastructure clients.",
       { bulletTexts, jdText: "We need capital project delivery for energy and infrastructure clients." },
@@ -391,7 +337,8 @@ describe("4. summary rules (pure)", () => {
     expect(joined).toMatch(/passionate about/);
     expect(joined).toMatch(/repeats figure.*80/);
     expect(joined).toMatch(/copies JD wording/);
-    expect(summaryViolations("word ".repeat(80).trim() + ".", { bulletTexts }).join(" ")).toMatch(/80 words/);
+    expect(summaryViolations("word ".repeat(100).trim() + ".", { bulletTexts }).join(" ")).toMatch(/100 words/);
+    expect(summaryViolations("word ".repeat(90).trim() + ".", { bulletTexts }).join(" ")).not.toMatch(/words/);
   });
 
   it("years are not proof-point figures; a clean 3-sentence summary passes", () => {
@@ -404,51 +351,13 @@ describe("4. summary rules (pure)", () => {
   });
 });
 
-describe("5. scope lines (pure)", () => {
-  it("scope statements are recognised and come from the role's own bullets, else config", () => {
-    expect(isScopeLine("Primary client interface across 12+ mandates for Fortune 500 clients.")).toBe(true);
-    expect(isScopeLine("Leading cross-functional teams across workstreams.")).toBe(true);
-    expect(isScopeLine("Led a market entry strategy.")).toBe(false);
-    expect(scopeLineFor({ company: "Aranca", bullets: "Built a model." })).toMatch(/^Primary client interface/);
-    expect(scopeLineFor({ company: "Tecnova India", bullets: "Built a model." })).toBeNull();
-  });
-});
-
 describe("6. skills (pure)", () => {
-  it("drops a JD-matching skill that no selected bullet evidences", () => {
+  it("drops a skill that no bullet evidences", () => {
     const bullets = [{ sourceBulletId: "e_1", text: "Led a market entry strategy for a French conglomerate in India." }];
-    const rows = selectResumeSkills([{ category: "S", items: ["market entry", "pricing strategy"] }], { jdTerms: new Set(["market", "entry", "pricing"]), aiJd: false, technicalJd: false, bullets });
-    expect(rows.flatMap(r => r.items)).toEqual(["market entry"]);
     expect(evidenceFor("market entry", bullets)).toBe("e_1");
     expect(evidenceFor("pricing strategy", bullets)).toBeNull();
     expect(keepEvidencedSkills([{ category: "S", items: ["market entry", "pricing strategy"] }], bullets)).toEqual([{ category: "S", items: ["market entry"] }]);
     expect(keepEvidencedSkills([{ category: "S", items: ["pricing strategy"] }], bullets)).toEqual([]);
-  });
-
-  const jdTerms = jdRelevanceTerms(AI_APP, AI_REQS);
-  it("keeps model picks that are taxonomy items, drops filler and non-taxonomy items, caps at 2 x 6", () => {
-    const rows = selectResumeSkills([{ category: "Mixed", items: ["Strategic Initiatives", "Python", "market entry", "Synergy building"] }], { jdTerms, aiJd: true, technicalJd: false });
-    expect(rows.length).toBeLessThanOrEqual(2);
-    const items = rows.flatMap(r => r.items);
-    expect(items).toContain("market entry");
-    expect(items).not.toContain("Strategic Initiatives");
-    expect(items).not.toContain("Synergy building");
-    expect(items).not.toContain("Python"); // Technical row only for a technical role
-    for (const r of rows) expect(r.items.length).toBeLessThanOrEqual(6);
-  });
-
-  it("includes the Technical row for a technical role", () => {
-    const rows = selectResumeSkills([{ category: "Tech", items: ["Python", "TypeScript", "React"] }], { jdTerms, aiJd: true, technicalJd: true });
-    expect(rows.map(r => r.category)).toContain("Technical");
-  });
-});
-
-describe("8. education lines (pure)", () => {
-  it("adds the satellite line under Manipal and the publications line once", () => {
-    const p = profile();
-    const ed = finalizeEducation([{ institution: "Manipal Institute of Technology", degree: "B.Tech", years: "2016", achievements: ["Debate captain"] }], p);
-    expect(ed[0].achievements).toHaveLength(2);
-    expect(publicationsLine(p)).not.toContain("IEEE");
   });
 });
 
@@ -477,7 +386,7 @@ describe.runIf(process.env.RESUME_LIVE_EXPORT === "1")("real export (LibreOffice
       const p = profile();
       mockModel(p, { reqs: [...reqs], summary: GOOD_SUMMARY });
       const r = await generateResumeContent(p, a, undefined, "consulting");
-      const ex = await runResumeExport({ resumeContent: r.data, archetype: r.archetype, maxPages: r.maxPages });
+      const ex = await runResumeExport({ resumeContent: r.data, archetype: r.archetype, maxPages: r.maxPages, profile: p });
       if (!ex.ok) throw new Error(`export rejected: ${JSON.stringify(ex.body)}`);
       console.log(`LIVE ${name}: pages=${ex.pageCount} pageTwo=${ex.pageTwoFillPercent}% steps=${ex.fill.steps.map(s => s.action).join(",")} ` +
         `warning=${ex.fillWarning ? "yes" : "no"} perEmployer=${ex.resumeContent.experience.map(e => `${e.company}=${e.bullets.length}`).join(",")} subLabels=${ex.subLabelsRendered}`);
@@ -487,6 +396,7 @@ describe.runIf(process.env.RESUME_LIVE_EXPORT === "1")("real export (LibreOffice
       }
       expect(ex.pageCount).toBeLessThanOrEqual(2);
       expect(ex.subLabelsRendered).toBe(true);
+      expect(buildResumePlan(ex.resumeContent).some(n => n.kind === "heading" && n.text === "PROFILE")).toBe(true);
       if (ex.pageCount === 2 && (ex.pageTwoFillPercent ?? 100) < 50) expect(ex.fillWarning).toBeTruthy();
     });
   }

@@ -58,6 +58,13 @@ export type Publication = {
   url?: string;
 };
 
+/** One line of SECTOR EXPERIENCE on the resume: "Sector: items". */
+export type SectorExperience = {
+  id: string;
+  sector: string;
+  items: string; // comma-separated, like a skills line
+};
+
 export type Certification = {
   id: string;
   name: string;
@@ -116,6 +123,8 @@ export type Profile = {
   projects: ProjectEntry[];
   publications: Publication[];
   certifications: Certification[];
+  // Sectors worked in, with the specific areas in each (resume SECTOR EXPERIENCE).
+  sectorExperience?: SectorExperience[];
   voiceNotes: string;
   createdAt: string;
   updatedAt: string;

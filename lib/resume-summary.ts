@@ -1,9 +1,7 @@
-// PROFILE SUMMARY RULES (spec Part 8). At most 3 sentences and about 60
-// words:
-//   1. Professional identity framed to the target role, years of experience
-//      (per yearsByArchetype), current position.
-//   2-3. The specific experiences that answer the JD's top requirements,
-//      stated concretely.
+// PROFILE PARAGRAPH RULES. Three sentences, at most 95 words:
+//   1. Identity, years of experience (per yearsByArchetype) and current role.
+//   2. The work, sectors and regions most relevant to the job, listed first.
+//   3. Building and deploying AI tools, and the founded venture.
 // Never "first principles", "approaches every engagement", a banned phrase,
 // a figure that also appears in a bullet, or JD wording copied wholesale.
 //
@@ -15,9 +13,9 @@ import { tokens } from "./resume-jd";
 import profileRulesConfig from "../config/profile-rules.json";
 
 export const SUMMARY_MAX_SENTENCES = 3;
-export const SUMMARY_TARGET_WORDS = 60;
-// "About 60 words": a little tolerance before it counts as a violation.
-export const SUMMARY_MAX_WORDS = 70;
+// At most 95 words (this replaced the earlier "about 60 words" rule).
+export const SUMMARY_MAX_WORDS = 95;
+export const SUMMARY_TARGET_WORDS = SUMMARY_MAX_WORDS;
 // A run of this many consecutive JD words is copying, not framing.
 const JD_COPY_RUN = 6;
 
@@ -53,7 +51,7 @@ export function summaryViolations(summary: string, input: SummaryCheckInput): st
   const sentences = splitSentences(summary);
   if (sentences.length > SUMMARY_MAX_SENTENCES) out.push(`${sentences.length} sentences (max ${SUMMARY_MAX_SENTENCES})`);
   const n = words(summary).length;
-  if (n > SUMMARY_MAX_WORDS) out.push(`${n} words (about ${SUMMARY_TARGET_WORDS})`);
+  if (n > SUMMARY_MAX_WORDS) out.push(`${n} words (at most ${SUMMARY_MAX_WORDS})`);
   for (const [re, label] of FILLER_PATTERNS) if (re.test(summary)) out.push(`uses ${label}`);
   const banned = [...((profileRulesConfig as { bannedPhrases?: string[] }).bannedPhrases ?? []), ...EXTRA_BANNED];
   for (const p of banned) if (summary.toLowerCase().includes(p.toLowerCase())) out.push(`uses banned phrase "${p}"`);
@@ -87,7 +85,7 @@ export type SummaryRule = "max_sentences" | "max_words" | "filler_phrase" | "ban
 /** The rule a violation message from summaryViolations belongs to. */
 export function summaryRuleOf(violation: string): SummaryRule {
   if (/sentences \(max/.test(violation)) return "max_sentences";
-  if (/words \(about/.test(violation)) return "max_words";
+  if (/words \(at most/.test(violation)) return "max_words";
   if (/^uses "/.test(violation)) return "filler_phrase";
   if (/^uses banned phrase/.test(violation)) return "banned_phrase";
   if (/^repeats figure/.test(violation)) return "repeated_figure";

@@ -23,7 +23,8 @@
 // caps are an early heuristic warning, not the only line of defense.
 
 import { ResumeContent } from "./resume-schema";
-import { ONE_PAGE_BUDGET, OUTCOME_MARKER_PATTERN } from "./resume-budget";
+import { OUTCOME_MARKER_PATTERN } from "./resume-budget";
+import { buildResumePlan, RESUME_HEADING_ORDER } from "./resume-structure";
 
 export type FormatGateSeverity = "hard" | "warn";
 export type FormatGateViolation = { location: string; reason: string; severity: FormatGateSeverity };
@@ -102,12 +103,10 @@ function checkBullet(
 ): void {
   checkForbiddenChars(text, location, hardFailures);
 
+  // Bullets are the profile's own text, never cut (lib/resume-structure.ts),
+  // so a missing full stop is the profile's wording, not a truncation.
   if (!endsWithTerminalPunctuation(text)) {
-    hardFailures.push({ location, reason: "does not end in terminal punctuation (. ! or ?) — reads as truncated/mid-sentence", severity: "hard" });
-  }
-
-  if (text.length > ONE_PAGE_BUDGET.bulletMaxChars) {
-    warnings.push({ location, reason: `exceeds the ${ONE_PAGE_BUDGET.bulletMaxChars}-character cap (${text.length} chars)`, severity: "warn" });
+    warnings.push({ location, reason: "does not end in terminal punctuation (. ! or ?) in the profile", severity: "warn" });
   }
 
   if (!hasIdentifiableOutcome(text)) {
@@ -141,23 +140,25 @@ export function runFormatGate(content: ResumeContent): FormatGateResult {
   }
   if (content.summary) checkForbiddenChars(content.summary, "summary", hardFailures);
 
-  for (const win of content.keyWins ?? []) checkForbiddenChars(win, "key win", hardFailures);
   for (const p of content.projects ?? []) checkForbiddenChars(p.description, `project "${p.name}"`, hardFailures);
 
   for (const e of content.experience) {
     checkForbiddenChars(e.company, `experience entry "${e.company}"`, hardFailures);
     checkForbiddenChars(e.role, `experience entry "${e.company}" role`, hardFailures);
-    if (e.bullets.length > ONE_PAGE_BUDGET.bulletsPerRoleMax) {
-      warnings.push({
-        location: `experience entry "${e.company}"`,
-        reason: `has ${e.bullets.length} bullets, over the ${ONE_PAGE_BUDGET.bulletsPerRoleMax}-per-role cap`,
-        severity: "warn",
-      });
-    }
     e.bullets.forEach((b, i) => checkBullet(b.text, `experience entry "${e.company}", bullet #${i + 1}`, e.company, i, hardFailures, warnings, outcomeWarnings));
   }
 
   for (const g of content.skills) checkForbiddenChars(g.items.join(" "), `skills category "${g.category}"`, hardFailures);
+  for (const s of content.sectors ?? []) checkForbiddenChars(`${s.sector} ${s.items.join(" ")}`, `sector "${s.sector}"`, hardFailures);
+
+  // Structure: the headings this content renders must be the Part B headings, in the one order.
+  const headings = buildResumePlan(content).filter(n => n.kind === "heading").map(n => (n as { text: string }).text);
+  let at = -1;
+  for (const h of headings) {
+    const i = RESUME_HEADING_ORDER.indexOf(h);
+    if (i <= at) hardFailures.push({ location: "structure", reason: `heading "${h}" is not one of ${RESUME_HEADING_ORDER.join(", ")} in that order`, severity: "hard" });
+    at = Math.max(at, i);
+  }
 
   return { blocked: hardFailures.length > 0, hardFailures, warnings, outcomeWarnings };
 }

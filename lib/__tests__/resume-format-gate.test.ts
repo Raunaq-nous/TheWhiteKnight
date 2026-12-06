@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { runFormatGate, formatGateFailureMessage, hasIdentifiableOutcome } from "../resume-format-gate";
-import { ONE_PAGE_BUDGET } from "../resume-budget";
 import type { ResumeContent } from "../resume-schema";
 
 function baseContent(overrides: Partial<ResumeContent> = {}): ResumeContent {
@@ -8,7 +7,6 @@ function baseContent(overrides: Partial<ResumeContent> = {}): ResumeContent {
     name: "Jordan Lee",
     contactLine: "jordan@example.com | 555-0100",
     summary: "Five years shipping AI products for enterprise customers.",
-    sectionOrder: "experience-first",
     experience: [{
       company: "Acme AI",
       role: "Senior PM",
@@ -21,8 +19,6 @@ function baseContent(overrides: Partial<ResumeContent> = {}): ResumeContent {
     education: [],
     skills: [{ category: "Product", items: ["Roadmapping", "PRD writing"] }],
     projects: [],
-    keyWins: [],
-    keyWinIds: [],
     ...overrides,
   } as ResumeContent;
 }
@@ -98,30 +94,19 @@ describe("runFormatGate — graded severity (PROBLEM 2)", () => {
     expect(result.hardFailures.some(v => v.location === "contact line" && /pipe/.test(v.reason))).toBe(false);
   });
 
-  it("HARD FAILS on a truncated/mid-sentence bullet (no terminal punctuation) — still blocks export", () => {
-    const content = bulletContent("Delivered 40% growth in engagement");
-    const result = runFormatGate(content);
-    expect(result.blocked).toBe(true);
-    expect(result.hardFailures.some(v => /truncated\/mid-sentence/.test(v.reason))).toBe(true);
+  it("WARNS (does not block) when a bullet has no terminal punctuation: it is the profile's own wording, never a cut", () => {
+    const result = runFormatGate(bulletContent("Delivered 40% growth in engagement"));
+    expect(result.blocked).toBe(false);
+    expect(result.warnings.some(v => /terminal punctuation/.test(v.reason))).toBe(true);
   });
 
-  it("WARNS (does not block) on a bullet over the character cap", () => {
+  it("no character cap and no per-role cap: a long bullet and a role with many bullets pass clean (whole bullets only)", () => {
     const longBullet = "Delivered ".repeat(30) + "50% growth.";
-    expect(longBullet.length).toBeGreaterThan(ONE_PAGE_BUDGET.bulletMaxChars);
-    const result = runFormatGate(bulletContent(longBullet));
+    expect(runFormatGate(bulletContent(longBullet)).warnings.some(v => /cap/.test(v.reason))).toBe(false);
+    const bullets = Array.from({ length: 12 }, (_, i) => ({ sourceBulletId: `e_${i}`, text: `Delivered result number ${i}, saving $10M.`, priority: i + 1 }));
+    const result = runFormatGate(baseContent({ experience: [{ company: "Acme AI", role: "Senior PM", tenure: "2021", location: "", bullets }] }));
     expect(result.blocked).toBe(false);
-    expect(result.warnings.some(v => /character cap/.test(v.reason))).toBe(true);
-    expect(result.hardFailures).toHaveLength(0);
-  });
-
-  it("WARNS (does not block) on a role with more bullets than the per-role cap", () => {
-    const bullets = Array.from({ length: ONE_PAGE_BUDGET.bulletsPerRoleMax + 1 }, (_, i) => ({
-      sourceBulletId: `e_${i}`, text: `Delivered result number ${i}, saving $10M.`, priority: i + 1,
-    }));
-    const content = baseContent({ experience: [{ company: "Acme AI", role: "Senior PM", tenure: "2021", location: "", bullets }] });
-    const result = runFormatGate(content);
-    expect(result.blocked).toBe(false);
-    expect(result.warnings.some(v => /per-role cap/.test(v.reason))).toBe(true);
+    expect(result.warnings.some(v => /cap/.test(v.reason))).toBe(false);
   });
 
   it("WARNS (does not block) on a bullet with no identifiable outcome, and records it as a structured outcomeWarning", () => {

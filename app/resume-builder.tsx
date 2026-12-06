@@ -11,12 +11,14 @@ import {
   BuilderCheckedState,
   defaultCheckedState,
   applyCheckedState,
-  collectIncludedTexts,
+  draftIds,
   recomputeCoverage,
-  findNewlyUncovered,
+  coverageMessage,
   buildReactiveProbeQuestion,
+  addBulletBack,
 } from "../lib/resume-requirement-map";
-import { ResumeContent, resolveSectionSequence } from "../lib/resume-schema";
+import { listProfileBullets } from "../lib/profile-bullets";
+import { ResumeContent } from "../lib/resume-schema";
 import { ResumeArchetype } from "../lib/resume-archetype";
 import { generateResumeAudit, ResumeAuditResult } from "../lib/resume-audit";
 import { EvaluationPanel } from "./evaluation-panel";
@@ -109,8 +111,7 @@ export function ResumeBuilder({
       setEvaluation(verdict ?? null);
       setDraft(data);
       setArchetype(arch);
-      const sequence = resolveSectionSequence(data, arch);
-      setChecked(defaultCheckedState(data, sequence));
+      setChecked(defaultCheckedState(data));
       setPhase("draft");
       runAudit(data, arch);
     } catch (e: any) {
@@ -135,30 +136,38 @@ export function ResumeBuilder({
 
   const applied = useMemo(() => (draft && checked ? applyCheckedState(draft, checked) : null), [draft, checked]);
   const liveCoverage: LiveCoverage[] = useMemo(() => {
-    if (!applied) return requirements.map(r => ({ ...r, liveRating: r.rating, lostEvidence: false }));
-    return recomputeCoverage(requirements, collectIncludedTexts(applied));
-  }, [requirements, applied]);
+    if (!draft || !applied) {
+      // Before a draft exists only "in the profile or not" is known.
+      return requirements.map(r => ({
+        ...r, liveRating: r.rating, lostEvidence: false, addBackId: null,
+        status: (!r.evidence || r.rating === "none" ? "not_in_profile" : "covered") as LiveCoverage["status"],
+      }));
+    }
+    return recomputeCoverage(requirements, draftIds(draft, applied));
+  }, [requirements, draft, applied]);
 
-  // Weak/none requirements needing a targeted question — whether they
-  // started that way (JD-specific gaps, item 4) or just lost their only
-  // evidence to a toggle (reactive probing, item 3). Same treatment either
-  // way: a specific, named question, never generic.
-  const needsAttention = liveCoverage.filter(r => r.liveRating !== "strong");
+  // One message per status (lib/resume-requirement-map.ts coverageMessage):
+  // removed by the person, left out by the system (with "add it back"), or
+  // not in the profile (the only case that asks for a new engagement).
+  const needsAttention = liveCoverage.filter(r => r.status !== "covered");
 
-  const toggleSection = (key: string) => {
-    if (!checked) return;
-    setChecked({ ...checked, sections: { ...checked.sections, [key]: !(checked.sections[key as keyof typeof checked.sections] ?? true) } });
+  // One click: the left-out profile bullet goes back on the draft with its exact profile text.
+  const addBack = (req: LiveCoverage) => {
+    const profile = getProfile();
+    if (!profile || !draft || !checked || !req.addBackId) return;
+    const ref = listProfileBullets(profile).find(b => b.id === req.addBackId);
+    if (!ref || ref.sourceType !== "experience") { showToast("That bullet is no longer in your profile.", "error"); return; }
+    const entryIdx = draft.experience.findIndex(e => e.company.trim().toLowerCase() === ref.sourceId.trim().toLowerCase());
+    if (entryIdx < 0) { showToast(`No ${ref.sourceId} role on this draft to add it to.`, "error"); return; }
+    const next = addBulletBack(draft, { id: ref.id, company: draft.experience[entryIdx].company, text: ref.text, category: ref.category ?? null });
+    setDraft(next);
+    setChecked({ ...checked, experience: checked.experience.map((row, i) => (i === entryIdx ? [...row, true] : row)) });
   };
 
   const toggleBullet = (entryIdx: number, bulletIdx: number) => {
     if (!checked) return;
     const experience = checked.experience.map((row, i) => (i === entryIdx ? row.map((v, j) => (j === bulletIdx ? !v : v)) : row));
     setChecked({ ...checked, experience });
-  };
-
-  const toggleKeyWin = (idx: number) => {
-    if (!checked) return;
-    setChecked({ ...checked, keyWins: checked.keyWins.map((v, i) => (i === idx ? !v : v)) });
   };
 
   const toggleProject = (idx: number) => {
@@ -239,11 +248,11 @@ export function ResumeBuilder({
                 <div key={req.requirement} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontFamily: "var(--font-mono)", fontSize: "0.75rem", borderBottom: "1px solid var(--border-light)", paddingBottom: 6 }}>
                   <span style={{ color: RATING_COLOR[req.liveRating], fontWeight: 700, minWidth: 60, textTransform: "uppercase" }}>{req.liveRating}</span>
                   <div style={{ flex: 1 }}>
-                    <div style={{ color: "var(--text-primary)" }}>{req.requirement}{req.lostEvidence && <span style={{ color: "var(--error)" }}> — just lost its only evidence</span>}</div>
-                    {req.evidence && <div style={{ color: "var(--text-tertiary)", fontSize: "0.6875rem", marginTop: 2 }}>{req.evidence.sourceId} — "{req.evidence.bulletText.slice(0, 90)}{req.evidence.bulletText.length > 90 ? "..." : ""}"</div>}
+                    <div style={{ color: "var(--text-primary)" }}>{req.requirement}{req.status === "removed_by_user" && <span style={{ color: "var(--error)" }}>: you unchecked its evidence</span>}{req.status === "left_out_by_system" && <span style={{ color: "var(--accent)" }}>: left out for relevance or space</span>}</div>
+                    {req.evidence && <div style={{ color: "var(--text-tertiary)", fontSize: "0.6875rem", marginTop: 2 }}>{req.evidence.sourceId}: "{req.evidence.bulletText}"</div>}
                     {req.terminologyMismatch && (
                       <div style={{ color: "var(--accent)", fontSize: "0.6875rem", marginTop: 2 }}>
-                        DIFFERENT WORDING — JD says "{req.terminologyMismatch.jdTerm}", your profile says "{req.terminologyMismatch.profileTerm}"
+                        DIFFERENT WORDING: JD says "{req.terminologyMismatch.jdTerm}", your profile says "{req.terminologyMismatch.profileTerm}"
                       </div>
                     )}
                   </div>
@@ -338,8 +347,12 @@ export function ResumeBuilder({
               {needsAttention.map(req => (
                 <div key={req.requirement}>
                   <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-primary)", marginBottom: 6 }}>
-                    {buildReactiveProbeQuestion(req, app.jdRaw)}
+                    {coverageMessage(req, app.jdRaw)}
                   </div>
+                  {req.status === "left_out_by_system" && req.addBackId && (
+                    <button className="btn" style={{ fontSize: "0.75rem", padding: "6px 12px" }} disabled={!draft} onClick={() => addBack(req)}>ADD IT BACK</button>
+                  )}
+                  {req.status === "not_in_profile" && (
                   <div style={{ display: "flex", gap: 8 }}>
                     <input
                       type="text"
@@ -357,6 +370,7 @@ export function ResumeBuilder({
                       {submitting === req.requirement ? "ADDING..." : "ADD & RECHECK"}
                     </button>
                   </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -366,26 +380,31 @@ export function ResumeBuilder({
         {/* Step 2/3: checkbox draft */}
         {draft && checked && applied && (
           <div style={{ marginBottom: 24 }}>
-            <div className="label" style={{ marginBottom: 8, color: "var(--accent)" }}>DRAFT — UNCHECK ANYTHING TO EXCLUDE IT</div>
+            <div className="label" style={{ marginBottom: 8, color: "var(--accent)" }}>DRAFT: UNCHECK A BULLET OR BUILD TO EXCLUDE IT</div>
 
-            <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, fontFamily: "var(--font-mono)", fontSize: "0.8125rem" }}>
-              <input type="checkbox" checked={checked.sections.summary ?? true} onChange={() => toggleSection("summary")} />
-              Summary: {draft.summary}
-            </label>
+            <div style={{ marginBottom: 6, fontFamily: "var(--font-mono)", fontSize: "0.8125rem" }}>
+              PROFILE: {draft.summary}
+            </div>
 
-            {((draft.keyWins?.length ?? 0) > 0 || (draft.projects?.length ?? 0) > 0) && (
-              <div style={{ marginBottom: 10 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.8125rem", fontWeight: 700 }}>
-                  <input type="checkbox" checked={checked.sections.selectedImpact ?? true} onChange={() => toggleSection("selectedImpact")} />
-                  Key Projects & Impact
-                </label>
-                <div style={{ paddingLeft: 24 }}>
-                  {(draft.keyWins ?? []).map((w, i) => (
-                    <label key={`kw-${i}`} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>
-                      <input type="checkbox" checked={checked.keyWins[i] ?? true} onChange={() => toggleKeyWin(i)} />
-                      {w}
+            <div style={{ marginBottom: 10 }}>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", fontWeight: 700 }}>EXPERIENCE</div>
+              {draft.experience.map((e, entryIdx) => (
+                <div key={entryIdx} style={{ paddingLeft: 24, marginBottom: 6 }}>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)" }}>{e.company} | {e.role}</div>
+                  {e.bullets.map((b, bulletIdx) => (
+                    <label key={b.sourceBulletId || bulletIdx} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem", paddingLeft: 8 }}>
+                      <input type="checkbox" checked={checked.experience[entryIdx]?.[bulletIdx] ?? true} onChange={() => toggleBullet(entryIdx, bulletIdx)} />
+                      {b.text.replace(/\*\*/g, "")}
                     </label>
                   ))}
+                </div>
+              ))}
+            </div>
+
+            {(draft.projects?.length ?? 0) > 0 && (
+              <div style={{ marginBottom: 10 }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", fontWeight: 700 }}>INDEPENDENT BUILDS</div>
+                <div style={{ paddingLeft: 24 }}>
                   {(draft.projects ?? []).map((p, i) => (
                     <label key={`pr-${i}`} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>
                       <input type="checkbox" checked={checked.projects[i] ?? true} onChange={() => toggleProject(i)} />
@@ -396,32 +415,9 @@ export function ResumeBuilder({
               </div>
             )}
 
-            <div style={{ marginBottom: 10 }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.8125rem", fontWeight: 700 }}>
-                <input type="checkbox" checked={checked.sections.experience ?? true} onChange={() => toggleSection("experience")} />
-                Experience
-              </label>
-              {draft.experience.map((e, entryIdx) => (
-                <div key={entryIdx} style={{ paddingLeft: 24, marginBottom: 6 }}>
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)" }}>{e.company} — {e.role}</div>
-                  {e.bullets.map((b, bulletIdx) => (
-                    <label key={bulletIdx} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem", paddingLeft: 8 }}>
-                      <input type="checkbox" checked={checked.experience[entryIdx]?.[bulletIdx] ?? true} onChange={() => toggleBullet(entryIdx, bulletIdx)} />
-                      {b.text}
-                    </label>
-                  ))}
-                </div>
-              ))}
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
+              Sector experience, skills and education always render; the structure is fixed.
             </div>
-
-            <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, fontFamily: "var(--font-mono)", fontSize: "0.8125rem" }}>
-              <input type="checkbox" checked={checked.sections.skills ?? true} onChange={() => toggleSection("skills")} />
-              Skills
-            </label>
-            <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, fontFamily: "var(--font-mono)", fontSize: "0.8125rem" }}>
-              <input type="checkbox" checked={checked.sections.education ?? true} onChange={() => toggleSection("education")} />
-              Education
-            </label>
 
             <button className="btn btn-primary" style={{ marginTop: 16, padding: "10px 20px", width: "100%" }} onClick={handleConfirm}>
               CONFIRM & GENERATE PDF

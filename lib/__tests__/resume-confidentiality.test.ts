@@ -86,74 +86,41 @@ describe("applyConfidentialitySubstitutionsToResumeContent — GENERATION-time s
     expect(cleaned.summary).toBe("Delivered a $10 billion portfolio at a green energy entity.");
   });
 
-  it("cleans every experience bullet across every entry", () => {
+  it("never rewrites profile text: bullets, builds, skills and education are left exactly as written (Part B text integrity)", () => {
     const content = baseResumeContent({
-      experience: [
-        {
-          company: "Bain", role: "Consultant", tenure: "2020 - Present", location: "Gurgaon",
-          bullets: [
-            { sourceBulletId: "b1", text: "Built a $10.45B portfolio cockpit.", priority: 1 },
-            { sourceBulletId: "b2", text: "Led capital readiness for a nuclear utility.", priority: 2 },
-          ],
-        },
-      ],
-    });
-    const cleaned = applyConfidentialitySubstitutionsToResumeContent(content, testConfig());
-    expect(cleaned.experience[0].bullets[0].text).toBe("Built a $10 billion portfolio cockpit.");
-    expect(cleaned.experience[0].bullets[1].text).toBe("Led capital readiness for a green energy entity.");
-  });
-
-  it("cleans skills, projects, keyWins, leadership, and education achievements", () => {
-    const content = baseResumeContent({
+      experience: [{
+        company: "Bain", role: "Consultant", tenure: "2020 - Present", location: "Gurgaon",
+        bullets: [{ sourceBulletId: "b1", text: "Built a $10.45B portfolio cockpit.", priority: 1 }],
+      }],
       skills: [{ category: "Tech", items: ["Built for a nuclear utility"] }],
       projects: [{ sourceBulletId: "p1", name: "Cockpit", description: "A $10.45B portfolio tool." }],
-      keyWins: ["Delivered a $10.45B program."],
-      leadership: ["Led a nuclear utility taskforce."],
       education: [{ institution: "MIT", degree: "B.Tech", years: "2016", achievements: ["Built for a nuclear utility."] }],
     });
     const cleaned = applyConfidentialitySubstitutionsToResumeContent(content, testConfig());
-    expect(cleaned.skills[0].items[0]).toBe("Built for a green energy entity");
-    expect(cleaned.projects![0].description).toBe("A $10 billion portfolio tool.");
-    expect(cleaned.keyWins![0]).toBe("Delivered a $10 billion program.");
-    expect(cleaned.leadership![0]).toBe("Led a green energy entity taskforce.");
-    expect(cleaned.education[0].achievements![0]).toBe("Built for a green energy entity.");
+    expect(cleaned.experience).toEqual(content.experience);
+    expect(cleaned.skills).toEqual(content.skills);
+    expect(cleaned.projects).toEqual(content.projects);
+    expect(cleaned.education).toEqual(content.education);
   });
 
-  it("a resume cleaned at generation time already passes the confidentiality gate, with zero forbidden terms remaining", () => {
+  it("the gate still blocks a forbidden term left in profile text: such a bullet is excluded upstream, never edited", () => {
     const content = baseResumeContent({
       summary: "Delivered a $10.45B portfolio at a nuclear utility.",
-      experience: [
-        {
-          company: "Bain", role: "Consultant", tenure: "2020 - Present", location: "Gurgaon",
-          bullets: [{ sourceBulletId: "b1", text: "Led capital readiness for a nuclear utility, a $10.45B build.", priority: 1 }],
-        },
-      ],
+      experience: [{
+        company: "Bain", role: "Consultant", tenure: "2020 - Present", location: "Gurgaon",
+        bullets: [{ sourceBulletId: "b1", text: "Led capital readiness for a nuclear utility, a $10.45B build.", priority: 1 }],
+      }],
     });
     const cleaned = applyConfidentialitySubstitutionsToResumeContent(content, testConfig());
-    const wholeText = [
-      cleaned.summary,
-      ...cleaned.experience.flatMap(e => e.bullets.map(b => b.text)),
-    ].join(" ");
-    expect(wholeText).not.toContain("$10.45B");
-    expect(wholeText).not.toContain("nuclear utility");
-    const gate = runConfidentialityGate(wholeText, testConfig());
-    expect(gate.ok).toBe(true);
-    expect(gate.blockedTerms).toEqual([]);
+    expect(cleaned.summary).not.toContain("$10.45B");
+    expect(runConfidentialityGate(cleaned.summary, testConfig()).ok).toBe(true);
+    expect(runConfidentialityGate(cleaned.experience[0].bullets[0].text, testConfig()).ok).toBe(false);
   });
 
-  it("respects archetype scope, same as the plain-text function", () => {
-    const content = baseResumeContent({
-      experience: [
-        {
-          company: "Bain", role: "Consultant", tenure: "2020 - Present", location: "Gurgaon",
-          bullets: [{ sourceBulletId: "b1", text: "Built a knowledge graph-linked search engine.", priority: 1 }],
-        },
-      ],
-    });
-    const cleanedConsulting = applyConfidentialitySubstitutionsToResumeContent(content, testConfig(), "consulting");
-    const cleanedProduct = applyConfidentialitySubstitutionsToResumeContent(content, testConfig(), "product");
-    expect(cleanedConsulting.experience[0].bullets[0].text).toContain("AI-based");
-    expect(cleanedProduct.experience[0].bullets[0].text).toBe("Built a knowledge graph-linked search engine.");
+  it("respects archetype scope on the summary, same as the plain-text function", () => {
+    const content = baseResumeContent({ summary: "Built a knowledge graph-linked search engine." });
+    expect(applyConfidentialitySubstitutionsToResumeContent(content, testConfig(), "consulting").summary).toContain("AI-based");
+    expect(applyConfidentialitySubstitutionsToResumeContent(content, testConfig(), "product").summary).toBe("Built a knowledge graph-linked search engine.");
   });
 });
 
