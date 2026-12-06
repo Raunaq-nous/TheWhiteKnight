@@ -3,9 +3,10 @@
 // the existing profile and deciding add-vs-enrich-vs-nothing-to-do happens
 // here, not in the model — this is what's actually testable and reliable.
 
-import { Profile, ExperienceEntry, EducationEntry, ProjectEntry, Publication, Certification, type BulletCategory } from "./profile";
+import { Profile, ExperienceEntry, EducationEntry, ProjectEntry, Publication, Certification, type BulletCategory, type SectorExperience } from "./profile";
 import { storeBulletCategories } from "./bullet-category";
 import { sameEngagement } from "./resume-dedupe";
+import { isSameEngagement } from "./resume-fill";
 
 // bulletCategories: the write-time sub-label category per bullet text,
 // classified server-side (lib/server/bullet-classifier.ts) and stored on
@@ -16,6 +17,7 @@ export type CandidateProject = { name: string; description: string; stack?: stri
 export type CandidatePublication = { title: string; publication: string; year: string; url?: string | null };
 export type CandidateCertification = { name: string; issuer?: string | null; date?: string | null; relevance?: string | null };
 export type CandidateSkillGroup = { category: string; items: string[] };
+export type CandidateSector = { sector: string; items: string[] };
 
 // Fields are nullable (not just optional) to match the zod schema the model
 // output is validated against — models routinely emit null for an omitted
@@ -27,10 +29,14 @@ export type ExtractedProfileData = {
   publications?: CandidatePublication[] | null;
   certifications?: CandidateCertification[] | null;
   skills?: CandidateSkillGroup[] | null;
+  sectors?: CandidateSector[] | null;
 };
 
-export type MergeEntityType = "experience" | "education" | "project" | "publication" | "certification" | "skill";
-export type MergeAction = "add" | "enrich";
+export type MergeEntityType = "experience" | "education" | "project" | "publication" | "certification" | "skill" | "sector";
+// "conflict": the resume and the profile disagree on a fact (a title, dates,
+// a location, a company name, a build's wording). Nothing changes unless the
+// person approves the resume's value.
+export type MergeAction = "add" | "enrich" | "conflict";
 
 export type MergeDiffItem = {
   id: string;
@@ -120,7 +126,7 @@ export function splitBullets(s: string): string[] {
  *     other's distinctive nouns.
  */
 export function isNewBullet(candidate: string, existingBullets: string[]): boolean {
-  return !existingBullets.some(b => textSimilarity(b, candidate) >= BULLET_DUPLICATE_THRESHOLD || sameEngagement(b, candidate));
+  return !existingBullets.some(b => textSimilarity(b, candidate) >= BULLET_DUPLICATE_THRESHOLD || sameEngagement(b, candidate) || isSameEngagement(b, candidate));
 }
 
 let idCounter = 0;
@@ -218,8 +224,10 @@ function diffProjects(candidates: CandidateProject[], existing: ProjectEntry[]):
     const fills: Partial<ProjectEntry> = {};
     if (!match.outcomes && cand.outcomes) fills.outcomes = cand.outcomes;
     if (!match.repoUrl && cand.repoUrl) fills.repoUrl = cand.repoUrl;
-    if (textSimilarity(match.description, cand.description) < BULLET_DUPLICATE_THRESHOLD && cand.description.length > match.description.length) {
-      fills.description = cand.description;
+    if (!match.description?.trim() && cand.description) fills.description = cand.description;
+    // Existing wording is kept: a different description is a conflict the person decides.
+    if (match.description?.trim() && cand.description && textSimilarity(match.description, cand.description) < BULLET_DUPLICATE_THRESHOLD) {
+      items.push(conflictItem("project", match.id, match.name, "description", match.description, cand.description));
     }
     if (Object.keys(fills).length === 0) continue;
     items.push({
@@ -309,19 +317,88 @@ function diffSkills(candidates: CandidateSkillGroup[], existing: Record<string, 
   return items;
 }
 
+function diffSectors(candidates: CandidateSector[], existing: SectorExperience[]): MergeDiffItem[] {
+  const items: MergeDiffItem[] = [];
+  for (const cand of candidates) {
+    if (!cand.sector?.trim()) continue;
+    const match = existing.find(e => namesMatch(e.sector, cand.sector));
+    const have = match ? match.items.split(/[,;]/).map(x => x.trim().toLowerCase()).filter(Boolean) : [];
+    const newItems = cand.items.map(x => x.trim()).filter(x => x && !have.includes(x.toLowerCase()));
+    if (match && newItems.length === 0) continue;
+    items.push({
+      id: nextDiffId(),
+      entityType: "sector",
+      action: match ? "enrich" : "add",
+      targetLabel: match?.sector ?? cand.sector,
+      summary: match ? `Add ${newItems.length} item${newItems.length === 1 ? "" : "s"} to sector "${match.sector}"` : `Add sector "${cand.sector}"`,
+      preview: match ? newItems.join(", ") : `${cand.sector}: ${newItems.join(", ")}`,
+      payload: { sectorId: match?.id ?? null, sector: match?.sector ?? cand.sector.trim(), newItems },
+    });
+  }
+  return items;
+}
+
+type ConflictField = "company" | "role" | "tenure" | "location" | "description";
+const FIELD_LABEL: Record<ConflictField, string> = { company: "company name", role: "title", tenure: "dates", location: "location", description: "description" };
+
+function conflictItem(entity: "experience" | "project", targetId: string, targetLabel: string, field: ConflictField, current: string, incoming: string): MergeDiffItem {
+  return {
+    id: nextDiffId(),
+    entityType: entity,
+    action: "conflict",
+    targetLabel,
+    summary: `${targetLabel}: the ${FIELD_LABEL[field]} ${field === "tenure" ? "differ" : "differs"}. Profile: "${current}". Resume: "${incoming}".`,
+    preview: `Approve to use the resume's ${FIELD_LABEL[field]}: "${incoming}". Reject to keep "${current}".`,
+    payload: { targetId, field, current, incoming },
+  };
+}
+
+const sameValue = (a: string | undefined | null, b: string | undefined | null) =>
+  (a ?? "").toLowerCase().replace(/[\u2012-\u2015]/g, "-").replace(/\s*-\s*/g, " - ").replace(/\s+/g, " ").trim()
+  === (b ?? "").toLowerCase().replace(/[\u2012-\u2015]/g, "-").replace(/\s*-\s*/g, " - ").replace(/\s+/g, " ").trim();
+
+/** Facts the resume and the profile disagree on, for roles in both: title, dates, location, company name spelling. */
+export function diffExperienceConflicts(candidates: CandidateExperience[], existing: ExperienceEntry[]): MergeDiffItem[] {
+  const items: MergeDiffItem[] = [];
+  for (const cand of candidates) {
+    const match = existing.find(e => namesMatch(e.company, cand.company));
+    if (!match) continue;
+    if (cand.company?.trim() && !sameValue(match.company, cand.company)) items.push(conflictItem("experience", match.id, match.company, "company", match.company, cand.company.trim()));
+    if (cand.role?.trim() && !sameValue(match.role, cand.role)) items.push(conflictItem("experience", match.id, match.company, "role", match.role, cand.role.trim()));
+    if (cand.tenure?.trim() && !sameValue(match.tenure, cand.tenure)) items.push(conflictItem("experience", match.id, match.company, "tenure", match.tenure, cand.tenure.trim()));
+    if (cand.location?.trim() && !sameValue(match.location, cand.location)) items.push(conflictItem("experience", match.id, match.company, "location", match.location || "(none)", cand.location.trim()));
+  }
+  return items;
+}
+
+/** The resume sections the profile has no data for: each is left off every resume until it is filled. */
+export function missingSectionWarnings(profile: Profile): string[] {
+  const out: string[] = [];
+  if (!profile.experience.some(e => !e.excludeFromResume)) out.push("EXPERIENCE: no roles in your profile, so resumes will have no experience section.");
+  if (!(profile.projects ?? []).some(p => p.description?.trim())) out.push("INDEPENDENT BUILDS: no projects in your profile, so resumes will leave this section out.");
+  if (!(profile.sectorExperience ?? []).some(s => s.sector?.trim())) out.push("SECTOR EXPERIENCE: no sector experience in your profile, so resumes will leave this section out.");
+  if (!Object.keys(profile.skills ?? {}).length && !(profile.certifications ?? []).length) out.push("SKILLS AND CERTIFICATIONS: no skills or certifications in your profile, so resumes will leave this section out.");
+  if (!(profile.education ?? []).length && !(profile.publications ?? []).length) out.push("EDUCATION AND PUBLICATIONS: no education or publications in your profile, so resumes will leave this section out.");
+  return out;
+}
+
 /**
  * Diff LLM-extracted candidate entities against the current profile.
  * Returns only items with something genuinely new to review — matches with
- * nothing new are silently dropped, never shown as noise.
+ * nothing new are silently dropped, never shown as noise. With
+ * `conflicts: true` (importing the person's latest resume, which lists every
+ * role as written) it also lists what the two disagree on.
  */
-export function diffExtractionAgainstProfile(extracted: ExtractedProfileData, profile: Profile): MergeDiffItem[] {
+export function diffExtractionAgainstProfile(extracted: ExtractedProfileData, profile: Profile, opts: { conflicts?: boolean } = {}): MergeDiffItem[] {
   return [
+    ...(opts.conflicts ? diffExperienceConflicts(extracted.experience ?? [], profile.experience) : []),
     ...diffExperience(extracted.experience ?? [], profile.experience),
     ...diffEducation(extracted.education ?? [], profile.education),
-    ...diffProjects(extracted.projects ?? [], profile.projects),
+    ...diffProjects(extracted.projects ?? [], profile.projects).filter(i => opts.conflicts || i.action !== "conflict"),
     ...diffPublications(extracted.publications ?? [], profile.publications),
     ...diffCertifications(extracted.certifications ?? [], profile.certifications),
     ...diffSkills(extracted.skills ?? [], profile.skills),
+    ...diffSectors(extracted.sectors ?? [], profile.sectorExperience ?? []),
   ];
 }
 
@@ -335,6 +412,14 @@ function nanoid(): string {
 }
 
 export function applyMergeDiffItem(profile: Profile, item: MergeDiffItem): Profile {
+  if (item.action === "conflict") {
+    // Only an APPROVED conflict reaches here: the resume's value replaces that one field.
+    const { targetId, field, incoming } = item.payload as { targetId: string; field: ConflictField; incoming: string };
+    if (item.entityType === "project") {
+      return { ...profile, projects: profile.projects.map(p => (p.id === targetId && field === "description" ? { ...p, description: incoming } : p)) };
+    }
+    return { ...profile, experience: profile.experience.map(e => (e.id === targetId && field !== "description" ? { ...e, [field]: incoming } : e)) };
+  }
   switch (item.entityType) {
     case "experience": {
       if (item.action === "add") {
@@ -416,6 +501,15 @@ export function applyMergeDiffItem(profile: Profile, item: MergeDiffItem): Profi
       return {
         ...profile,
         certifications: profile.certifications.map(c => (c.id === certificationId ? { ...c, ...fills } : c)),
+      };
+    }
+    case "sector": {
+      const { sectorId, sector, newItems } = item.payload as { sectorId: string | null; sector: string; newItems: string[] };
+      const current = profile.sectorExperience ?? [];
+      if (!sectorId) return { ...profile, sectorExperience: [...current, { id: nanoid(), sector, items: newItems.join(", ") }] };
+      return {
+        ...profile,
+        sectorExperience: current.map(s => (s.id === sectorId ? { ...s, items: [...s.items.split(/[,;]/).map(x => x.trim()).filter(Boolean), ...newItems].join(", ") } : s)),
       };
     }
     case "skill": {
