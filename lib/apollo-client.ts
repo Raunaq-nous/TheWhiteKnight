@@ -41,7 +41,6 @@ export async function apolloPeopleSearch(
   if (!apiKey) throw new Error("Apollo API key missing. Add it in Settings → Integrations.");
 
   const body: any = {
-    api_key: apiKey,
     page: params.page ?? 1,
     per_page: params.perPage ?? 10,
   };
@@ -55,13 +54,15 @@ export async function apolloPeopleSearch(
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "no-cache",
+      // Apollo reads the key from this header (a key in the body is deprecated).
+      "X-Api-Key": apiKey,
     },
     body: JSON.stringify(body),
   });
 
   if (!res.ok) {
     const err = await res.text();
-    throw new Error(`Apollo search failed (${res.status}): ${err}`);
+    throw Object.assign(new Error(`Apollo search failed (${res.status}): ${err.slice(0, 300)}`), { status: res.status });
   }
   const data = await res.json();
   return { people: data.people ?? [], total: data.pagination?.total_entries ?? 0 };

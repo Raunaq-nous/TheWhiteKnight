@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Application } from "../lib/store";
 import { Profile } from "../lib/profile";
 import { addContact, Contact } from "../lib/contacts-store";
-import { getIntegrationSettings } from "../lib/integration-settings";
 import { generateHMOutreach, generateLinkedInDM, generateReferralDM, generateCEOColdEmail, ContactProfile } from "../lib/generate";
 import { queueDM, queueOutreach, queueReferralDM, queueCEOEmail } from "../lib/notifications";
 import { updateApplication } from "../lib/store";
@@ -46,12 +45,6 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
     setLoading(true);
     setError("");
     setResults([]);
-    const integ = getIntegrationSettings();
-    if (!integ.exaApiKey && !integ.apolloApiKey) {
-      setError("Add an Exa.ai or Apollo.io key in Settings → Integrations to search.");
-      setLoading(false);
-      return;
-    }
     try {
       const res = await fetch("/api/contacts/search", {
         method: "POST",
@@ -61,15 +54,16 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
           role: searchType,
           jobRole: app.role,
           location: app.location,
-          exaApiKey: integ.exaApiKey,
-          apolloApiKey: integ.apolloApiKey,
           numResults: 10,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Search failed");
       setResults(data.contacts ?? []);
-      if (data.contacts?.length === 0) setError("No matches found. Try a different role type.");
+      // A provider that could not run says why (the other one still ran).
+      const notes: string[] = data.errors ?? [];
+      if (data.contacts?.length === 0) notes.unshift("No matches found. Try a different role type.");
+      if (notes.length) setError(notes.join(" · "));
     } catch (e: any) { setError(e.message); }
     finally { setLoading(false); }
   };

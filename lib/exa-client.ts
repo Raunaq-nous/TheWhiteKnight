@@ -53,7 +53,8 @@ export async function exaSearch(
 
   if (!res.ok) {
     const err = await res.text();
-    throw new Error(`Exa search failed (${res.status}): ${err}`);
+    // The status travels with the error so callers can say why in plain English.
+    throw Object.assign(new Error(`Exa search failed (${res.status}): ${err.slice(0, 300)}`), { status: res.status });
   }
   const data = await res.json();
   return data.results ?? [];

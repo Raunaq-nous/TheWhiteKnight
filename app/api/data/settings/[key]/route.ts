@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "../../../../../lib/session";
 import { settingsRepo, skillRepo } from "../../../../../lib/server/repositories";
+import { normaliseIntegrationSettings } from "../../../../../lib/server/services/contact-search-service";
 
 export const runtime = "nodejs";
 
@@ -25,7 +26,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ key:
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { key } = await params;
-  const value = await req.json();
+  let value = await req.json();
+  if (key === "integration_settings" && value && typeof value === "object") {
+    // Keys are trimmed on save; one with a space or line break inside is refused, never stored.
+    const { settings, error } = normaliseIntegrationSettings(value);
+    if (error) return NextResponse.json({ error: `Not saved. ${error}` }, { status: 400 });
+    value = settings;
+  }
   writeKey(session.email, key as SettingsKey, value);
   return NextResponse.json({ ok: true });
 }

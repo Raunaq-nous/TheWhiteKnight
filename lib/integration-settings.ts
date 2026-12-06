@@ -28,7 +28,10 @@ export function getIntegrationSettings(): IntegrationSettings {
   return getCache().integrationSettings ?? {};
 }
 
-export async function saveIntegrationSettings(s: IntegrationSettings): Promise<boolean> {
+export async function saveIntegrationSettings(raw: IntegrationSettings): Promise<boolean> {
+  // Keys are trimmed before they are stored (the server trims again and
+  // refuses one with a space or line break inside it).
+  const s = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, typeof v === "string" ? v.trim() : v])) as IntegrationSettings;
   updateCacheIntegrationSettings(s);
   try {
     await wt_saveSettings("integration_settings", s);
