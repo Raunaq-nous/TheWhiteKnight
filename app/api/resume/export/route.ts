@@ -3,6 +3,8 @@ import { checkRateLimit } from "../../../../lib/rate-limit";
 import { ResumeContent } from "../../../../lib/resume-schema";
 import { ResumeArchetype } from "../../../../lib/resume-archetype";
 import { runResumeExport } from "../../../../lib/server/resume-export-pipeline";
+import { getSession } from "../../../../lib/session";
+import { profileRepo } from "../../../../lib/server/repositories";
 import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
@@ -35,7 +37,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing resumeContent" }, { status: 400 });
     }
 
-    const result = await runResumeExport({ resumeContent, archetype, maxPages });
+    // Any content (a draft saved under an earlier layout included) is exported in the one structure, from the profile.
+    const session = await getSession();
+    const profile = session ? profileRepo.get(session.email) : null;
+    const result = await runResumeExport({ resumeContent, archetype, maxPages, profile });
     if (!result.ok) return NextResponse.json(result.body, { status: result.status });
 
     return NextResponse.json({

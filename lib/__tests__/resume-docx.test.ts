@@ -5,14 +5,13 @@ import {
   resolveExperienceBulletLabel, CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL,
 } from "../resume-docx";
 import type { ResumeContent } from "../resume-schema";
+import { readDocxParagraphs } from "../resume-structure-check";
 
 function baseContent(overrides: Partial<ResumeContent> = {}): ResumeContent {
   return {
     name: "Jordan Lee",
     contactLine: "jordan@example.com | 555-0100",
     summary: "Five years shipping AI products.",
-    sectionOrder: "experience-first",
-    sectionSequence: ["summary", "experience", "education", "skills"],
     experience: [{
       company: "Acme AI", role: "Senior PM", tenure: "2021 - Present", location: "Remote",
       bullets: [
@@ -23,8 +22,6 @@ function baseContent(overrides: Partial<ResumeContent> = {}): ResumeContent {
     education: [{ institution: "MIT", degree: "B.S.", field: "Computer Science", years: "2014 - 2018" }],
     skills: [{ category: "Product", items: ["Roadmapping", "PRD writing"] }],
     projects: [],
-    keyWins: [],
-    keyWinIds: [],
     ...overrides,
   } as ResumeContent;
 }
@@ -40,25 +37,27 @@ describe("buildDocxPlan", () => {
     });
   });
 
-  it("emits sections in the SAME order resolveSectionSequence resolves (summary, experience, education, skills)", () => {
-    const plan = buildDocxPlan(baseContent());
-    const headings = plan.filter(n => n.kind === "sectionHeading").map(n => (n as any).heading);
-    expect(headings).toEqual(["SUMMARY", "EXPERIENCE", "EDUCATION", "SKILLS"]);
+  it("emits the Part B headings in the one order, for the sections with data", () => {
+    const plan = buildDocxPlan(baseContent({
+      projects: [{ sourceBulletId: "p_1", name: "Cost Tracker", description: "Built a capital spend dashboard." }],
+      sectors: [{ sector: "Energy", items: ["Solar", "Nuclear"] }],
+      certifications: [{ name: "PMP" }],
+    }));
+    const headings = plan.filter(n => n.kind === "heading").map(n => (n as { text: string }).text);
+    expect(headings).toEqual(["PROFILE", "EXPERIENCE", "INDEPENDENT BUILDS", "SECTOR EXPERIENCE", "SKILLS AND CERTIFICATIONS", "EDUCATION AND PUBLICATIONS"]);
   });
 
-  it("never emits a CERTIFICATIONS heading or content, even if the content has certifications data", () => {
-    const plan = buildDocxPlan(baseContent({ certifications: [{ name: "PMP" }] } as any));
-    expect(plan.some(n => n.kind === "sectionHeading" && (n as any).heading.includes("CERTIF"))).toBe(false);
+  it("renders certifications as a Certifications line under SKILLS AND CERTIFICATIONS", () => {
+    const plan = buildDocxPlan(baseContent({ certifications: [{ name: "PMP", issuer: "PMI" }] }));
+    expect(plan).toContainEqual({ kind: "line", label: "Certifications", text: "PMP (PMI)" });
   });
 
-  it("renders each experience entry as a bold company/date header, an italic role line, then bullets in priority order", () => {
+  it("renders each role as 'Company | Title' left and 'Dates | Location' right, then bullets in priority order, with no scope line", () => {
     const plan = buildDocxPlan(baseContent());
-    const entryHeader = plan.find(n => n.kind === "entryHeader");
-    expect(entryHeader).toEqual({ kind: "entryHeader", left: "Acme AI", right: "2021 - Present" });
-    const entryIdx = plan.indexOf(entryHeader!);
-    expect(plan[entryIdx + 1]).toEqual({ kind: "entryRole", text: "Senior PM, Remote" });
-    expect(plan[entryIdx + 2]).toEqual({ kind: "bullet", text: "Led a 0-to-1 launch, increasing engagement by 32%." });
-    expect(plan[entryIdx + 3]).toEqual({ kind: "bullet", text: "Reduced churn by 18% through onboarding improvements." });
+    const i = plan.findIndex(n => n.kind === "roleLine");
+    expect(plan[i]).toEqual({ kind: "roleLine", left: "Acme AI | Senior PM", right: "2021 - Present | Remote" });
+    expect(plan[i + 1]).toMatchObject({ kind: "bullet", text: "Led a 0-to-1 launch, increasing engagement by 32%." });
+    expect(plan[i + 2]).toMatchObject({ kind: "bullet", text: "Reduced churn by 18% through onboarding improvements." });
   });
 
   it("sorts bullets by priority even if the source array is out of order", () => {
@@ -71,54 +70,60 @@ describe("buildDocxPlan", () => {
         ],
       }],
     });
-    const plan = buildDocxPlan(content);
-    const bullets = plan.filter(n => n.kind === "bullet").map(n => (n as any).text);
+    const bullets = buildDocxPlan(content).filter(n => n.kind === "bullet").map(n => (n as { text: string }).text);
     expect(bullets).toEqual(["First priority bullet.", "Second priority bullet."]);
   });
 
-  it("renders skills as one skillsLine per category, never a table/pipe format", () => {
-    const plan = buildDocxPlan(baseContent());
-    const skillsLine = plan.find(n => n.kind === "skillsLine");
-    expect(skillsLine).toEqual({ kind: "skillsLine", category: "Product", items: "Roadmapping, PRD writing" });
+  it("renders skills and sectors as one 'Label: items' line each", () => {
+    const plan = buildDocxPlan(baseContent({ sectors: [{ sector: "Energy", items: ["Solar", "Nuclear"] }] }));
+    expect(plan).toContainEqual({ kind: "line", label: "Product", text: "Roadmapping, PRD writing" });
+    expect(plan).toContainEqual({ kind: "line", label: "Energy", text: "Solar, Nuclear" });
   });
 
-  it("renders education with institution/years as the bold/right-aligned header and degree as the role-style line", () => {
-    const plan = buildDocxPlan(baseContent());
-    const eduHeader = plan.find(n => n.kind === "entryHeader" && (n as any).left === "MIT");
-    expect(eduHeader).toEqual({ kind: "entryHeader", left: "MIT", right: "2014 - 2018" });
-    const idx = plan.indexOf(eduHeader!);
-    expect(plan[idx + 1]).toEqual({ kind: "entryRole", text: "B.S. in Computer Science" });
+  it("renders builds as bullets with the name bold, in order", () => {
+    const plan = buildDocxPlan(baseContent({ projects: [{ sourceBulletId: "p_1", name: "Cost Tracker", description: "Built a capital spend dashboard." }] }));
+    expect(plan).toContainEqual({ kind: "bullet", text: "Cost Tracker: Built a capital spend dashboard.", sourceBulletId: "p_1", boldPrefix: "Cost Tracker:" });
+  });
+
+  it("renders education as the degree line, then achievements, then publications", () => {
+    const plan = buildDocxPlan(baseContent({
+      education: [{ institution: "MIT", degree: "B.S.", field: "Computer Science", years: "2014 - 2018", achievements: ["Dean's list."] }],
+      publications: [{ title: "A paper", publication: "A journal", year: "2020" }],
+    }));
+    const i = plan.findIndex(n => n.kind === "heading" && n.text === "EDUCATION AND PUBLICATIONS");
+    expect(plan.slice(i + 1)).toEqual([
+      { kind: "roleLine", left: "MIT | B.S. in Computer Science", right: "2014 - 2018" },
+      { kind: "line", text: "Dean's list." },
+      { kind: "line", text: "A paper, A journal, 2020" },
+    ]);
   });
 
   it("omits a section entirely when its content is empty (no heading emitted for nothing)", () => {
     const plan = buildDocxPlan(baseContent({ summary: "" }));
-    expect(plan.some(n => n.kind === "sectionHeading" && (n as any).heading === "SUMMARY")).toBe(false);
+    expect(plan.some(n => n.kind === "heading" && n.text === "PROFILE")).toBe(false);
   });
 
-  it("combines keyWins + projects under one heading when the sequence uses selectedImpact", () => {
-    const content = baseContent({
-      sectionSequence: ["summary", "selectedImpact", "experience", "education", "skills"],
-      keyWins: ["Closed a $10M deal."],
-      keyWinIds: ["e_1"],
-      projects: [{ sourceBulletId: "p_1", name: "Cost Tracker", description: "Built a capital spend dashboard." }],
-    });
-    const plan = buildDocxPlan(content);
-    const headings = plan.filter(n => n.kind === "sectionHeading").map(n => (n as any).heading);
-    expect(headings).toContain("KEY PROJECTS & IMPACT");
-    expect(headings).not.toContain("KEY WINS");
-    expect(headings).not.toContain("RELEVANT PROJECTS");
-    expect(plan.some(n => n.kind === "bullet" && (n as any).text === "Closed a $10M deal.")).toBe(true);
-    expect(plan.some(n => n.kind === "bullet" && (n as any).text === "Cost Tracker: Built a capital spend dashboard.")).toBe(true);
+  it("an old draft's keyWins and sectionSequence are ignored: no Key Projects band", () => {
+    const old = { ...baseContent(), keyWins: ["Closed a $10M deal."], sectionSequence: ["selectedImpact", "education"] } as unknown as ResumeContent;
+    const plan = buildDocxPlan(old);
+    expect(plan.some(n => "text" in n && /KEY PROJECTS|Closed a \$10M deal/.test(n.text))).toBe(false);
+    expect(plan.filter(n => n.kind === "heading").map(n => (n as { text: string }).text)[0]).toBe("PROFILE");
   });
 });
 
 describe("generateResumeDocxBuffer", () => {
-  it("produces a real, non-empty .docx (ZIP-container) buffer without throwing", async () => {
-    const buffer = await generateResumeDocxBuffer(baseContent());
-    expect(buffer.length).toBeGreaterThan(0);
-    // .docx files are ZIP containers — the "PK" magic bytes are the strongest
-    // cheap sanity check available without a full docx/zip parser dependency.
+  it("produces a real .docx on A4 whose paragraphs read back in the structure", async () => {
+    const buffer = await generateResumeDocxBuffer(baseContent({ links: [{ label: "Portfolio: example.com", url: "https://example.com", emphasis: true }, { label: "LinkedIn", url: "https://linkedin.com/in/x" }] }));
     expect(buffer.subarray(0, 2).toString("ascii")).toBe("PK");
+    const JSZip = (await import("jszip")).default;
+    const xml = await (await JSZip.loadAsync(buffer)).file("word/document.xml")!.async("string");
+    expect(xml).toMatch(/<w:pgSz w:w="11906" w:h="16838"/);
+    const paras = await readDocxParagraphs(buffer);
+    expect(paras[2].text).toBe("Portfolio: example.com  |  LinkedIn");
+    expect(paras[2].boldText).toBe("Portfolio: example.com");
+    const role = paras.find(p => p.text.startsWith("Acme AI | Senior PM"))!;
+    expect(role.text).toBe("Acme AI | Senior PM\t2021 - Present | Remote");
+    expect(role.boldText).toBe("Acme AI");
   });
 });
 
@@ -164,9 +169,10 @@ describe("docs/MASTER-PROFILE-SPEC.md Part 9 — exact two-format typography spe
     expect(ONE_PAGE_DENSE_FORMAT.dateColor).toBe(TWO_PAGE_SENIOR_CONSULTING_FORMAT.dateColor);
   });
 
-  it("selectDocxFormat picks the two-page format at maxPages 2 and the one-page dense format otherwise", () => {
+  it("selectDocxFormat always picks the two-page format: every mode is two pages", () => {
     expect(selectDocxFormat(2)).toBe(TWO_PAGE_SENIOR_CONSULTING_FORMAT);
-    expect(selectDocxFormat(1)).toBe(ONE_PAGE_DENSE_FORMAT);
+    expect(selectDocxFormat(1)).toBe(TWO_PAGE_SENIOR_CONSULTING_FORMAT);
+    expect(selectDocxFormat()).toBe(TWO_PAGE_SENIOR_CONSULTING_FORMAT);
   });
 });
 
@@ -180,7 +186,7 @@ describe("experience sub-labels: stored categories, only on roles with both: spe
     });
   }
 
-  const labels = (content: ResumeContent) => buildDocxPlan(content, "consulting").filter(n => n.kind === "subLabel").map(n => (n as { text: string }).text);
+  const labels = (content: ResumeContent) => buildDocxPlan(content).filter(n => n.kind === "subLabel").map(n => (n as { text: string }).text);
   const GTM = "Led a go-to-market strategy for IT infrastructure and software solutions across India, covering AI-based product platform strategy and partner architecture.";
 
   it("the stored category decides; an untagged bullet is a consulting engagement, never a keyword guess", () => {
@@ -191,14 +197,24 @@ describe("experience sub-labels: stored categories, only on roles with both: spe
     expect(resolveExperienceBulletLabel({ sourceBulletId: "w", text: "Built an AI-first platform for document intelligence.", priority: 1, category: null })).toBe(CONSULTING_ENGAGEMENTS_LABEL);
   });
 
-  it("labels a role with bullets in BOTH categories, consulting engagements first", () => {
-    const content = consultingContent([
-      { text: "Built an AI-first platform for document intelligence.", priority: 1, category: "ai_build" },
-      { text: GTM, priority: 2 },
-    ]);
+  const BOTH = [
+    { text: "Built an AI-first platform for document intelligence.", priority: 1, category: "ai_build" as const },
+    { text: "Built a scheduling agent for planners.", priority: 2, category: "ai_build" as const },
+    { text: GTM, priority: 3 },
+    { text: "Led a concept selection study for a national oil and gas company.", priority: 4 },
+  ];
+
+  it("labels a role with at least 2 selected bullets in EACH category, CONSULTING ENGAGEMENTS then AI BUILDS", () => {
+    const content = consultingContent(BOTH);
     expect(labels(content)).toEqual([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL]);
-    const bullets = buildDocxPlan(content, "consulting").filter(n => n.kind === "bullet").map(n => (n as { text: string }).text);
+    expect(AI_BUILDS_LABEL).toBe("AI BUILDS");
+    const bullets = buildDocxPlan(content).filter(n => n.kind === "bullet").map(n => (n as { text: string }).text);
     expect(bullets[0]).toBe(GTM); // the untagged GTM engagement sits under CONSULTING ENGAGEMENTS
+  });
+
+  it("renders flat when either category has fewer than 2 selected bullets", () => {
+    expect(labels(consultingContent(BOTH.slice(1)))).toEqual([]); // 1 AI build, 2 consulting
+    expect(labels(consultingContent([BOTH[0], BOTH[1], BOTH[2]]))).toEqual([]); // 2 AI builds, 1 consulting
   });
 
   it("renders a single-category role flat, with no sub-label at all", () => {
@@ -212,20 +228,13 @@ describe("experience sub-labels: stored categories, only on roles with both: spe
   });
 
   it("never labels a founder role, even with both categories", () => {
-    const content = consultingContent([
-      { text: "Built the publishing platform in-house.", priority: 1, category: "ai_build" },
-      { text: "Owned content strategy and creator acquisition end to end.", priority: 2 },
-    ]);
+    const content = consultingContent(BOTH);
     content.experience[0] = { ...content.experience[0], company: "Madcue", role: "Co-founder" };
     expect(labels(content)).toEqual([]);
   });
 
-  it("applies per role, independent of archetype", () => {
-    const content = consultingContent([
-      { text: "Built an AI-first platform for document intelligence.", priority: 1, category: "ai_build" },
-      { text: GTM, priority: 2 },
-    ]);
-    expect(buildDocxPlan(content, "product").filter(n => n.kind === "subLabel")).toHaveLength(2);
+  it("applies per role, never per archetype (the plan takes no archetype)", () => {
+    expect(buildDocxPlan(consultingContent(BOTH)).filter(n => n.kind === "subLabel")).toHaveLength(2);
   });
 });
 

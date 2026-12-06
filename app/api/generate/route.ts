@@ -2,26 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "../../../lib/rate-limit";
 import { chat, chatJSON, ProviderSettings } from "../../../lib/ai-client";
 import { SkillGapResultSchema } from "../../../lib/schemas";
-import { ResumeContentSchema, ResumeContent, normalizeResumeContent } from "../../../lib/resume-schema";
-import {
-  detectResumeArchetype, withArchetypeSequence, resolveConfiguredMaxPages, resolveTargetArchetypeKey, ResumeArchetype,
-} from "../../../lib/resume-archetype";
-import { clampToOnePageBudget } from "../../../lib/resume-budget";
-import { resolveResumeSelections } from "../../../lib/resume-selection";
-import { enforceEmployerLocations } from "../../../lib/resume-confidentiality";
-import { suppressSideBuilds } from "../../../lib/resume-tool-placement";
-import { generateEvaluatedResume, resumeSourceProfile } from "../../../lib/server/services/resume-generation-service";
+import { ResumeContentSchema, ResumeContent } from "../../../lib/resume-schema";
+import type { ResumeArchetype } from "../../../lib/resume-archetype";
+import { generateEvaluatedResume, refineResumeContent } from "../../../lib/server/services/resume-generation-service";
 import { generateEvaluatedDraft, draftPlaybookRules } from "../../../lib/server/services/draft-service";
 import { playbookForGeneration } from "../../../lib/server/services/playbook-service";
-import { rulesFor } from "../../../lib/playbook";
 import { getSession } from "../../../lib/session";
 import { EVALUATED_DRAFT_KINDS } from "../../../lib/evaluation";
-import { finalizeResumeContent } from "../../../lib/server/services/resume-finalize";
-import { isAiRelatedJd, isTechnicalJd, jdRelevanceTerms } from "../../../lib/resume-jd";
 import {
   GenerationAction,
   ContactProfile,
-  resumeRefinePrompt,
   coverLetterPrompt,
   executiveSummaryPrompt,
   problemSolverPrompt,
@@ -96,45 +86,15 @@ export async function POST(req: NextRequest) {
       if (!currentContent || !instruction) {
         return NextResponse.json({ error: "refine requires currentContent and instruction" }, { status: 400 });
       }
-      const archetype = detectResumeArchetype(profile, app, resumeArchetype);
-      const maxPages = resolveConfiguredMaxPages(profile, app, archetype);
       let parsedCurrent: ResumeContent;
       try {
         parsedCurrent = ResumeContentSchema.parse(JSON.parse(currentContent));
       } catch {
         return NextResponse.json({ error: "currentContent is not valid resume JSON" }, { status: 400 });
       }
-      // Same source as generation: never profile.projects.
-      const sourceProfile = resumeSourceProfile(profile, app, archetype);
-      const data = await chatJSON<ResumeContent>(
-        [{ role: "user", content: resumeRefinePrompt(sourceProfile, app, archetype, parsedCurrent, instruction, maxPages) + playbookBlock(rulesFor(playbook, { artifact: "resume", archetype, trackId: app.track?.id })) }],
-        { temperature: 0.5, maxTokens: 4000, task: "resume_selection" },
-        providerSettings,
-        ResumeContentSchema,
-      );
-      const resolved = resolveResumeSelections({ ...data, projects: [], keyWinIds: [] }, sourceProfile, maxPages);
-      // The reserve export fills from survives a refine, minus anything the
-      // refined resume now uses; scope lines carry over by company.
-      const used = new Set(resolved.experience.flatMap(e => e.bullets.map(b => b.sourceBulletId)));
-      const scopeByCompany = new Map(parsedCurrent.experience.map(e => [e.company, e.scope ?? null]));
-      const withReserve = {
-        ...resolved,
-        experience: resolved.experience.map(e => ({ ...e, scope: e.scope ?? scopeByCompany.get(e.company) ?? null })),
-        reserve: (parsedCurrent.reserve ?? []).filter(r => !used.has(r.sourceBulletId)),
-      };
-      const normalized = normalizeResumeContent(withReserve);
-      const withCanonicalLocations = { ...normalized, experience: enforceEmployerLocations(normalized.experience) };
-      const targetKey = resolveTargetArchetypeKey(app, archetype);
-      const withSideBuildsResolved = suppressSideBuilds(withCanonicalLocations, targetKey);
-      const clamped = withArchetypeSequence(clampToOnePageBudget(withSideBuildsResolved, archetype, maxPages), archetype);
-      const requirements: string[] = parsedCurrent.targetPriorities ?? app.jdParsed?.keyRequirements ?? [];
-      const { content: finalContent, confidentialityGate } = await finalizeResumeContent(clamped, {
-        profile: sourceProfile, app, archetype, requirements, jdTerms: jdRelevanceTerms(app, requirements),
-        aiJd: isAiRelatedJd(app, requirements), technicalJd: isTechnicalJd(app, archetype), providerSettings,
-        // A refine is user-directed: repair the summary deterministically, no extra model call.
-        allowSummaryRetry: false,
-      });
-      return NextResponse.json({ data: finalContent, archetype, maxPages, confidentialityGate });
+      // The same assembly as generation: one structure, profile text only.
+      const r = await refineResumeContent(profile, app, parsedCurrent, instruction, providerSettings, resumeArchetype, playbook);
+      return NextResponse.json({ data: r.data, archetype: r.archetype, maxPages: r.maxPages, confidentialityGate: r.confidentialityGate, summaryReport: r.summaryReport });
     }
 
     // Cover letters and outreach drafts go behind the evaluator gate.

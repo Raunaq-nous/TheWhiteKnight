@@ -1,12 +1,11 @@
 // PDF EXTRACTION GATE — the second, independent check in the DOCX-first
 // pipeline (see lib/resume-format-gate.ts for the first). After the DOCX
 // is converted to a real PDF, this extracts its text back out and asserts
-// it actually reads back as a resume: selectable text, every expected
-// section present, IN ORDER, and within the archetype/candidate's resolved
-// page ceiling (see resolveMaxPages in lib/resume-archetype.ts — 1 page by
-// default, up to 2 for archetypes/seniority where a second page actually
-// helps; never 3+, ever). Failing this is a FAILED BUILD, not a warning —
-// nothing gets handed back to the user.
+// it actually reads back as a resume: selectable text, every Part B heading
+// the content has data for, each on its own line and IN ORDER
+// (lib/resume-structure.ts), and at most two pages in every mode (never 3+,
+// ever). Failing this is a FAILED BUILD, not a warning; nothing gets handed
+// back to the user.
 //
 // Page count is no longer "exactly 1" — research basis: two-page resumes
 // get 2.3x more callbacks for 10+ years of experience (ResumeGo, 7,712
@@ -28,8 +27,8 @@
 // that has no selectable text at all, which is precisely the failure mode
 // this gate exists to catch.
 
-import { ResumeContent, resolveSectionSequence, ResumeSectionKey } from "./resume-schema";
-import { ResumeArchetype } from "./resume-archetype";
+import type { ResumeContent } from "./resume-schema";
+import { sectionsToRender, RESUME_HEADINGS } from "./resume-structure";
 
 export type PdfExtractionResult = {
   ok: boolean;
@@ -44,63 +43,34 @@ export type PdfExtractionResult = {
 
 // A nearly-empty trailing second page is the actual quality failure this
 // gate cares about at 2 pages — not the page count itself. Below this
-// threshold, the content should have fit on 1 page and the 2nd page reads
-// as padding/whitespace, not as a resume that earned its second page.
+// threshold, page two reads as padding unless measure-and-fill ran out of
+// whole bullets to add (then it is a warning, never a block).
 export const PAGE_TWO_MIN_FILL_PERCENT = 50;
 
-const SECTION_HEADING_TEXT: Partial<Record<ResumeSectionKey, string>> = {
-  summary: "SUMMARY",
-  keyWins: "KEY WINS",
-  projects: "RELEVANT PROJECTS",
-  selectedImpact: "KEY PROJECTS & IMPACT",
-  experience: "EXPERIENCE",
-  education: "EDUCATION",
-  skills: "SKILLS",
-  leadership: "LEADERSHIP & ACTIVITIES",
-};
-
-/** The section headings this exact resume SHOULD contain, in order — derived the same way lib/resume-docx.ts decided what to render. */
-export function expectedSectionHeadings(content: ResumeContent, archetype?: ResumeArchetype): string[] {
-  const sequence = resolveSectionSequence(content, archetype);
-  const headings: string[] = [];
-  for (const key of sequence) {
-    const label = SECTION_HEADING_TEXT[key];
-    if (!label) continue;
-    if (key === "summary" && !content.summary?.trim()) continue;
-    if (key === "keyWins" && !content.keyWins?.length) continue;
-    if (key === "projects" && !content.projects?.length) continue;
-    if (key === "selectedImpact" && !content.keyWins?.length && !content.projects?.length) continue;
-    if (key === "experience" && content.experience.length === 0) continue;
-    if (key === "education" && content.education.length === 0) continue;
-    if (key === "skills" && content.skills.length === 0) continue;
-    if (key === "leadership" && !content.leadership?.length) continue;
-    headings.push(label);
-  }
-  return headings;
+/** The headings this exact resume must show, in order: the Part B headings of every section with data (lib/resume-structure.ts). */
+export function expectedSectionHeadings(content: ResumeContent, _archetype?: unknown): string[] {
+  return sectionsToRender(content).map(k => RESUME_HEADINGS[k]);
 }
 
 /**
- * Pure check: does `text` contain every heading in `expectedHeadings`, each
- * appearing AFTER the previous one (strictly increasing index)? Case-
- * insensitive substring match — pdf-parse output sometimes normalizes
- * whitespace/case around headings depending on the PDF's internal text
- * runs, and exact-casing is not what this gate is verifying.
+ * Pure check: does `text` show every heading in `expectedHeadings` as a line
+ * of its own, each AFTER the previous one? Case-insensitive, whitespace-
+ * trimmed. Whole lines, so "years of experience" in the profile paragraph or
+ * "SECTOR EXPERIENCE" can never stand in for the EXPERIENCE heading.
  */
 export function assertSectionsInOrder(text: string, expectedHeadings: string[]): string[] {
   const errors: string[] = [];
-  const haystack = text.toUpperCase();
+  const lines = text.split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim().toUpperCase());
   let cursor = 0;
   for (const heading of expectedHeadings) {
     const needle = heading.toUpperCase();
-    const idx = haystack.indexOf(needle, cursor);
+    const idx = lines.indexOf(needle, cursor);
     if (idx !== -1) {
-      cursor = idx + heading.length;
+      cursor = idx + 1;
       continue;
     }
-    // Not found from the current cursor onward — check the whole text to
-    // tell "genuinely missing" apart from "present, but earlier than a
-    // section that should precede it."
-    if (haystack.indexOf(needle) !== -1) {
+    // Not found from the cursor onward: "genuinely missing" vs "present, but earlier than a section that should precede it".
+    if (lines.indexOf(needle) !== -1) {
       errors.push(`Section "${heading}" appears out of order (found before a section that should precede it).`);
     } else {
       errors.push(`Expected section "${heading}" not found in the extracted PDF text at all.`);
@@ -132,16 +102,13 @@ export function estimatePageTwoFillPercent(pageTexts: string[] | undefined): num
  * that's produced). Split out from the pdf-parse call itself so this stays
  * testable with fake extraction results, no real PDF required.
  *
- * `maxPages` is the CALLER-resolved ceiling for this archetype/candidate
- * (see resolveMaxPages in lib/resume-archetype.ts) — defaults to 1 so a
- * caller that doesn't pass it gets the old strict behavior, never a
- * silently looser one.
+ * `maxPages` is two for every resume (lib/resume-archetype.ts RESUME_MAX_PAGES).
  */
 export function runPdfExtractionGate(
   extracted: { text: string; numpages: number; pageTexts?: string[] },
   content: ResumeContent,
-  archetype?: ResumeArchetype,
-  maxPages: number = 1,
+  archetype?: unknown,
+  maxPages: number = 2,
   // Set only by measure-and-fill when it ran out of iterations with unused
   // bullets still in reserve: under-fill must never block export while the
   // fill could still have added content. The value is still reported.

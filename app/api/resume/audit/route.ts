@@ -3,7 +3,8 @@ import { checkRateLimit } from "../../../../lib/rate-limit";
 import { chatJSON, ProviderSettings } from "../../../../lib/ai-client";
 import { ResumeAuditResultSchema, ResumeAuditResult } from "../../../../lib/schemas";
 import { resumeAuditPrompt } from "../../../../lib/prompts";
-import { resumeContentToMarkdown, ResumeContent } from "../../../../lib/resume-schema";
+import { ResumeContent } from "../../../../lib/resume-schema";
+import { resumeContentToMarkdown } from "../../../../lib/resume-structure";
 import { ResumeArchetype } from "../../../../lib/resume-archetype";
 import { checkAtsReadability } from "../../../../lib/resume-ats-check";
 import { mergeAtsIssuesIntoDeductions } from "../../../../lib/resume-audit";
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing resumeContent or app" }, { status: 400 });
     }
 
-    const markdown = resumeContentToMarkdown(resumeContent, archetype ?? undefined);
+    const markdown = resumeContentToMarkdown(resumeContent);
     const atsResult = checkAtsReadability(markdown);
 
     const data = await chatJSON<ResumeAuditResult>(

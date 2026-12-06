@@ -212,28 +212,13 @@ describe("prompt builder snapshots", () => {
     expect(output).toContain("ANTI-HALLUCINATION RULES");
   });
 
-  it("resumePrompt applies archetype-specific section order and rules", () => {
-    const consulting = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
-    expect(consulting).toContain("summary -> experience -> skills -> education");
-    expect(consulting).toContain("The resume goes company by company and nothing else");
-    expect(consulting).not.toContain("KEY PROJECTS & IMPACT");
-
-    const ib = resumePrompt(MOCK_PROFILE, MOCK_APP, "finance_ib");
-    expect(ib).toContain('omit for this archetype (set "summary" to an empty string)');
-    expect(ib).toContain("education -> experience -> skills");
-    expect(ib).not.toContain("KEY WINS");
-  });
-
-  it("consulting never emits separate KEY WINS or RELEVANT PROJECTS instructions (combined only)", () => {
-    const consulting = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
-    expect(consulting).not.toContain("KEY WINS:");
-    expect(consulting).not.toContain("RELEVANT PROJECTS:");
-  });
-
-  it("resumePrompt leaves selection to code: JD relevance first, impact only a tiebreak, tapered by recency", () => {
-    const twoPage = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting", 2);
-    expect(twoPage).toContain("by JD relevance first, impact only as a tiebreak, tapered by recency");
-    expect(twoPage).toContain("Impact is NOT relevance");
+  it("resumePrompt carries no layout: no section order, headings, page count, certifications or band rules, for any archetype (C2)", () => {
+    for (const archetype of ["consulting", "product", "ai_ml_engineering", "finance_ib", "vc_investing", "general"] as const) {
+      const output = resumePrompt(MOCK_PROFILE, MOCK_APP, archetype);
+      expect(output, archetype).not.toMatch(/sectionOrder|sectionSequence|keyWinIds|keyWins|KEY PROJECTS|KEY WINS|RELEVANT PROJECTS|one-page|two-page|one page|two pages|education -> |summary -> /i);
+      expect(output, archetype).not.toContain('"certifications"');
+      expect(output, archetype).not.toContain('"experience": [');
+    }
   });
 
   it("resumePrompt puts the extracted JD top requirements up front and asks which bullet covers each", () => {
@@ -243,80 +228,52 @@ describe("prompt builder snapshots", () => {
     expect(out).toContain('"requirementCoverage"');
   });
 
-  it("resumePrompt lists only the eligible bullet ids when given them", () => {
+  it("resumePrompt offers every allowed bullet: no eligibility filter, only the confidentiality check", () => {
     const all = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting", 2);
-    const ids = all.match(/\[e_\w+\]/g) ?? [];
-    expect(ids.length).toBeGreaterThan(1);
-    const one = new Set([ids[0]!.slice(1, -1)]);
-    const filtered = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting", 2, { eligibleIds: one });
-    const block = filtered.split("AVAILABLE BULLETS")[1].split("---")[0];
-    expect(block.match(/\[e_\w+\]/g)).toEqual([ids[0]]);
+    const ids = all.split("AVAILABLE BULLETS")[1].match(/\[e_\w+\]/g) ?? [];
+    const bulletCount = MOCK_PROFILE.experience.flatMap(e => e.bullets.split("\n").filter(Boolean)).length;
+    expect(new Set(ids).size).toBe(bulletCount);
+    const firstText = MOCK_PROFILE.experience[0].bullets.split("\n")[0];
+    const filtered = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting", 2, { isTextAllowed: t => t !== firstText });
+    expect(new Set(filtered.split("AVAILABLE BULLETS")[1].match(/\[e_\w+\]/g) ?? []).size).toBe(bulletCount - 1);
   });
 
   it("resumePrompt ranks each engagement as ONE fact rather than selecting duplicates", () => {
-    const consulting = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
-    expect(consulting).toContain("Each engagement is ONE fact");
+    expect(resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting")).toContain("Each engagement is ONE fact");
   });
 
-  it("resumePrompt RANKS every bullet id rather than selecting or writing them (rank, don't select)", () => {
+  it("resumePrompt: the model only ranks ids, writes the profile paragraph, and orders builds, sectors and skills", () => {
     const consulting = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
+    expect(consulting).toContain("YOUR JOB, AND ONLY THIS");
     expect(consulting).toContain("RANKING RULES");
-    expect(consulting).toContain('"bulletRanking"');
-    expect(consulting).toContain("leave EMPTY");
-    expect(consulting).toContain("Text is never yours to write");
-    expect(consulting).toContain("AVAILABLE BULLETS");
-    expect(consulting).toMatch(/\[e_\w+\]/); // at least one real bullet id rendered into the prompt
+    expect(consulting).toContain("you never write or edit bullet text");
+    expect(consulting).toContain("A bullet with no number can score high when it is relevant");
+    for (const key of ['"bulletRanking"', '"buildOrder"', '"sectorOrder"', '"skillOrder"', '"summary"']) expect(consulting).toContain(key);
+    expect(consulting).toMatch(/\[e_\w+\]/);
   });
 
-  it("resumePrompt bans certifications unconditionally, for every archetype (BUG A)", () => {
-    for (const archetype of ["consulting", "product", "ai_ml_engineering", "finance_ib", "vc_investing", "general"] as const) {
-      const output = resumePrompt(MOCK_PROFILE, MOCK_APP, archetype);
-      expect(output).toContain("NEVER output a \"certifications\" field at all");
-    }
-  });
-
-  it("resumePrompt bans the model from emitting projects, Key Projects or keyWinIds: no projects section on any archetype", () => {
+  it("resumePrompt's profile paragraph: three sentences, at most 95 words, identity/years/current role, then sectors and regions, then AI builds and the venture", () => {
     const consulting = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
-    expect(consulting).toContain('Never output "projects", "keyWins", "keyWinIds", "sectionSequence" or "reserve" either');
-    expect(consulting).not.toContain('"projects": [');
-  });
-
-  it("resumePrompt's summary instructions ban meta-commentary about firm fit and generic consulting filler (BUG: fluffy summary)", () => {
-    const consulting = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
-    expect(consulting).toContain("NEVER meta-commentary about how well past firms");
+    expect(consulting).toContain("exactly three sentences, at most 95 words");
+    expect(consulting).toContain("Sentence 1: identity framed to this role");
+    expect(consulting).toContain("Sentence 2: the work, sectors and regions most relevant to this job");
+    expect(consulting).toContain("Sentence 3: building and deploying AI tools");
+    expect(consulting).toContain("No meta-commentary");
     expect(consulting).toContain('"first principles", "approaches every engagement"');
-    // The checker's own banned list is printed, not just referred to.
     expect(consulting).toContain('"passionate about"');
-    expect(consulting).toContain('"leveraged"');
-  });
-
-  it("resumePrompt's summary: at most 3 sentences / ~60 words, identity + years + current position, then concrete JD-answering experience", () => {
-    const consulting = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
-    expect(consulting).toContain("at most 3 sentences and about 60 words");
-    expect(consulting).toContain("Sentence 1: professional identity framed to the target role");
-    expect(consulting).toContain("current position");
-    expect(consulting).toContain("Sentences 2-3: the specific experiences that answer the JD TOP REQUIREMENTS");
-    expect(consulting).toContain("Do NOT copy JD wording wholesale");
+    expect(consulting).toContain("Do not copy JD wording wholesale");
+    expect(consulting).not.toContain("60 words");
   });
 
   it("resumePrompt bans any summary figure that also appears in a bullet (BUG: repeated 80% figure)", () => {
-    const consulting = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
-    expect(consulting).toContain("NEVER a figure (a $, %, or count) that also appears in any bullet");
+    expect(resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting")).toContain("NEVER a figure (a $, %, or count) that also appears in a bullet");
   });
 
-  it("resumePrompt requires JD priority extraction before writing", () => {
+  it("resumePrompt names the sub-focus before ranking", () => {
     const output = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
     expect(output).toContain("JD TOP REQUIREMENTS");
-    expect(output).toContain("targetPriorities");
-    expect(output).toContain("STEP 1 — SUB-FOCUS");
-  });
-
-  it("resumePrompt puts links in a links array, not the contact line, and bans location from the header", () => {
-    const output = resumePrompt(MOCK_PROFILE, MOCK_APP, "consulting");
-    expect(output).toContain('"links"');
-    expect(output).toContain('"email | phone"');
-    expect(output).not.toContain("email | phone | location");
-    expect(output).toContain("NEVER put location");
+    expect(output).toContain("SUB-FOCUS");
+    expect(output).toContain('"subFocus"');
   });
 
   it("resumePrompt instructs JSON output with a relevance-scored ranking of every bullet", () => {

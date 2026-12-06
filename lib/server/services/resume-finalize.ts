@@ -1,9 +1,10 @@
 import "server-only";
-// The post-selection steps shared by generation and refine, so both paths
-// produce the same company-by-company resume:
-//   skills (two JD-matched taxonomy rows), education lines, confidentiality
-//   substitutions over every field, then the summary rules (one corrective
-//   model retry, then a deterministic repair) and the generation-time gates.
+// The post-assembly steps shared by generation and refine: the profile
+// paragraph rules (one corrective model retry, then a deterministic repair),
+// substitutions on that paragraph only (the one model-authored field), and
+// the generation-time confidentiality gate over everything rendered. Skills,
+// builds, sectors and education come from the profile in
+// lib/resume-structure.ts and are never changed here.
 
 import { chatJSON, type ProviderSettings } from "../../ai-client";
 import { summaryRewritePrompt } from "../../prompts";
@@ -12,9 +13,9 @@ import type { Profile } from "../../profile";
 import type { Application } from "../../store";
 import type { ResumeArchetype } from "../../resume-archetype";
 import { applyConfidentialitySubstitutionsToResumeContent, runConfidentialityGate, renderedResumeText, type ConfidentialityGateResult } from "../../resume-confidentiality";
-import { selectResumeSkills, skillEvidence } from "../../resume-skills";
-import { finalizeEducation } from "../../resume-education";
+import { skillEvidence } from "../../resume-skills";
 import { summaryViolations, repairSummary } from "../../resume-summary";
+import { listProfileBullets } from "../../profile-bullets";
 import { keywordOverlap, tokens } from "../../resume-jd";
 import { z } from "zod";
 
@@ -26,9 +27,9 @@ export type FinalizeContext = {
   app: Application;
   archetype: ResumeArchetype;
   requirements: string[];
-  jdTerms: Set<string>;
-  aiJd: boolean;
-  technicalJd: boolean;
+  jdTerms?: Set<string>;
+  aiJd?: boolean;
+  technicalJd?: boolean;
   providerSettings?: ProviderSettings;
   // Refine passes false: no model retry, deterministic repair only.
   allowSummaryRetry?: boolean;
@@ -43,19 +44,11 @@ const SummarySchema = z.object({ summary: z.string() });
 export async function finalizeResumeContent(content: ResumeContent, ctx: FinalizeContext): Promise<{
   content: ResumeContent; summaryReport: SummaryReport; confidentialityGate: ConfidentialityGateResult;
 }> {
-  // Skills only where a SELECTED bullet evidences them.
-  const bullets = content.experience.flatMap(e => e.bullets.map(b => ({ sourceBulletId: b.sourceBulletId, text: b.text })));
-  const skills = selectResumeSkills(content.skills ?? [], { jdTerms: ctx.jdTerms, aiJd: ctx.aiJd, technicalJd: ctx.technicalJd, bullets });
-  const withSections: ResumeContent = {
-    ...content,
-    projects: [], keyWins: [], keyWinIds: [], keyWinCompanies: [],
-    skills,
-    skillEvidence: skillEvidence(skills, bullets),
-    education: finalizeEducation(content.education ?? [], ctx.profile),
-  };
-  let out = applyConfidentialitySubstitutionsToResumeContent(withSections, undefined, ctx.archetype);
+  let out = applyConfidentialitySubstitutionsToResumeContent(normalizeResumeContent(content), undefined, ctx.archetype);
+  // Which profile bullet evidences each listed skill (every listed skill is evidenced in the profile).
+  out = { ...out, skillEvidence: skillEvidence(out.skills, listProfileBullets(ctx.profile).map(b => ({ sourceBulletId: b.id, text: b.text }))) };
 
-  // SUMMARY RULES. Bullets include the reserve: export may add from it.
+  // PROFILE PARAGRAPH RULES. Bullets include the reserve: export may add from it.
   const check = {
     bulletTexts: [...out.experience.flatMap(e => e.bullets.map(b => b.text)), ...(out.reserve ?? []).map(r => r.text)],
     jdText: jdTextOf(ctx.app),
@@ -71,13 +64,12 @@ export async function finalizeResumeContent(content: ResumeContent, ctx: Finaliz
           yearsClaim: ctx.profile.yearsOfExperience ?? "", currentPosition: current ? `${current.role} at ${current.company}` : "",
           requirements: ctx.requirements,
         }) }],
-        // The summary is writing: the writing chain.
-        { temperature: 0.3, maxTokens: 300, task: "drafting" },
+        // The paragraph is writing: the writing chain.
+        { temperature: 0.3, maxTokens: 400, task: "drafting" },
         ctx.providerSettings,
         SummarySchema,
       );
-      const rewritten = normalizeResumeContent({ ...out, summary: data.summary }).summary;
-      out = applyConfidentialitySubstitutionsToResumeContent({ ...out, summary: rewritten }, undefined, ctx.archetype);
+      out = applyConfidentialitySubstitutionsToResumeContent(normalizeResumeContent({ ...out, summary: data.summary }), undefined, ctx.archetype);
     } catch (e) {
       console.warn(`[CareerOS] summary rewrite failed, repairing deterministically: ${(e as Error).message}`);
     }
@@ -88,7 +80,7 @@ export async function finalizeResumeContent(content: ResumeContent, ctx: Finaliz
     report.repaired = true;
   }
 
-  // CONFIDENTIALITY GATE over every field that reaches the resume.
+  // CONFIDENTIALITY GATE over everything that reaches the resume.
   const confidentialityGate = runConfidentialityGate(renderedResumeText(out), undefined, ctx.archetype);
   return { content: out, summaryReport: report, confidentialityGate };
 }

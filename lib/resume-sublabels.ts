@@ -12,7 +12,9 @@
 import type { ResumeBullet } from "./resume-schema";
 
 export const CONSULTING_ENGAGEMENTS_LABEL = "CONSULTING ENGAGEMENTS";
-export const AI_BUILDS_LABEL = "AI BUILDS AND PROCESS REINVENTION";
+export const AI_BUILDS_LABEL = "AI BUILDS";
+/** A role is split under the two sub-labels only with at least this many selected bullets in EACH category. */
+export const MIN_BULLETS_PER_SUBLABEL = 2;
 export type SubLabel = typeof CONSULTING_ENGAGEMENTS_LABEL | typeof AI_BUILDS_LABEL;
 
 /** The stored category decides; untagged means consulting engagement. */
@@ -28,16 +30,17 @@ type Groupable = Pick<ResumeBullet, "text" | "category" | "priority">;
 
 /**
  * A role's bullets grouped under sub-labels, or null when the role renders a
- * flat list. Sub-labels appear only on a role with bullets in BOTH
- * categories (and never on a founder role); a single-category role is flat.
- * Consulting first, then AI builds; priority order within each group.
+ * flat list. Sub-labels appear only when the role has at least
+ * MIN_BULLETS_PER_SUBLABEL selected consulting bullets AND at least that many
+ * selected AI-build bullets (never on a founder role). Consulting first, then
+ * AI builds; priority order within each group.
  */
 export function roleSubLabelGroups<B extends Groupable>(entry: { role?: string | null; bullets: B[] }): { label: SubLabel; bullets: B[] }[] | null {
   if (FOUNDER_ROLE_PATTERN.test(entry.role ?? "")) return null;
   const sorted = [...entry.bullets].sort((a, b) => a.priority - b.priority);
   const groups = ([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL] as SubLabel[])
     .map(label => ({ label, bullets: sorted.filter(b => resolveExperienceBulletLabel(b) === label) }));
-  return groups.every(g => g.bullets.length > 0) ? groups : null;
+  return groups.every(g => g.bullets.length >= MIN_BULLETS_PER_SUBLABEL) ? groups : null;
 }
 
 /** True when at least one role in the content renders sub-labels. */

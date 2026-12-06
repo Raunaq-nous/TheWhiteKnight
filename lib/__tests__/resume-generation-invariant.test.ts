@@ -67,14 +67,16 @@ function allSourceFiles(): string[] {
 }
 
 describe("resume generation invariant: every path resolves selections (no raw model-authored resume content)", () => {
-  it("every module importing resumePrompt or resumeRefinePrompt also imports resolveResumeSelections in the same file", () => {
+  it("every module importing resumePrompt or resumeRefinePrompt also imports assembleResume (or resolveResumeSelections) in the same file", () => {
     const offenders: string[] = [];
     for (const file of allSourceFiles()) {
       const source = fs.readFileSync(file, "utf-8");
       const names = importedNames(source);
       const buildsRawResume = RESUME_BUILDING_IMPORTS.some(n => names.has(n));
       if (!buildsRawResume) continue;
-      if (!names.has("resolveResumeSelections")) {
+      // Bullet text comes only from the profile: assembleResume (generation) builds
+      // every bullet from the profile's exact text; resolveResumeSelections re-resolves ids.
+      if (!names.has("assembleResume") && !names.has("resolveResumeSelections")) {
         offenders.push(path.relative(REPO_ROOT, file));
       }
     }
@@ -93,11 +95,11 @@ describe("resume generation invariant: every path resolves selections (no raw mo
     expect(importers).toEqual(["lib/server/services/resume-generation-service.ts"]);
   });
 
-  it("the shared resume-generation service itself imports both resumePrompt and resolveResumeSelections", () => {
+  it("the shared resume-generation service itself imports both resumePrompt and assembleResume (profile text only)", () => {
     const source = fs.readFileSync(path.join(REPO_ROOT, "lib/server/services/resume-generation-service.ts"), "utf-8");
     const names = importedNames(source);
     expect(names.has("resumePrompt")).toBe(true);
-    expect(names.has("resolveResumeSelections")).toBe(true);
+    expect(names.has("assembleResume")).toBe(true);
   });
 
   it("draft-service.ts (the automation autopilot path) no longer builds a resume directly — it calls the shared, evaluator-gated pipeline", () => {

@@ -5,9 +5,7 @@ import { ResumeContent } from "./resume-schema";
 import { BulletCandidate } from "./profile-bullet-quality";
 import { computeBulletRelevanceHints, renderRelevanceHintsBlock, rankProfileForResume } from "./resume-bullet-relevance";
 import { renderAvailableBulletsBlock } from "./profile-bullets";
-import { budgetForMaxPages, ResumeBudget } from "./resume-budget";
-import { SKILLS_TAXONOMY, SKILLS_MAX_ROWS, SKILLS_MAX_ITEMS } from "./resume-skills";
-import { SUMMARY_TARGET_WORDS, SUMMARY_MAX_WORDS, bannedSummaryPhrases, figuresInBullets } from "./resume-summary";
+import { SUMMARY_MAX_WORDS, bannedSummaryPhrases, figuresInBullets } from "./resume-summary";
 import { listProfileBullets } from "./profile-bullets";
 
 export type GenerationAction = "resume" | "cover-letter" | "executive-summary" | "problem-solver" | "skill-gap" | "outreach-hm" | "linkedin-dm" | "ceo-cold-email" | "referral-dm" | "refine";
@@ -198,64 +196,11 @@ STYLE RULES:
 - Banned: "passionate about", "results-oriented", "proven track record", "leveraged", "spearheaded", "facilitated", "synergies", "cutting-edge", "innovative solutions", "self-starter".
 - Vary verbs. Do not start two consecutive bullets with the same word.`;
 
-function resumeOutputFormatInstructions(budget: ResumeBudget, mode: "rank" | "select" = "select"): string {
-  if (mode === "rank") return rankOutputFormatInstructions();
-  return `OUTPUT — a single JSON object, nothing before or after, matching exactly this shape:
-{
-  "name": string,
-  "contactLine": string (pre-joined "email | phone" ONLY — NEVER include location, "open to" preferences, or links in this string; links go in the links array),
-  "links": [ { "label": string, "url": string } ] (LinkedIn, Portfolio, GitHub from the profile — copy URLs exactly; omit key entirely if the profile has none),
-  "summary": string (the ONLY field you write freely — everything else below is selected by id, see SELECTION, NOT WRITING),
-  "targetPriorities": string[] (the 3-5 things this JD most values, from your Step 1 analysis),
-  "subFocus": string (the specific sub-focus/practice-area of THIS role within its archetype, from your Step 1 analysis — 1 short phrase, e.g. "Capital Excellence: capital project delivery, cost/schedule optimization"),
-  "keyWinIds": string[] (optional — only when the archetype instructions call for a Key Wins/Key Projects & Impact band; omit key entirely otherwise; ids from AVAILABLE BULLETS, most relevant first, up to ${budget.keyImpactMaxItems} combined with "projects" below),
-  "keyWins": [] (leave as an empty array — the system fills this in from keyWinIds; do not write text here),
-  "sectionOrder": "education-first" | "experience-first",
-  "experience": [ { "company": string, "role": string, "tenure": string, "location": string, "bullets": [ { "sourceBulletId": string, "text": "", "priority": number } ] } ] (2-${budget.bulletsPerRoleMax} bullets per entry, one per distinct engagement — see SELECTION, NOT WRITING),
-  "education": [ { "institution": string, "degree": string, "field": string, "years": string, "gpa": string (optional), "achievements": string[] (optional) } ],
-  "skills": [ { "category": string, "items": string[] } ],
-  "projects": [ { "sourceBulletId": string, "name": "", "description": "", "repoUrl": null } ] (optional, omit key entirely if not used — name/description/repoUrl are filled in by the system from sourceBulletId, leave them empty)
-}
-
-NEVER output a "certifications" field at all, under any circumstances — omit the key entirely regardless of what the profile contains.
-
-Do NOT output a "sectionSequence" field — the system sets the final section order from the archetype spec.
-
-BULLET PRIORITY — every bullet needs a "priority" integer: 1 = most relevant to this JD, must survive any cut. Higher numbers = progressively safer to cut first if the page runs long. Rank every bullet honestly; do not mark everything priority 1.
-
-Output the JSON now. No preamble, no markdown code fence, no explanation.`;
-}
-
-// Generation output: the model RANKS every bullet id by JD relevance and
-// writes only the summary; code builds the selection (lib/resume-fill.ts).
-function rankOutputFormatInstructions(): string {
-  return `OUTPUT — a single JSON object, nothing before or after, matching exactly this shape:
-{
-  "name": string,
-  "contactLine": string (pre-joined "email | phone" ONLY — NEVER include location, "open to" preferences, or links in this string; links go in the links array),
-  "links": [ { "label": string, "url": string } ] (LinkedIn, Portfolio, GitHub from the profile — copy URLs exactly; omit key entirely if the profile has none),
-  "summary": string (the ONLY field you write freely — see PROFILE SUMMARY),
-  "targetPriorities": string[] (the JD TOP REQUIREMENTS above, in order),
-  "subFocus": string (the specific sub-focus/practice-area of THIS role within its archetype — 1 short phrase),
-  "bulletRanking": [ { "sourceBulletId": string, "relevance": number } ] (EVERY id in AVAILABLE BULLETS, each exactly once, most relevant first; relevance 0-100 — see RANKING RULES),
-  "requirementCoverage": [ { "requirement": string, "sourceBulletId": string | null } ] (one entry per JD TOP REQUIREMENT, in order: the single id that best evidences it, or null if none does),
-  "sectionOrder": "education-first" | "experience-first",
-  "experience": [] (leave EMPTY — the system builds Experience from bulletRanking),
-  "education": [ { "institution": string, "degree": string, "field": string, "years": string, "gpa": string (optional) } ],
-  "skills": [ { "category": string, "items": string[] } ] (see SKILLS)
-}
-
-NEVER output a "certifications" field at all, under any circumstances. Never output "projects", "keyWins", "keyWinIds", "sectionSequence" or "reserve" either: the system sets those.
-
-Output the JSON now. No preamble, no markdown code fence, no explanation.`;
-}
-
 export type ResumePromptOptions = {
   // Step 0's extracted top requirements (lib/server/services/jd-requirements.ts).
   topRequirements?: string[];
-  // AVAILABLE BULLETS is limited to these ids (quality-eligible bullets);
-  // all ids when omitted.
-  eligibleIds?: Set<string>;
+  // A bullet or build whose text fails the confidentiality check is never offered (checks only; no text is changed).
+  isTextAllowed?: (text: string) => boolean;
   // Set on the ONE regeneration after the fresh-context evaluator failed
   // the previous draft (lib/server/services/evaluator.ts).
   evaluatorFindings?: string[];
@@ -279,22 +224,33 @@ export function evaluatorFindingsBlock(findings: string[] | null | undefined): s
   return `\n\nAN INDEPENDENT REVIEWER FAILED THE PREVIOUS DRAFT. Fix every one of these findings in this draft, using only true facts from the profile:\n${findings.map(f => `- ${f}`).join("\n")}\n`;
 }
 
-export function resumePrompt(profile: Profile, app: Application, archetype: ResumeArchetype, maxPages: number = 1, opts: ResumePromptOptions = {}): string {
-  const atsKeywords = app.jdParsed?.keywords?.join(", ") ?? "";
+const FOUNDER_TITLE = /\b(co-?founder|founder)\b/i;
+
+/**
+ * The resume prompt. The model does three things only: ranks every bullet id
+ * by relevance to this job, writes the three-sentence PROFILE paragraph, and
+ * orders the builds, sectors and skills. Structure, headings, page count and
+ * every bullet's text are fixed by code (lib/resume-structure.ts).
+ */
+export function resumePrompt(profile: Profile, app: Application, archetype: ResumeArchetype, _maxPages: number = 2, opts: ResumePromptOptions = {}): string {
   const spec = RESUME_SPECS[archetype];
-  const budget = budgetForMaxPages(maxPages);
   const requirements: string[] = (opts.topRequirements?.length ? opts.topRequirements : app.jdParsed?.keyRequirements ?? []).slice(0, 5);
-  // Deterministic pre-ranking: every entry's bullets reordered by JD
-  // relevance first (impact only breaks ties). Nothing is dropped.
+  // Deterministic pre-ranking: every entry's bullets reordered by JD relevance first. Nothing is dropped.
   const rankedProfile = rankProfileForResume(profile, app, archetype);
   const relevanceHintsBlock = renderRelevanceHintsBlock(computeBulletRelevanceHints(rankedProfile, app));
-  const availableBulletsBlock = renderAvailableBulletsBlock(rankedProfile, opts.eligibleIds);
-  const current = rankedProfile.experience[0];
+  const allowed = (t: string) => !opts.isTextAllowed || opts.isTextAllowed(t);
+  const refs = listProfileBullets(rankedProfile).filter(b => allowed(b.text));
+  const bulletIds = new Set(refs.filter(b => b.sourceType === "experience").map(b => b.id));
+  const availableBulletsBlock = renderAvailableBulletsBlock(rankedProfile, bulletIds);
+  const builds = refs.filter(b => b.sourceType === "project");
+  const sectors = (profile.sectorExperience ?? []).filter(s => s.sector?.trim());
+  const skills = Object.entries(profile.skills ?? {}).filter(([c, v]) => c.trim() && (v ?? "").trim());
+  const current = rankedProfile.experience.find(e => !e.excludeFromResume);
   const currentPosition = current ? `${current.role} at ${current.company}` : "";
-  const summaryFigures = figuresInBullets(listProfileBullets(rankedProfile).filter(b => !opts.eligibleIds || opts.eligibleIds.has(b.id)).map(b => b.text));
-  const skillRows = Object.entries(SKILLS_TAXONOMY).map(([cat, items]) => `- ${cat}: ${items.join(", ")}`).join("\n");
+  const venture = rankedProfile.experience.find(e => FOUNDER_TITLE.test(e.role ?? ""));
+  const summaryFigures = figuresInBullets(refs.filter(b => b.sourceType === "experience").map(b => b.text));
 
-  return `You are a senior resume strategist specializing in ${spec.label} hiring. Build a tailored resume for ${profile.name} applying for the ${app.role} role at ${app.company}.
+  return `You are a senior resume strategist for ${spec.label} hiring, preparing ${profile.name}'s resume for the ${app.role} role at ${app.company}.
 
 ${buildProfileContext(rankedProfile)}
 
@@ -305,61 +261,65 @@ ${buildJDContext(app)}
 ---
 
 JD TOP REQUIREMENTS (extracted before this step; everything below is judged against these, in this order):
-${requirements.length ? requirements.map((r, i) => `${i + 1}. ${r}`).join("\n") : "(none could be extracted: the JD text is thin; rank by the role title and parsed JD above)"}
+${requirements.length ? requirements.map((r, i) => `${i + 1}. ${r}`).join("\n") : "(none could be extracted: the JD text is thin; judge by the role title and parsed JD above)"}
 
 ${relevanceHintsBlock ? `---\n\n${relevanceHintsBlock}` : ""}
 
 ---
 
-AVAILABLE BULLETS — rank EVERY one of these ids in "bulletRanking". These are the quality-eligible bullets (each has an outcome); nothing outside this list can appear:
+AVAILABLE BULLETS (rank EVERY id in "bulletRanking"):
 ${availableBulletsBlock}
 
-${atsKeywords ? `ATS KEYWORDS — the summary may use these where true: ${atsKeywords}` : ""}
-
+${builds.length ? `BUILDS (order EVERY id in "buildOrder", most relevant to this job first):\n${builds.map(b => `  [${b.id}] ${b.sourceId}: ${b.text}`).join("\n")}\n` : ""}
+${sectors.length ? `SECTORS (order EVERY name in "sectorOrder", most relevant first):\n${sectors.map(s => `  - ${s.sector}: ${s.items}`).join("\n")}\n` : ""}
+${skills.length ? `SKILLS (order every category in "skillOrder", most relevant first, and within each category order its items most relevant first; use only these names and items):\n${skills.map(([c, v]) => `  - ${c}: ${v}`).join("\n")}\n` : ""}
 ---
 
 ${RESUME_BASE_RULES}
 
-HOW THIS RESUME IS BUILT — read before anything else:
-- The resume goes company by company and nothing else: summary, then each employer with its bullets, then skills and education. There is no Key Projects band and no projects section; every build is an experience bullet under its own employer.
-- You RANK every id by relevance to THIS JD in "bulletRanking". Code selects from your ranking: by JD relevance first, impact only as a tiebreak, tapered by recency (the current role carries its full relevant set, the previous role the next most, older roles 3-4, the oldest 2). Text is never yours to write: the exact profile text behind each id is used.
-- The ONLY field you write freely is "summary".
+YOUR JOB, AND ONLY THIS:
+1. Rank every bullet id by relevance to THIS job. Code selects whole bullets from your ranking and uses each bullet's exact profile text; you never write or edit bullet text.
+2. Write the PROFILE paragraph (below). It is the only text you write.
+3. Order the builds, sectors and skills by relevance to this job.
 
-STEP 1 — SUB-FOCUS (before ranking). Two roles in the same archetype can want completely different evidence and must NOT produce interchangeable resumes. Identify the SPECIFIC sub-focus or practice area of THIS role beyond the generic archetype — e.g. a "Capital Excellence" consulting role is about capital project delivery, cost/schedule optimization and capital allocation; a "Performance Improvement" role at the same firm is about operational turnaround and cost reduction. Name it in "subFocus". Then rank using the sub-focus (not the generic archetype) as the lens, together with the JD TOP REQUIREMENTS: start from the pre-ranked order above and apply the sub-focus lens.
+SUB-FOCUS (before ranking). Two roles of the same kind can want very different evidence. Name the specific sub-focus or practice area of THIS role in "subFocus" (one short phrase) and use it, with the JD TOP REQUIREMENTS, as the lens for ranking.
 
-RANKING RULES — relevance is 0-100, judged ONLY against the JD TOP REQUIREMENTS and the role's sub-focus, and must discriminate:
+RANKING RULES: relevance is 0-100, judged ONLY against the JD TOP REQUIREMENTS and the sub-focus, and must discriminate:
 - 85-100: directly evidences one of the top requirements.
-- 60-84: clearly relevant to a top requirement, or to the role's sub-focus.
-- 40-59: adjacent: real, transferable evidence for this JD.
-- 0-39: not relevant to this JD. Bullets below 40 are only used to keep an employer from showing empty.
-- Impact is NOT relevance. A heavily quantified bullet about unrelated work scores low. Two equally relevant bullets are separated by impact in code; you do not need to.
+- 60-84: clearly relevant to a top requirement, or to the sub-focus.
+- 40-59: adjacent, transferable evidence for this job.
+- 0-39: not relevant to this job.
+- Relevance is not impact: a heavily quantified bullet about unrelated work scores low. A bullet with no number can score high when it is relevant.
 - Each engagement is ONE fact: when two ids describe the same engagement, rank the fuller one higher and the other much lower.
 - "requirementCoverage": for each top requirement, the single id that best evidences it, or null. Do not force a weak match.
 
-PROFILE SUMMARY — ${spec.summaryAllowed ? `at most 3 sentences and about ${SUMMARY_TARGET_WORDS} words in total (never more than ${SUMMARY_MAX_WORDS}):
-1. Sentence 1: professional identity framed to the target role (${app.role}), ${profile.yearsOfExperience ? `"${profile.yearsOfExperience}" years of experience (use exactly this figure)` : "years of experience"}, and current position (${currentPosition || "the current role"}).
-2. Sentences 2-3: the specific experiences that answer the JD TOP REQUIREMENTS, stated concretely: what was done, for whom, in which sector or geography. Name the work; no adjectives about the candidate.
-- NEVER use any of these words or phrases (the checker rejects each one, even inside a longer word): "first principles", "approaches every engagement", ${bannedSummaryPhrases().map(p => `"${p}"`).join(", ")}. NEVER meta-commentary about how well past firms or experience "match" this role.
-- NEVER a figure (a $, %, or count) that also appears in any bullet: the bullets carry the numbers; the summary carries the positioning. ${summaryFigures.length ? `The bullets already carry these numbers, so none of them may appear in the summary: ${summaryFigures.join(", ")}. ` : ""}Only the years-of-experience claim in sentence 1 may contain a number.
-- Do NOT copy JD wording wholesale: describe the candidate's real work in the candidate's own terms.` : `omit for this archetype (set "summary" to an empty string).`}
+EMPHASIS FOR THIS KIND OF ROLE (${spec.label}):
+- Put forward: ${spec.emphasize}
+- Do not put forward: ${spec.omit}
+- What screeners look for: ${spec.whatScreenersWant}
+- Language: ${spec.languageConventions}
 
-SKILLS — at most ${SKILLS_MAX_ROWS} rows of at most ${SKILLS_MAX_ITEMS} items, ONLY items that match the JD TOP REQUIREMENTS, copied exactly from this taxonomy (category names included). Include the Technical row only for a technical role. Never generic filler ("Strategic Initiatives", "Business Development", "Data Analysis"):
-${skillRows}
+PROFILE PARAGRAPH ("summary"): exactly three sentences, at most ${SUMMARY_MAX_WORDS} words in total.
+1. Sentence 1: identity framed to this role (${app.role}), ${profile.yearsOfExperience ? `"${profile.yearsOfExperience}" years of experience (use exactly this figure)` : "years of experience"}, and current role (${currentPosition || "the current role"}).
+2. Sentence 2: the work, sectors and regions most relevant to this job, the most relevant listed first, stated concretely.
+3. Sentence 3: building and deploying AI tools${venture ? `, and the venture founded (${venture.company})` : ""}.
+- No meta-commentary about fit or about how past firms "match" this role. No adjectives about the candidate.
+- NEVER use any of these words or phrases (the checker rejects each one, even inside a longer word): "first principles", "approaches every engagement", ${bannedSummaryPhrases().map(p => `"${p}"`).join(", ")}.
+- NEVER a figure (a $, %, or count) that also appears in a bullet. ${summaryFigures.length ? `The bullets already carry these numbers, so none of them may appear in the paragraph: ${summaryFigures.join(", ")}. ` : ""}Only the years claim in sentence 1 may contain a number.
+- Do not copy JD wording wholesale (no run of six words taken from the JD). No em dashes.
 
-EDUCATION — copy institution, degree, field and years exactly from the profile; no achievements (the system adds the approved education lines).
+${playbookBlock(opts.playbookRules)}${evaluatorFindingsBlock(opts.evaluatorFindings)}OUTPUT: a single JSON object, nothing before or after, exactly this shape:
+{
+  "subFocus": string,
+  "summary": string,
+  "bulletRanking": [ { "sourceBulletId": string, "relevance": number } ] (EVERY id in AVAILABLE BULLETS, each exactly once, most relevant first),
+  "requirementCoverage": [ { "requirement": string, "sourceBulletId": string | null } ] (one per JD TOP REQUIREMENT, in order),
+  "buildOrder": string[] (EVERY build id, most relevant first),
+  "sectorOrder": string[] (EVERY sector name, most relevant first),
+  "skillOrder": [ { "category": string, "items": string[] } ] (every skill category with its items, most relevant first)
+}
 
-CERTIFICATIONS: NEVER include, for any archetype.
-
-ARCHETYPE — ${spec.label}:
-- SECTION ORDER (enforced by the renderer): ${spec.sectionSequence.join(" -> ")}.
-- WHAT SCREENERS WANT: ${spec.whatScreenersWant}
-- LANGUAGE CONVENTIONS: ${spec.languageConventions}
-
-HEADER: the contactLine carries ONLY email | phone. NEVER put location or "open to" preferences anywhere in the header.
-
-LINKS: put LinkedIn/Portfolio/GitHub URLs from the profile in the "links" array (label + exact URL).
-
-${playbookBlock(opts.playbookRules)}${evaluatorFindingsBlock(opts.evaluatorFindings)}${resumeOutputFormatInstructions(budget, "rank")}`;
+Output the JSON now. No preamble, no markdown code fence, no explanation.`;
 }
 
 /**
@@ -483,53 +443,66 @@ RULES:
 Return JSON only: {"summary": string}`;
 }
 
+/**
+ * Refining a resume: the model changes the ranking, the profile paragraph or
+ * the order of builds, sectors and skills as the instruction asks. Same
+ * output as resumePrompt; structure and bullet text stay fixed by code.
+ */
 export function resumeRefinePrompt(
   profile: Profile,
   app: Application,
   archetype: ResumeArchetype,
   currentContent: ResumeContent,
   instruction: string,
-  maxPages: number = 1,
+  _maxPages: number = 2,
 ): string {
   const spec = RESUME_SPECS[archetype];
-  const budget = budgetForMaxPages(maxPages);
-  const availableBulletsBlock = renderAvailableBulletsBlock(profile);
-  return `You are refining a ${spec.label} resume for ${profile.name} applying to the ${app.role} role at ${app.company}.
+  const refs = listProfileBullets(profile);
+  const bulletIds = new Set(refs.filter(b => b.sourceType === "experience").map(b => b.id));
+  const current = {
+    summary: currentContent.summary,
+    bulletsByRole: currentContent.experience.map(e => ({ company: e.company, ids: [...e.bullets].sort((a, b) => a.priority - b.priority).map(b => b.sourceBulletId) })),
+    buildOrder: (currentContent.projects ?? []).map(p => p.sourceBulletId),
+    sectorOrder: (currentContent.sectors ?? []).map(x => x.sector),
+    skillOrder: currentContent.skills,
+  };
+  return `You are refining ${profile.name}'s resume for the ${app.role} role at ${app.company} (${spec.label}).
 
 ${buildProfileContext(profile)}
 
 ---
 
-AVAILABLE BULLETS — every "sourceBulletId" you output in "experience", "projects", or "keyWinIds" MUST be one of these exact ids:
-${availableBulletsBlock}
+AVAILABLE BULLETS (every id in "bulletRanking" must be one of these):
+${renderAvailableBulletsBlock(profile, bulletIds)}
 
----
+BUILDS: ${refs.filter(b => b.sourceType === "project").map(b => `[${b.id}] ${b.sourceId}`).join("; ") || "(none)"}
 
-CURRENT RESUME (JSON):
-${JSON.stringify(currentContent, null, 2)}
+CURRENT RESUME (what is selected now, in order):
+${JSON.stringify(current, null, 2)}
 
----
-
-USER REFINEMENT INSTRUCTION:
+USER REFINEMENT INSTRUCTION (apply only this):
 ${instruction}
 
 ---
 
 ${RESUME_BASE_RULES}
 
-SELECTION, NOT WRITING — experience bullets, projects, and key wins are SELECTED by "sourceBulletId" from AVAILABLE BULLETS above, never authored. The current resume's existing sourceBulletId values are already valid selections; keep them as-is for anything the instruction doesn't touch. Only "summary" is free text.
+You change only what the instruction asks: the ranking of bullet ids (code selects whole bullets from it, with their exact profile text), the PROFILE paragraph, or the order of builds, sectors and skills. Bullets the current resume shows keep high relevance unless the instruction says otherwise. The structure, headings and page count are fixed; you cannot change them.
 
-RULES:
-1. Apply ONLY what the instruction requests. Do not rewrite parts that were not mentioned.
-2. NEVER invent facts, metrics, education, or experience not in the CANDIDATE PROFILE.
-3. Education, company names, and tenures must remain exactly as in the profile unless the instruction specifically targets them.
-4. Keep every experience entry present (you may add/remove/reprioritize bullet ids, never drop an entire entry) unless the instruction says otherwise.
-5. Preserve the "priority" ranking convention: 1 = most relevant, higher = more cuttable. Re-rank if the instruction changes emphasis (e.g. "emphasize AI" should lower the priority number on AI-relevant bullets).
-6. Preserve the existing "subFocus" and "targetPriorities" fields unless the instruction specifically asks to change what this resume targets.
+PROFILE PARAGRAPH ("summary"): exactly three sentences, at most ${SUMMARY_MAX_WORDS} words: identity, years and current role; the most relevant work, sectors and regions; building and deploying AI tools and the founded venture. No meta-commentary, no em dashes, none of: ${bannedSummaryPhrases().map(p => `"${p}"`).join(", ")}.
 
-ARCHETYPE reference (still applies unless the instruction overrides it): section order ${spec.sectionOrder}, summary ${spec.summaryAllowed ? "allowed" : "omitted"}, certifications: ${spec.certificationPolicy}, mandatory sections: ${spec.mandatorySections.join(", ")}, never include: ${spec.omittedSections.length > 0 ? spec.omittedSections.join(", ") : "(none)"}
+OUTPUT: a single JSON object, exactly this shape:
+{
+  "subFocus": string,
+  "summary": string,
+  "bulletRanking": [ { "sourceBulletId": string, "relevance": number } ] (EVERY available id, 0-100, most relevant first),
+  "requirementCoverage": [ { "requirement": string, "sourceBulletId": string | null } ],
+  "buildOrder": string[],
+  "sectorOrder": string[],
+  "skillOrder": [ { "category": string, "items": string[] } ]
+}
 
-${resumeOutputFormatInstructions(budget)}`;
+Output the JSON now. No preamble, no markdown code fence, no explanation.`;
 }
 
 export function coverLetterPrompt(profile: Profile, app: Application): string {

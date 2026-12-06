@@ -23,6 +23,7 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ResumeContent } from "./resume-schema";
+import { buildResumePlan, planNodeText } from "./resume-structure";
 
 export type ForbiddenTermRule = {
   // The term as reported in a gate failure. Matched literally and
@@ -111,46 +112,18 @@ export function applyConfidentialitySubstitutions(
 }
 
 /**
- * Applies applyConfidentialitySubstitutions to EVERY string field of a
- * ResumeContent — summary, every experience bullet, every skill item,
- * project description, key win, leadership bullet, education achievement.
- * Run this at GENERATION time (see resume-generation-service.ts) so the
- * ResumeContent that actually gets stored/returned is already clean — a
- * blocked term like "$10.45B" should never reach a rendered/stored resume
- * in the first place. runConfidentialityGate at export time remains the
- * hard backstop in case anything still slips through (e.g. a docx/pdf
- * conversion artifact, or a rule added after this content was generated).
+ * Applies the substitutions to the ONE model-authored field, the profile
+ * paragraph. Every other field (bullets, builds, sectors, skills, education)
+ * is the profile's own text and is never changed: the confidentiality gate
+ * only CHECKS it, and a bullet that would fail is never selected
+ * (lib/resume-structure.ts isTextAllowed).
  */
 export function applyConfidentialitySubstitutionsToResumeContent(
   content: ResumeContent,
   config: ProfileRulesConfig = loadProfileRulesConfig(),
   archetype?: string,
 ): ResumeContent {
-  const clean = (s: string) => applyConfidentialitySubstitutions(s, config, archetype);
-  return {
-    ...content,
-    summary: clean(content.summary),
-    experience: content.experience.map(e => ({
-      ...e,
-      company: clean(e.company),
-      role: clean(e.role),
-      scope: e.scope ? clean(e.scope) : e.scope,
-      bullets: e.bullets.map(b => ({ ...b, text: clean(b.text) })),
-    })),
-    skills: content.skills.map(g => ({ ...g, items: g.items.map(clean) })),
-    projects: content.projects?.map(p => ({ ...p, description: clean(p.description) })),
-    keyWins: content.keyWins?.map(clean),
-    leadership: content.leadership?.map(clean),
-    education: content.education.map(ed => ({
-      ...ed,
-      institution: clean(ed.institution),
-      degree: clean(ed.degree),
-      field: ed.field ? clean(ed.field) : ed.field,
-      achievements: ed.achievements?.map(clean),
-    })),
-    links: content.links?.map(l => ({ ...l, label: clean(l.label) })),
-    reserve: content.reserve?.map(r => ({ ...r, text: clean(r.text) })),
-  };
+  return { ...content, summary: applyConfidentialitySubstitutions(content.summary, config, archetype) };
 }
 
 export type ConfidentialityGateResult = {
@@ -298,21 +271,7 @@ export async function extractDocxText(docxBuffer: Buffer): Promise<string> {
   return xml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-/**
- * Every string that can reach a rendered resume, joined: summary, scope
- * lines, every bullet, skills, education (including its notes), links,
- * key wins, projects and leadership. The generation-time confidentiality
- * gate runs over this, so no field (the summary included) escapes it.
- */
+/** Every string that reaches the rendered resume, in render order (the same plan every renderer draws). */
 export function renderedResumeText(c: ResumeContent): string {
-  return [
-    c.name, c.contactLine, c.summary,
-    ...(c.links ?? []).flatMap(l => [l.label, l.url]),
-    ...(c.keyWins ?? []),
-    ...(c.projects ?? []).map(p => `${p.name} ${p.description}`),
-    ...c.experience.flatMap(e => [e.company, e.role, e.tenure, e.location ?? "", e.scope ?? "", ...e.bullets.map(b => b.text)]),
-    ...c.skills.flatMap(s => [s.category, ...s.items]),
-    ...c.education.flatMap(ed => [ed.institution, ed.degree, ed.field ?? "", ed.years, ...(ed.achievements ?? [])]),
-    ...(c.leadership ?? []),
-  ].filter(Boolean).join("\n");
+  return [...buildResumePlan(c).map(planNodeText), ...(c.links ?? []).map(l => l.url)].filter(Boolean).join("\n");
 }

@@ -15,8 +15,9 @@ import { queueDM, queueOutreach, queueCEOEmail, scheduleFollowUp } from "../../l
 import { ContactsPanel } from "../contacts-panel";
 import { FormQASection } from "../form-qa-section";
 import { ProfileEnrichmentBanner, ProfileSuggestion } from "../profile-enrichment-banner";
-import { ResumeContent, resumeContentToMarkdown } from "../../lib/resume-schema";
-import { ResumeArchetype, RESUME_ARCHETYPE_LABELS, withArchetypeSequence, resolveConfiguredMaxPages, resolveTargetArchetypeKey } from "../../lib/resume-archetype";
+import { ResumeContent } from "../../lib/resume-schema";
+import { resumeContentToMarkdown, restructureContent } from "../../lib/resume-structure";
+import { ResumeArchetype, RESUME_ARCHETYPE_LABELS, resolveConfiguredMaxPages, resolveTargetArchetypeKey } from "../../lib/resume-archetype";
 import { ResumeExportView } from "../resume-document";
 import { extractProfileData } from "../../lib/profile-enrichment";
 import { diffExtractionAgainstProfile, MergeDiffItem } from "../../lib/profile-merge";
@@ -93,13 +94,10 @@ function ApplicationDetail() {
         setResumeArchetypeUsed(found.resumeArchetype);
       }
       if (found.resumeContent) {
-        // BUG A: a resume saved before sectionSequence existed (or from any
-        // stale record) must never render in legacy order — re-stamp it
-        // against the CURRENT archetype spec the moment it's loaded, before
-        // anything renders, rather than relying only on the render path's
-        // own fallback.
-        const needsRenormalize = !found.resumeContent.sectionSequence?.length && found.resumeArchetype;
-        setResumeContent(needsRenormalize ? withArchetypeSequence(found.resumeContent, found.resumeArchetype!) : found.resumeContent);
+        // Any saved resume, one from an earlier layout included, is shown in
+        // the one structure (lib/resume-structure.ts) from the profile.
+        const prof = getProfile();
+        setResumeContent(prof ? restructureContent(found.resumeContent, { profile: prof }) : found.resumeContent);
       }
     }
     setLoadingApp(false);
@@ -165,7 +163,7 @@ function ApplicationDetail() {
   // flow below and given its own handler + render surface (ResumeExportView).
   const persistResumeContent = async (data: ResumeContent, archetype: ResumeArchetype, audit?: ResumeAuditResult | null, atsReadable?: boolean | null, evaluation?: ArtifactEvaluation | null): Promise<boolean> => {
     if (!app) return false;
-    const md = resumeContentToMarkdown(data, archetype);
+    const md = resumeContentToMarkdown(data);
     // Only touch resumeAudit when a fresh one was actually produced (the
     // interactive builder path) — leave whatever's already stored alone for
     // callers (refine, plain generate) that don't score every edit.
@@ -1023,9 +1021,9 @@ window.addEventListener('load', function() {
                   SAVED RESUME{resumeArchetypeUsed ? ` — ${RESUME_ARCHETYPE_LABELS[resumeArchetypeUsed]}` : ""}
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px" }} onClick={() => { navigator.clipboard.writeText(resumeContentToMarkdown(resumeContent, resumeArchetypeUsed ?? undefined)); }}>COPY</button>
+                  <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px" }} onClick={() => { navigator.clipboard.writeText(resumeContentToMarkdown(resumeContent)); }}>COPY</button>
                   <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px" }} onClick={() => {
-                    const md = resumeContentToMarkdown(resumeContent, resumeArchetypeUsed ?? undefined);
+                    const md = resumeContentToMarkdown(resumeContent);
                     const filename = `${app.company.toLowerCase().replace(/\s+/g, "-")}-${app.role.toLowerCase().replace(/\s+/g, "-")}-resume.md`;
                     const blob = new Blob([md], { type: "text/markdown" });
                     const url = URL.createObjectURL(blob);
@@ -1539,7 +1537,7 @@ window.addEventListener('load', function() {
           const resumeExport = { ...m, archetype: resumeArchetypeUsed ?? null, exportedAt: new Date().toISOString() };
           // Persist the content that was actually exported together with its
           // measurement in ONE write, so the measurement is never cleared.
-          const md = resumeContentToMarkdown(exported, resumeArchetypeUsed ?? undefined);
+          const md = resumeContentToMarkdown(exported);
           setResumeContent(exported);
           setSavedResume(md);
           setApp(prev => prev ? { ...prev, resumeContent: exported, resumeMarkdown: md, resumeExport } : prev);

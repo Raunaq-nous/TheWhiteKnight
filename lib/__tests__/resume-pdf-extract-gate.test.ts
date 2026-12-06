@@ -9,26 +9,25 @@ function baseContent(overrides: Partial<ResumeContent> = {}): ResumeContent {
   return {
     name: "Jordan Lee",
     contactLine: "jordan@example.com | 555-0100",
-    summary: "Five years shipping AI products.",
-    sectionOrder: "experience-first",
-    sectionSequence: ["summary", "experience", "education", "skills"],
+    summary: "Five years of experience shipping AI products.",
     experience: [{ company: "Acme AI", role: "Senior PM", tenure: "2021 - Present", location: "", bullets: [{ sourceBulletId: "e_1", text: "Led a launch, 32% growth.", priority: 1 }] }],
     education: [{ institution: "MIT", degree: "B.S.", field: null, years: "2014 - 2018" }],
     skills: [{ category: "Product", items: ["Roadmapping"] }],
     projects: [],
-    keyWins: [],
-    keyWinIds: [],
     ...overrides,
   } as ResumeContent;
 }
 
 describe("expectedSectionHeadings", () => {
-  it("returns headings only for sections that actually have content, in resolveSectionSequence order", () => {
-    expect(expectedSectionHeadings(baseContent())).toEqual(["SUMMARY", "EXPERIENCE", "EDUCATION", "SKILLS"]);
+  it("returns the Part B headings of the sections with data, in the one order", () => {
+    expect(expectedSectionHeadings(baseContent())).toEqual(["PROFILE", "EXPERIENCE", "SKILLS AND CERTIFICATIONS", "EDUCATION AND PUBLICATIONS"]);
+    expect(expectedSectionHeadings(baseContent({
+      projects: [{ sourceBulletId: "p1", name: "T", description: "d" }], sectors: [{ sector: "Energy", items: ["Solar"] }],
+    }))).toEqual(["PROFILE", "EXPERIENCE", "INDEPENDENT BUILDS", "SECTOR EXPERIENCE", "SKILLS AND CERTIFICATIONS", "EDUCATION AND PUBLICATIONS"]);
   });
 
-  it("omits a heading for an empty section (e.g. no summary written)", () => {
-    expect(expectedSectionHeadings(baseContent({ summary: "" }))).toEqual(["EXPERIENCE", "EDUCATION", "SKILLS"]);
+  it("omits a heading for an empty section (e.g. no profile paragraph written)", () => {
+    expect(expectedSectionHeadings(baseContent({ summary: "" }))).toEqual(["EXPERIENCE", "SKILLS AND CERTIFICATIONS", "EDUCATION AND PUBLICATIONS"]);
   });
 });
 
@@ -49,6 +48,11 @@ describe("assertSectionsInOrder", () => {
     expect(errors.some(e => /"EXPERIENCE" not found/.test(e))).toBe(true);
   });
 
+  it("matches whole lines: 'years of experience' or SECTOR EXPERIENCE never stand in for the EXPERIENCE heading", () => {
+    const text = "PROFILE\nTen years of experience in strategy.\n\nSECTOR EXPERIENCE\nEnergy: solar";
+    expect(assertSectionsInOrder(text, ["PROFILE", "EXPERIENCE", "SECTOR EXPERIENCE"]).some(e => /"EXPERIENCE" not found/.test(e))).toBe(true);
+  });
+
   it("flags an out-of-order heading", () => {
     const text = "EXPERIENCE\ntext\n\nSUMMARY\ntext";
     const errors = assertSectionsInOrder(text, ["SUMMARY", "EXPERIENCE"]);
@@ -59,7 +63,7 @@ describe("assertSectionsInOrder", () => {
 describe("runPdfExtractionGate", () => {
   it("passes a clean, one-page, correctly-ordered extraction", () => {
     const content = baseContent();
-    const text = "Jordan Lee\n\nSUMMARY\ntext\n\nEXPERIENCE\ntext\n\nEDUCATION\ntext\n\nSKILLS\ntext";
+    const text = "Jordan Lee\n\nPROFILE\ntext\n\nEXPERIENCE\ntext\n\nSKILLS AND CERTIFICATIONS\ntext\n\nEDUCATION AND PUBLICATIONS\ntext";
     const result = runPdfExtractionGate({ text, numpages: 1 }, content);
     expect(result.ok).toBe(true);
     expect(result.pageCount).toBe(1);
@@ -71,16 +75,16 @@ describe("runPdfExtractionGate", () => {
     expect(result.errors.some(e => /not selectable/.test(e))).toBe(true);
   });
 
-  it("fails when the page count exceeds the (default, unspecified) 1-page limit", () => {
-    const text = "SUMMARY\nEXPERIENCE\nEDUCATION\nSKILLS";
-    const result = runPdfExtractionGate({ text, numpages: 2 }, baseContent());
-    expect(result.ok).toBe(false);
-    expect(result.pageCount).toBe(2);
-    expect(result.errors.some(e => /2 page/.test(e))).toBe(true);
+  it("the default limit is two pages in every mode: 2 passes, 3 fails", () => {
+    const text = "PROFILE\nEXPERIENCE\nSKILLS AND CERTIFICATIONS\nEDUCATION AND PUBLICATIONS";
+    expect(runPdfExtractionGate({ text, numpages: 2 }, baseContent()).ok).toBe(true);
+    const three = runPdfExtractionGate({ text, numpages: 3 }, baseContent());
+    expect(three.ok).toBe(false);
+    expect(three.errors.some(e => /3 page/.test(e))).toBe(true);
   });
 
   it("fails when a section is missing from the extracted text", () => {
-    const text = "SUMMARY\ntext\n\nEDUCATION\ntext\n\nSKILLS\ntext"; // no EXPERIENCE
+    const text = "PROFILE\ntext\n\nSKILLS AND CERTIFICATIONS\ntext\n\nEDUCATION AND PUBLICATIONS\ntext"; // no EXPERIENCE
     const result = runPdfExtractionGate({ text, numpages: 1 }, baseContent());
     expect(result.ok).toBe(false);
     expect(result.errors.some(e => /EXPERIENCE/.test(e))).toBe(true);
@@ -107,7 +111,7 @@ describe("runPdfExtractionGate with maxPages — archetype-driven, density-check
   const thinText = "x".repeat(300);
 
   function sectionsText() {
-    return "SUMMARY\ntext\n\nEXPERIENCE\ntext\n\nEDUCATION\ntext\n\nSKILLS\ntext";
+    return "PROFILE\ntext\n\nEXPERIENCE\ntext\n\nSKILLS AND CERTIFICATIONS\ntext\n\nEDUCATION AND PUBLICATIONS\ntext";
   }
 
   it("passes a 2-page PDF when maxPages allows it and page two is at least 50% full", () => {

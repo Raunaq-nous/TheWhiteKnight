@@ -142,11 +142,10 @@ export function applicationChangeFeedback(prev: AppLike | null | undefined, chan
  */
 export function uncheckedBulletEvents(
   draft: { experience: { company: string; bullets: { sourceBulletId?: string; text: string }[] }[] },
-  checked: { sections: Record<string, boolean | undefined>; experience: boolean[][] },
+  checked: { experience: boolean[][] },
   ctx: FeedbackContext,
   max = 12,
 ): FeedbackEventInput[] {
-  if (checked.sections.experience === false) return [];
   const out: FeedbackEventInput[] = [];
   draft.experience.forEach((entry, i) => entry.bullets.forEach((b, j) => {
     if (checked.experience[i]?.[j] === false && out.length < max) {

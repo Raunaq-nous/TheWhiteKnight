@@ -28,15 +28,17 @@
 import {
   AlignmentType, BorderStyle, Document, ExternalHyperlink, LineRuleType, Packer, Paragraph, TabStopType, TextRun,
 } from "docx";
-import { ResumeContent, ResumeBullet, resolveSectionSequence, ResumeSectionKey, formatDegreeLine } from "./resume-schema";
-import { ResumeArchetype } from "./resume-archetype";
+import type { ResumeContent } from "./resume-schema";
+import { buildResumePlan, type ResumePlanNode } from "./resume-structure";
 import { computeBoldSpans, splitTextByBoldSpans } from "./resume-bolding";
 
 const FONT = "Calibri";
 
 // Letter page width in twips (8.5in * 1440 twips/in) — used to derive each
 // format's right tab-stop position from its own margins.
-const PAGE_WIDTH_TWIPS = 12240;
+// A4: 210 x 297 mm.
+export const A4_PAGE_TWIPS = { width: 11906, height: 16838 } as const;
+const PAGE_WIDTH_TWIPS = A4_PAGE_TWIPS.width;
 
 export type DocxFormat = {
   bodySize: number;
@@ -106,231 +108,98 @@ export const ONE_PAGE_DENSE_FORMAT: DocxFormat = {
   bulletLineSpacing: 200,
 };
 
-/** Selects the exact spec format for the resolved page ceiling — never a third, in-between format. */
-export function selectDocxFormat(maxPages: number): DocxFormat {
-  return maxPages >= 2 ? TWO_PAGE_SENIOR_CONSULTING_FORMAT : ONE_PAGE_DENSE_FORMAT;
+/** Every resume uses the two-page format (the dense one-page format is kept only for reference). */
+export function selectDocxFormat(_maxPages?: number): DocxFormat {
+  return TWO_PAGE_SENIOR_CONSULTING_FORMAT;
 }
 
 function rightTabPosition(format: DocxFormat): number {
   return PAGE_WIDTH_TWIPS - format.marginTwips.left - format.marginTwips.right;
 }
 
-const SECTION_LABELS: Partial<Record<ResumeSectionKey, string>> = {
-  summary: "SUMMARY",
-  keyWins: "KEY WINS",
-  projects: "RELEVANT PROJECTS",
-  selectedImpact: "KEY PROJECTS & IMPACT",
-  experience: "EXPERIENCE",
-  education: "EDUCATION",
-  skills: "SKILLS",
-  leadership: "LEADERSHIP & ACTIVITIES",
-  // certifications intentionally has no label — never rendered, any archetype.
-};
+// Sub-labels and headings come from lib/resume-structure.ts and
+// lib/resume-sublabels.ts, shared with the preview.
+export { CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL, resolveExperienceBulletLabel } from "./resume-sublabels";
 
-// Sub-label grouping lives in ./resume-sublabels (client-safe) so the on-screen
-// preview and this builder share one rule; re-exported for existing callers.
-import {
-  CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL, resolveExperienceBulletLabel, roleSubLabelGroups,
-} from "./resume-sublabels";
-export { CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL, resolveExperienceBulletLabel };
+export type DocxPlanNode = ResumePlanNode;
 
-export type DocxPlanNode =
-  | { kind: "header"; name: string; contactLine: string; links: { label: string; url: string }[] }
-  | { kind: "sectionHeading"; heading: string }
-  | { kind: "paragraph"; text: string }
-  | { kind: "bullet"; text: string }
-  // Bold left run, right-aligned right run on the same line via a right
-  // tab stop — company+dates, or institution+years.
-  | { kind: "entryHeader"; left: string; right: string }
-  | { kind: "entryRole"; text: string }
-  // One scope line under the role title (spec Part 8 role structure).
-  | { kind: "scopeLine"; text: string }
-  | { kind: "skillsLine"; category: string; items: string }
-  // Small grey uppercase group label within an experience entry (spec
-  // Part 8/9) — CONSULTING ENGAGEMENTS / AI BUILDS AND PROCESS
-  // REINVENTION. Only on a role with bullets in both categories.
-  | { kind: "subLabel"; text: string };
-
-/**
- * Pure planning pass: ResumeContent -> ordered render instructions. Section
- * order comes from the SAME resolveSectionSequence used everywhere else in
- * this codebase (the render layer, the markdown export), so this can never
- * disagree with what the on-screen preview or the requirement map assumes
- * about section order. Certifications are never planned, for any archetype
- * or stored data — same blanket rule as resolveSectionSequence itself.
- */
-export function buildDocxPlan(content: ResumeContent, archetype?: ResumeArchetype): DocxPlanNode[] {
-  const plan: DocxPlanNode[] = [
-    { kind: "header", name: content.name, contactLine: content.contactLine, links: content.links ?? [] },
-  ];
-
-  const heading = (key: ResumeSectionKey) => {
-    const label = SECTION_LABELS[key];
-    if (label) plan.push({ kind: "sectionHeading", heading: label });
-  };
-
-  const blocks: Record<ResumeSectionKey, () => void> = {
-    summary: () => {
-      if (!content.summary?.trim()) return;
-      heading("summary");
-      plan.push({ kind: "paragraph", text: content.summary });
-    },
-    keyWins: () => {
-      if (!content.keyWins?.length) return;
-      heading("keyWins");
-      for (const w of content.keyWins) plan.push({ kind: "bullet", text: w });
-    },
-    projects: () => {
-      if (!content.projects?.length) return;
-      heading("projects");
-      for (const p of content.projects) plan.push({ kind: "bullet", text: `${p.name}: ${p.description}` });
-    },
-    selectedImpact: () => {
-      if (!content.keyWins?.length && !content.projects?.length) return;
-      heading("selectedImpact");
-      for (const w of content.keyWins ?? []) plan.push({ kind: "bullet", text: w });
-      for (const p of content.projects ?? []) plan.push({ kind: "bullet", text: `${p.name}: ${p.description}` });
-    },
-    experience: () => {
-      if (content.experience.length === 0) return;
-      heading("experience");
-      // Sub-labels only on a role with bullets in BOTH stored categories
-      // (lib/resume-sublabels.ts); every other role is a flat, priority-
-      // ordered list. Consulting always precedes AI builds.
-      for (const e of content.experience) {
-        plan.push({ kind: "entryHeader", left: e.company, right: e.tenure });
-        plan.push({ kind: "entryRole", text: e.location ? `${e.role}, ${e.location}` : e.role });
-        if (e.scope?.trim()) plan.push({ kind: "scopeLine", text: e.scope.trim() });
-        const groups = roleSubLabelGroups(e);
-        if (!groups) {
-          for (const b of [...e.bullets].sort((a, b) => a.priority - b.priority)) plan.push({ kind: "bullet", text: b.text });
-          continue;
-        }
-        for (const group of groups) {
-          plan.push({ kind: "subLabel", text: group.label });
-          for (const b of group.bullets) plan.push({ kind: "bullet", text: b.text });
-        }
-      }
-    },
-    education: () => {
-      if (content.education.length === 0) return;
-      heading("education");
-      for (const ed of content.education) {
-        plan.push({ kind: "entryHeader", left: ed.institution, right: ed.years });
-        let line = formatDegreeLine(ed.degree, ed.field);
-        if (ed.gpa) line += `, GPA: ${ed.gpa}`;
-        plan.push({ kind: "entryRole", text: line });
-        for (const a of ed.achievements ?? []) plan.push({ kind: "bullet", text: a });
-      }
-    },
-    skills: () => {
-      if (content.skills.length === 0) return;
-      heading("skills");
-      for (const g of content.skills) plan.push({ kind: "skillsLine", category: g.category, items: g.items.join(", ") });
-    },
-    leadership: () => {
-      if (!content.leadership?.length) return;
-      heading("leadership");
-      for (const l of content.leadership) plan.push({ kind: "bullet", text: l });
-    },
-    certifications: () => {
-      // Never rendered — blanket product rule, see lib/resume-schema.ts.
-    },
-  };
-
-  for (const key of resolveSectionSequence(content, archetype)) blocks[key]();
-
-  return plan;
+/** The render plan: the one structure (lib/resume-structure.ts). */
+export function buildDocxPlan(content: ResumeContent): DocxPlanNode[] {
+  return buildResumePlan(content);
 }
 
 function docxParagraphsForNode(node: DocxPlanNode, format: DocxFormat): Paragraph[] {
   const tightLine = { line: format.bulletLineSpacing, lineRule: LineRuleType.AUTO } as const;
+  const run = (text: string, o: { bold?: boolean; italics?: boolean; size?: number; color?: string } = {}) =>
+    new TextRun({ text, font: FONT, size: o.size ?? format.bodySize, bold: o.bold, italics: o.italics, color: o.color });
 
   switch (node.kind) {
     case "header": {
-      const nameRun = new Paragraph({
+      const name = new Paragraph({
         alignment: AlignmentType.CENTER,
-        children: [new TextRun({ text: node.name.toUpperCase(), bold: true, font: FONT, size: format.nameSize })],
+        children: [run(node.name.toUpperCase(), { bold: true, size: format.nameSize })],
         spacing: { after: 30, ...tightLine },
       });
-      const contactChildren: (TextRun | ExternalHyperlink)[] = [
-        new TextRun({ text: node.contactLine, font: FONT, size: format.smallSize }),
-      ];
-      for (const l of node.links) {
-        contactChildren.push(new TextRun({ text: "   ", font: FONT, size: format.smallSize }));
-        contactChildren.push(new ExternalHyperlink({
-          link: /^https?:\/\//i.test(l.url) ? l.url : `https://${l.url}`,
-          children: [new TextRun({ text: l.label, font: FONT, size: format.smallSize, color: format.linkColor, underline: {} })],
-        }));
-      }
-      const contactRun = new Paragraph({
+      const contact = new Paragraph({
         alignment: AlignmentType.CENTER,
-        children: contactChildren,
-        spacing: { after: 100, ...tightLine },
+        children: [run(node.contactLine, { size: format.smallSize })],
+        spacing: { after: node.links.length ? 20 : 100, ...tightLine },
       });
-      return [nameRun, contactRun];
+      if (!node.links.length) return [name, contact];
+      const linkChildren: (TextRun | ExternalHyperlink)[] = [];
+      node.links.forEach((l, i) => {
+        if (i > 0) linkChildren.push(run("  |  ", { size: format.smallSize }));
+        linkChildren.push(new ExternalHyperlink({
+          link: l.url,
+          children: [new TextRun({ text: l.label, font: FONT, size: format.smallSize, color: format.linkColor, underline: {}, bold: !!l.emphasis })],
+        }));
+      });
+      return [name, contact, new Paragraph({ alignment: AlignmentType.CENTER, children: linkChildren, spacing: { after: 100, ...tightLine } })];
     }
-    case "sectionHeading":
+    case "heading":
       return [new Paragraph({
-        children: [new TextRun({ text: node.heading, bold: true, font: FONT, size: format.sectionHeaderSize })],
+        children: [run(node.text, { bold: true, size: format.sectionHeaderSize })],
         border: { bottom: format.sectionBorder },
         spacing: { before: format.sectionSpacingBefore, after: format.sectionSpacingAfter, ...tightLine },
       })];
     case "paragraph":
+      return [new Paragraph({ children: [run(node.text)], spacing: { after: 40, ...tightLine } })];
+    case "roleLine": {
+      // "Company | Title": the company bold, the title as written.
+      const [first, ...restParts] = node.left.split(" | ");
+      const left = restParts.length
+        ? [run(first, { bold: true, size: format.companyHeaderSize }), run(` | ${restParts.join(" | ")}`, { size: format.companyHeaderSize })]
+        : [run(first, { bold: true, size: format.companyHeaderSize })];
       return [new Paragraph({
-        children: [new TextRun({ text: node.text, font: FONT, size: format.bodySize })],
-        spacing: { after: 40, ...tightLine },
+        tabStops: [{ type: TabStopType.RIGHT, position: rightTabPosition(format) }],
+        border: { top: format.companyBorder },
+        children: [...left, run("\t", { size: format.companyHeaderSize }), run(node.right, { size: format.smallSize, color: format.dateColor })],
+        spacing: { before: format.companySpacingBefore, after: format.companySpacingAfter, ...tightLine },
+      })];
+    }
+    case "subLabel":
+      return [new Paragraph({
+        children: [run(node.text, { bold: true, size: format.subLabelSize, color: format.subLabelColor })],
+        spacing: { before: format.subLabelSpacingBefore, after: format.subLabelSpacingAfter, ...tightLine },
       })];
     case "bullet": {
-      // Selective bolding (spec Part 8) — a deterministic pass over this
-      // EXACT final string (lib/resume-bolding.ts), never a model call and
-      // never a text edit: computeBoldSpans only returns offsets, and
-      // splitTextByBoldSpans turns them into alternating plain/bold runs
-      // that reconstruct node.text exactly when concatenated.
-      const spans = computeBoldSpans(node.text);
-      const segments = splitTextByBoldSpans(node.text, spans);
+      // A build: its name bold. An experience bullet: approved selective
+      // bolding (lib/resume-bolding.ts), offsets only, never a text edit, so
+      // the runs concatenate back to the exact profile text.
+      const children = node.boldPrefix && node.text.startsWith(node.boldPrefix)
+        ? [run(node.boldPrefix, { bold: true }), run(node.text.slice(node.boldPrefix.length))]
+        : splitTextByBoldSpans(node.text, computeBoldSpans(node.text)).map(seg => run(seg.text, { bold: seg.bold }));
       return [new Paragraph({
-        children: segments.map(seg => new TextRun({ text: seg.text, bold: seg.bold, font: FONT, size: format.bodySize })),
+        children,
         bullet: { level: 0 },
         indent: { left: format.bulletIndentLeft, hanging: format.bulletIndentHanging },
         spacing: { after: format.bulletSpacingAfter, ...tightLine },
       })];
     }
-    case "entryHeader":
+    case "line":
       return [new Paragraph({
-        tabStops: [{ type: TabStopType.RIGHT, position: rightTabPosition(format) }],
-        border: { top: format.companyBorder },
-        children: [
-          new TextRun({ text: node.left, bold: true, font: FONT, size: format.companyHeaderSize }),
-          new TextRun({ text: "\t", font: FONT, size: format.companyHeaderSize }),
-          new TextRun({ text: node.right, font: FONT, size: format.smallSize, color: format.dateColor }),
-        ],
-        spacing: { before: format.companySpacingBefore, after: format.companySpacingAfter, ...tightLine },
-      })];
-    case "entryRole":
-      return [new Paragraph({
-        children: [new TextRun({ text: node.text, italics: true, font: FONT, size: format.smallSize })],
+        children: node.label ? [run(`${node.label}: `, { bold: true }), run(node.text)] : [run(node.text)],
         spacing: { after: 24, ...tightLine },
-      })];
-    case "scopeLine":
-      return [new Paragraph({
-        children: [new TextRun({ text: node.text, font: FONT, size: format.bodySize })],
-        spacing: { after: 24, ...tightLine },
-      })];
-    case "skillsLine":
-      return [new Paragraph({
-        children: [
-          new TextRun({ text: `${node.category}: `, bold: true, font: FONT, size: format.bodySize }),
-          new TextRun({ text: node.items, font: FONT, size: format.bodySize }),
-        ],
-        spacing: { after: 24, ...tightLine },
-      })];
-    case "subLabel":
-      return [new Paragraph({
-        children: [new TextRun({
-          text: node.text, bold: true, font: FONT, size: format.subLabelSize, color: format.subLabelColor,
-        })],
-        spacing: { before: format.subLabelSpacingBefore, after: format.subLabelSpacingAfter, ...tightLine },
       })];
   }
 }
@@ -338,26 +207,14 @@ function docxParagraphsForNode(node: DocxPlanNode, format: DocxFormat): Paragrap
 export function renderDocxPlan(plan: DocxPlanNode[], format: DocxFormat): Document {
   return new Document({
     sections: [{
-      properties: {
-        page: { margin: format.marginTwips },
-      },
+      properties: { page: { size: { width: A4_PAGE_TWIPS.width, height: A4_PAGE_TWIPS.height }, margin: format.marginTwips } },
       children: plan.flatMap(node => docxParagraphsForNode(node, format)),
     }],
-    styles: {
-      default: {
-        document: { run: { font: FONT, size: format.bodySize } },
-      },
-    },
+    styles: { default: { document: { run: { font: FONT, size: format.bodySize } } } },
   });
 }
 
-export async function generateResumeDocxBuffer(
-  content: ResumeContent,
-  archetype?: ResumeArchetype,
-  maxPages: number = 1,
-): Promise<Buffer> {
-  const plan = buildDocxPlan(content, archetype);
-  const format = selectDocxFormat(maxPages);
-  const doc = renderDocxPlan(plan, format);
-  return Packer.toBuffer(doc);
+/** The DOCX for any content, in the one structure, A4, two-page format. */
+export async function generateResumeDocxBuffer(content: ResumeContent, _archetype?: unknown, _maxPages?: number): Promise<Buffer> {
+  return Packer.toBuffer(renderDocxPlan(buildDocxPlan(content), selectDocxFormat()));
 }

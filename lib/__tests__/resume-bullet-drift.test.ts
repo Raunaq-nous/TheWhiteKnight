@@ -28,7 +28,7 @@ function baseContent(overrides: Partial<ResumeContent> = {}): ResumeContent {
       company: "Acme", role: "PM", tenure: "2020-Present", location: "",
       bullets: [{ sourceBulletId: CURRENT_ID, text: CURRENT_TEXT, priority: 1 }],
     }],
-    education: [], skills: [], projects: [], keyWins: [], keyWinIds: [],
+    education: [], skills: [], projects: [],
     ...overrides,
   } as ResumeContent;
 }
@@ -60,13 +60,6 @@ describe("findDriftedBullets", () => {
     expect(drifted).toEqual([{ location: "project", sourceBulletId: staleId, text: "A project description that changed since." }]);
   });
 
-  it("flags a drifted key win, aligned to its index in keyWins/keyWinIds", () => {
-    const staleId = bulletId("experience", "Acme", "A stale key win.");
-    const content = baseContent({ keyWins: ["A stale key win."], keyWinIds: [staleId] });
-    const drifted = findDriftedBullets(content, profile());
-    expect(drifted).toEqual([{ location: "keyWin", sourceBulletId: staleId, text: "A stale key win." }]);
-  });
-
   it("never mutates the input content", () => {
     const staleId = bulletId("experience", "Acme", "Stale.");
     const content = baseContent({
@@ -80,13 +73,11 @@ describe("findDriftedBullets", () => {
   it("collects every drifted item, not just the first", () => {
     const staleExp = bulletId("experience", "Acme", "Stale exp.");
     const staleProj = bulletId("project", "P", "Stale proj.");
-    const staleWin = bulletId("experience", "Acme", "Stale win.");
     const content = baseContent({
       experience: [{ company: "Acme", role: "PM", tenure: "2020-Present", location: "", bullets: [{ sourceBulletId: staleExp, text: "Stale exp.", priority: 1 }] }],
       projects: [{ sourceBulletId: staleProj, name: "P", description: "Stale proj." }],
-      keyWins: ["Stale win."], keyWinIds: [staleWin],
     });
-    expect(findDriftedBullets(content, profile())).toHaveLength(3);
+    expect(findDriftedBullets(content, profile())).toHaveLength(2);
   });
 });
 

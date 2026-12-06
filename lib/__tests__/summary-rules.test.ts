@@ -19,7 +19,7 @@ describe("naming the rule", () => {
     const long = Array.from({ length: SUMMARY_MAX_WORDS + 5 }, (_, i) => `word${i}`).join(" ") + ".";
     const cases: [string, string, string][] = [
       ["One. Two. Three. Four.", "max_sentences", "4 sentences"],
-      [long, "max_words", "words (about"],
+      [long, "max_words", "words (at most 95)"],
       ["He approaches every engagement from first principles.", "filler_phrase", 'uses "'],
       ["A passionate about growth operator.", "banned_phrase", "banned phrase"],
       ["Delivered an 80% gain.", "repeated_figure", "repeats figure"],

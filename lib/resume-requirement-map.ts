@@ -1,126 +1,127 @@
 // The interactive resume builder's data model: a JD requirement -> profile
-// evidence coverage map, plus the pure (no LLM, no DOM) logic that powers
-// the checkbox draft's live behavior — recomputing coverage the instant a
-// bullet/section gets unchecked, and building the checked-state view of a
-// ResumeContent that both the live preview and the final PDF render from.
+// evidence coverage map, and the pure logic behind the checkbox draft.
 //
-// Generating the map itself (matching JD requirements to profile evidence)
-// genuinely needs LLM judgment — see requirementMapPrompt in lib/prompts.ts
-// and app/api/resume/requirement-map/route.ts. Everything in THIS file is
-// deterministic and runs entirely client-side once the map exists, so
-// toggling a checkbox never needs a round trip.
+// Evidence is matched by SOURCE BULLET ID, never by text, so bold markers or
+// whitespace can never make a bullet look "removed". For each requirement
+// the builder says exactly one of:
+//   - covered:            its evidence bullet is on the draft;
+//   - removed_by_user:    the person unchecked that bullet;
+//   - left_out_by_system: the system left it out (relevance or space), with a
+//                         one-click "add it back";
+//   - not_in_profile:     the profile has nothing for it: the only case that
+//                         asks the person for a new engagement.
+//
+// Generating the map itself needs LLM judgment (requirementMapPrompt,
+// app/api/resume/requirement-map/route.ts); everything here is deterministic
+// and client-side.
 
-import { ResumeContent, ResumeSectionKey } from "./resume-schema";
+import type { ResumeContent } from "./resume-schema";
 import type { RequirementCoverage } from "./schemas";
 
 export type { RequirementCoverage, ResumeRequirementMap } from "./schemas";
 export type CoverageRating = "strong" | "weak" | "none";
+export type CoverageStatus = "covered" | "removed_by_user" | "left_out_by_system" | "not_in_profile";
 
 export type LiveCoverage = RequirementCoverage & {
   liveRating: CoverageRating;
-  lostEvidence: boolean; // true the instant an uncheck drops this from strong/weak to none
+  status: CoverageStatus;
+  /** True the moment the person's own uncheck drops a covered requirement. */
+  lostEvidence: boolean;
+  /** For left_out_by_system: the bullet id to add back. */
+  addBackId?: string | null;
 };
 
-/**
- * Recomputes each requirement's LIVE rating against whatever text is
- * currently included (i.e. currently checked) in the draft. A requirement
- * whose evidence bullet got unchecked drops to "none" live, even though its
- * originally-generated rating (req.rating) stays around for reference.
- */
-export function recomputeCoverage(requirements: RequirementCoverage[], includedTexts: Set<string>): LiveCoverage[] {
+/** Text normalised for a last-resort match when an evidence id could not be resolved (bold markers and spacing ignored). */
+export function normaliseBulletText(text: string): string {
+  return text.replace(/\*\*|__/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+export type DraftIds = {
+  /** Ids of every bullet and build currently on the draft (checked). */
+  included: Set<string>;
+  /** Ids the person unchecked. */
+  unchecked: Set<string>;
+  /** Normalised texts on the draft, used only when an evidence id is missing. */
+  includedTexts?: Set<string>;
+  uncheckedTexts?: Set<string>;
+};
+
+/** Each requirement's live status against the draft, matched by bullet id. */
+export function recomputeCoverage(requirements: RequirementCoverage[], draft: DraftIds): LiveCoverage[] {
   return requirements.map(req => {
-    if (!req.evidence) return { ...req, liveRating: req.rating, lostEvidence: false };
-    const stillIncluded = includedTexts.has(req.evidence.bulletText);
-    if (stillIncluded) return { ...req, liveRating: req.rating, lostEvidence: false };
-    return { ...req, liveRating: "none", lostEvidence: req.rating !== "none" };
+    if (!req.evidence || req.rating === "none") {
+      return { ...req, liveRating: "none", status: "not_in_profile", lostEvidence: false, addBackId: null };
+    }
+    const id = req.evidence.sourceBulletId ?? null;
+    const text = normaliseBulletText(req.evidence.bulletText ?? "");
+    const included = id ? draft.included.has(id) : !!draft.includedTexts?.has(text);
+    if (included) return { ...req, liveRating: req.rating, status: "covered", lostEvidence: false, addBackId: null };
+    const unchecked = id ? draft.unchecked.has(id) : !!draft.uncheckedTexts?.has(text);
+    if (unchecked) return { ...req, liveRating: "none", status: "removed_by_user", lostEvidence: true, addBackId: null };
+    return { ...req, liveRating: "none", status: "left_out_by_system", lostEvidence: false, addBackId: id };
   });
 }
 
 // ---------------------------------------------------------------------------
-// Checkbox state — every section and every individual bullet/keyWin/project
-// item, all pre-checked. Keyed by index rather than a stable id since
-// ResumeContent's bullets don't carry one; the builder always operates on a
-// single frozen draft, so index stability isn't a concern within a session.
+// Checkbox state: every bullet and build on the draft, pre-checked. Sections
+// cannot be unchecked: the structure is fixed (lib/resume-structure.ts).
 // ---------------------------------------------------------------------------
 
 export type BuilderCheckedState = {
-  sections: Partial<Record<ResumeSectionKey, boolean>>;
   experience: boolean[][]; // [entryIndex][bulletIndex]
-  keyWins: boolean[];
   projects: boolean[];
 };
 
-export function defaultCheckedState(content: ResumeContent, sequence: ResumeSectionKey[]): BuilderCheckedState {
-  const sections: Partial<Record<ResumeSectionKey, boolean>> = {};
-  for (const key of sequence) sections[key] = true;
+export function defaultCheckedState(content: ResumeContent): BuilderCheckedState {
   return {
-    sections,
     experience: content.experience.map(e => e.bullets.map(() => true)),
-    keyWins: (content.keyWins ?? []).map(() => true),
     projects: (content.projects ?? []).map(() => true),
   };
 }
 
 /**
- * Applies the checkbox state to the underlying content, returning a NEW
- * ResumeContent containing only what's currently checked. Both the live
- * preview and the final PDF render from this — unchecking is never a
- * separate "delete" step, it's just what gets passed to the renderer.
- * An experience entry with zero remaining checked bullets is dropped
- * entirely (nothing to show), matching what the renderer would do anyway.
+ * The draft with only what is checked. Every role stays (its role line
+ * always renders); an unchecked bullet is recorded in excludedBulletIds so
+ * no later step puts it back.
  */
 export function applyCheckedState(content: ResumeContent, checked: BuilderCheckedState): ResumeContent {
-  // "selectedImpact" is the combined Key Projects & Impact section — its
-  // one checkbox covers both keyWins and projects together, since that's
-  // how the layout presents it as a single section to the user.
-  const impactSectionChecked = checked.sections.selectedImpact ?? checked.sections.keyWins ?? checked.sections.projects ?? true;
-  const experienceSectionChecked = checked.sections.experience ?? true;
-
-  // keyWins and keyWinIds are parallel, index-aligned arrays (see
-  // lib/resume-selection.ts) — filtered together so an unchecked win's id
-  // never survives alongside a checked one at the wrong index.
-  const keyWinKeepMask = (content.keyWins ?? []).map((_, i) => checked.keyWins[i] ?? true);
-  const keyWins = impactSectionChecked
-    ? (content.keyWins ?? []).filter((_, i) => keyWinKeepMask[i])
-    : [];
-  const keyWinIds = impactSectionChecked
-    ? (content.keyWinIds ?? []).filter((_, i) => keyWinKeepMask[i])
-    : [];
-  const projects = impactSectionChecked
-    ? (content.projects ?? []).filter((_, i) => checked.projects[i] ?? true)
-    : [];
-  const experience = experienceSectionChecked
-    ? content.experience
-        .map((e, i) => ({ ...e, bullets: e.bullets.filter((_, j) => checked.experience[i]?.[j] ?? true) }))
-        .filter(e => e.bullets.length > 0)
-    : [];
-
+  const unchecked: string[] = [];
+  const experience = content.experience.map((e, i) => ({
+    ...e,
+    bullets: e.bullets.filter((b, j) => {
+      const keep = checked.experience[i]?.[j] ?? true;
+      if (!keep) unchecked.push(b.sourceBulletId);
+      return keep;
+    }),
+  }));
+  const projects = (content.projects ?? []).filter((p, i) => {
+    const keep = checked.projects[i] ?? true;
+    if (!keep) unchecked.push(p.sourceBulletId);
+    return keep;
+  });
   return {
     ...content,
-    summary: (checked.sections.summary ?? true) ? content.summary : "",
-    keyWins,
-    keyWinIds,
-    projects,
     experience,
-    skills: (checked.sections.skills ?? true) ? content.skills : [],
-    education: (checked.sections.education ?? true) ? content.education : [],
+    projects,
+    excludedBulletIds: [...new Set([...(content.excludedBulletIds ?? []), ...unchecked])],
   };
 }
 
-/** Every bullet/keyWin/project TEXT currently included, for recomputeCoverage. */
-export function collectIncludedTexts(applied: ResumeContent): Set<string> {
-  const texts = new Set<string>();
-  for (const w of applied.keyWins ?? []) texts.add(w);
-  for (const p of applied.projects ?? []) texts.add(p.description);
-  for (const e of applied.experience) for (const b of e.bullets) texts.add(b.text);
-  return texts;
+/** The ids on the draft and the ids the person unchecked, for recomputeCoverage. */
+export function draftIds(original: ResumeContent, applied: ResumeContent): DraftIds {
+  const included = new Set<string>();
+  const includedTexts = new Set<string>();
+  for (const e of applied.experience) for (const b of e.bullets) { included.add(b.sourceBulletId); includedTexts.add(normaliseBulletText(b.text)); }
+  for (const p of applied.projects ?? []) { included.add(p.sourceBulletId); includedTexts.add(normaliseBulletText(p.description)); }
+  const unchecked = new Set<string>();
+  const uncheckedTexts = new Set<string>();
+  for (const e of original.experience) for (const b of e.bullets) if (!included.has(b.sourceBulletId)) { unchecked.add(b.sourceBulletId); uncheckedTexts.add(normaliseBulletText(b.text)); }
+  for (const p of original.projects ?? []) if (!included.has(p.sourceBulletId)) { unchecked.add(p.sourceBulletId); uncheckedTexts.add(normaliseBulletText(p.description)); }
+  return { included, unchecked, includedTexts, uncheckedTexts };
 }
 
 // ---------------------------------------------------------------------------
-// Reactive-probe question — named, specific, never generic. Counts how many
-// times a requirement's own words appear in the raw JD text as a rough
-// "this JD lists it N times" signal (best-effort; falls back to no count
-// phrase when it can't find a clean match).
+// Messages: one per status, never blaming the person for the system's choice.
 // ---------------------------------------------------------------------------
 
 function countRequirementMentions(requirement: string, jdText: string): number {
@@ -129,7 +130,7 @@ function countRequirementMentions(requirement: string, jdText: string): number {
   const haystack = jdText.toLowerCase();
   let count = 0;
   let pos = 0;
-  while (true) {
+  for (;;) {
     const idx = haystack.indexOf(key, pos);
     if (idx === -1) break;
     count++;
@@ -138,19 +139,40 @@ function countRequirementMentions(requirement: string, jdText: string): number {
   return count;
 }
 
-/**
- * Builds the specific, named reactive-probe question for a requirement that
- * just lost its only evidence. Never generic — always names the exact
- * requirement, and mentions how many times the JD emphasizes it when that
- * count is genuinely known (>= 2).
- */
-export function buildReactiveProbeQuestion(req: LiveCoverage, jdText = ""): string {
+/** The message for a requirement's status (null when it is covered). */
+export function coverageMessage(req: LiveCoverage, jdText = ""): string | null {
   const mentions = countRequirementMentions(req.requirement, jdText);
   const emphasis = mentions >= 2 ? `, which this JD mentions ${mentions} times` : "";
-  return `You removed the only bullet covering "${req.requirement}"${emphasis}. Do you have another engagement with a quantified result that addresses it?`;
+  switch (req.status) {
+    case "covered": return null;
+    case "removed_by_user": return `You unchecked the bullet covering "${req.requirement}"${emphasis}. Check it again to put it back.`;
+    case "left_out_by_system": return `The resume left out the bullet covering "${req.requirement}"${emphasis}, for relevance or space. Add it back?`;
+    case "not_in_profile": return `Your profile has nothing that covers "${req.requirement}"${emphasis}. Do you have an engagement that addresses it?`;
+  }
 }
 
-/** All requirements that just lost coverage after a toggle — the set the UI should surface reactive-probe callouts for. */
+/**
+ * The question asked when a requirement is NOT in the profile: the only case
+ * that asks the person for a new engagement. Kept under its old name for
+ * the gap-answer flow.
+ */
+export function buildReactiveProbeQuestion(req: Pick<LiveCoverage, "requirement">, jdText = ""): string {
+  return coverageMessage({ ...(req as LiveCoverage), status: "not_in_profile" }, jdText)!;
+}
+
+/** Requirements whose evidence the person's own uncheck just removed. */
 export function findNewlyUncovered(live: LiveCoverage[]): LiveCoverage[] {
   return live.filter(r => r.lostEvidence);
+}
+
+/** Puts a profile bullet the system left out back on the draft (its exact profile text), at the end of its role. */
+export function addBulletBack(content: ResumeContent, ref: { id: string; company: string; text: string; category?: "consulting_engagement" | "ai_build" | null }): ResumeContent {
+  return {
+    ...content,
+    experience: content.experience.map(e => (e.company === ref.company && !e.bullets.some(b => b.sourceBulletId === ref.id)
+      ? { ...e, bullets: [...e.bullets, { sourceBulletId: ref.id, text: ref.text, priority: e.bullets.length + 1, category: ref.category ?? null, floor: false }] }
+      : e)),
+    reserve: (content.reserve ?? []).filter(r => r.sourceBulletId !== ref.id),
+    excludedBulletIds: (content.excludedBulletIds ?? []).filter(id => id !== ref.id),
+  };
 }

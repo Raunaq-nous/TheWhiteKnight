@@ -71,11 +71,19 @@ export async function extractPdfText(pdfBuffer: Buffer): Promise<{ text: string;
   // returning it for pdf-parse's own concatenated `data.text`, so the
   // extraction gate can measure page-two fill percentage (see
   // lib/resume-pdf-extract-gate.ts) without a second parse pass. Mirrors
-  // pdf-parse's own default renderer (join each text item's string).
+  // pdf-parse's own default renderer: a new line whenever the text item's
+  // baseline (y) changes, so each heading reads back as its own line and the
+  // extraction gate can check the Part B headings line by line.
   const pageTexts: string[] = [];
   const pagerender = (pageData: any) =>
-    pageData.getTextContent().then((textContent: any) => {
-      const pageText = textContent.items.map((item: any) => item.str).join(" ");
+    pageData.getTextContent({ normalizeWhitespace: false, disableCombineTextItems: false }).then((textContent: any) => {
+      let lastY: number | undefined;
+      let pageText = "";
+      for (const item of textContent.items) {
+        const y = item.transform?.[5];
+        pageText += lastY === undefined || lastY === y ? item.str : `\n${item.str}`;
+        lastY = y;
+      }
       pageTexts.push(pageText);
       return pageText;
     });

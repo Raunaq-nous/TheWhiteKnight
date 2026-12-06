@@ -1,0 +1,151 @@
+// THE STRUCTURE CHECK on a rendered DOCX. Reads the real file's paragraphs
+// (unzipped word/document.xml, not the content object) and asserts the
+// Part B structure: the heading order, every role's role line, sub-labels
+// only where expected, at least three builds, a Certifications line, the
+// PROFILE paragraph, and text integrity (every bullet is exactly a profile
+// bullet or build, none ends in an ellipsis, no em dashes anywhere).
+//
+// Shared by the golden test (lib/__tests__/resume-structure.golden.test.ts),
+// scripts/verify-structure.ts and the e2e smoke test, so all three run the
+// same assertions on the same kind of file.
+
+import type { Profile } from "./profile";
+import { listProfileBullets } from "./profile-bullets";
+import { RESUME_HEADING_ORDER, rolesNewestFirst, MIN_BUILDS } from "./resume-structure";
+import { CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL } from "./resume-sublabels";
+
+export type DocxParagraph = { text: string; isBullet: boolean; boldText: string };
+
+const decode = (s: string) => s
+  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+  .replace(/&amp;/g, "&");
+
+/** Every paragraph of a DOCX, in order: its text (tabs kept), whether it is a list bullet, and its bold text. */
+export async function readDocxParagraphs(docx: Buffer): Promise<DocxParagraph[]> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const JSZip = require("jszip");
+  const zip = await JSZip.loadAsync(docx);
+  const xml: string = (await zip.file("word/document.xml")?.async("string")) ?? "";
+  const out: DocxParagraph[] = [];
+  for (const m of xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)) {
+    const p = m[0];
+    let text = "";
+    let boldText = "";
+    for (const r of p.matchAll(/<w:r[ >][\s\S]*?<\/w:r>/g)) {
+      const run = r[0];
+      const bold = /<w:b\/>|<w:b w:val="(true|1)"\/>/.test(run);
+      let t = "";
+      for (const piece of run.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>/g)) t += piece[1] !== undefined ? decode(piece[1]) : "\t";
+      text += t;
+      if (bold) boldText += t;
+    }
+    out.push({ text, isBullet: /<w:numPr>/.test(p), boldText });
+  }
+  return out;
+}
+
+export type StructureCheckOptions = {
+  /** Companies that must show both sub-labels; every other role must show none. */
+  subLabelCompanies?: string[];
+};
+
+export type StructureCheckResult = {
+  ok: boolean;
+  errors: string[];
+  headings: string[];
+  roleLines: string[];
+  builds: number;
+};
+
+const EM_DASH = /—/;
+
+/** Asserts the Part B structure on rendered paragraphs, against the profile they were built from. */
+export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profile, opts: StructureCheckOptions = {}): StructureCheckResult {
+  const errors: string[] = [];
+  const texts = paragraphs.map(p => p.text.trim());
+  const headingSet = new Set(RESUME_HEADING_ORDER);
+  const headingIdx = texts.map((t, i) => (headingSet.has(t) ? i : -1)).filter(i => i >= 0);
+  const headings = headingIdx.map(i => texts[i]);
+
+  // Heading order: exactly Part B (a section with no profile data is the only allowed gap).
+  const expected = RESUME_HEADING_ORDER.filter(h => headings.includes(h));
+  if (JSON.stringify(headings) !== JSON.stringify(expected)) errors.push(`heading order ${headings.join(" > ")} is not ${expected.join(" > ")}`);
+  const missing = RESUME_HEADING_ORDER.filter(h => !headings.includes(h) && sectionHasProfileData(h, profile));
+  if (missing.length) errors.push(`missing section(s) the profile has data for: ${missing.join(", ")}`);
+  if (new Set(headings).size !== headings.length) errors.push("a heading appears twice");
+
+  const section = (h: string) => {
+    const start = texts.indexOf(h);
+    if (start < 0) return [] as number[];
+    const next = headingIdx.find(i => i > start) ?? texts.length;
+    return Array.from({ length: next - start - 1 }, (_, k) => start + 1 + k);
+  };
+
+  // PROFILE paragraph.
+  const profileParas = section("PROFILE").filter(i => texts[i]);
+  if (profileParas.length !== 1) errors.push(`PROFILE has ${profileParas.length} paragraphs (expected 1)`);
+
+  // Every role with its role line "Company | Title<TAB>Dates | Location", newest first.
+  const expIdx = section("EXPERIENCE");
+  const roleLines = expIdx.filter(i => paragraphs[i].text.includes("\t") && !paragraphs[i].isBullet).map(i => texts[i]);
+  const roles = rolesNewestFirst(profile);
+  const roleAt: number[] = [];
+  roles.forEach(r => {
+    const i = expIdx.find(k => texts[k].startsWith(`${r.company} | ${r.role}\t`));
+    if (i === undefined) errors.push(`role line missing for ${r.company} | ${r.role}`);
+    else roleAt.push(i);
+  });
+  if (roleAt.some((v, k) => k > 0 && v < roleAt[k - 1])) errors.push("roles are not newest first");
+  if (roleLines.length !== roles.length) errors.push(`${roleLines.length} role lines for ${roles.length} roles`);
+
+  // Sub-labels: both under the named companies, none elsewhere.
+  const labelSet = new Set([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL]);
+  roles.forEach((r, k) => {
+    const from = roleAt[k];
+    if (from === undefined) return;
+    const to = roleAt[k + 1] ?? (expIdx.length ? expIdx[expIdx.length - 1] + 1 : from);
+    const labels = texts.slice(from + 1, to).filter(t => labelSet.has(t));
+    const want = opts.subLabelCompanies?.includes(r.company);
+    if (want && (labels[0] !== CONSULTING_ENGAGEMENTS_LABEL || labels[1] !== AI_BUILDS_LABEL || labels.length !== 2)) {
+      errors.push(`${r.company} should show ${CONSULTING_ENGAGEMENTS_LABEL} then ${AI_BUILDS_LABEL}, shows [${labels.join(", ")}]`);
+    }
+    if (!want && opts.subLabelCompanies && labels.length) errors.push(`${r.company} shows sub-labels [${labels.join(", ")}] but should not`);
+  });
+
+  // Builds: at least three when the profile has three.
+  const builds = section("INDEPENDENT BUILDS").filter(i => paragraphs[i].isBullet).length;
+  const profileBuilds = (profile.projects ?? []).filter(p => p.description?.trim()).length;
+  if (builds < Math.min(MIN_BUILDS, profileBuilds)) errors.push(`${builds} builds (at least ${Math.min(MIN_BUILDS, profileBuilds)} expected)`);
+
+  // Certifications line.
+  if ((profile.certifications ?? []).some(c => c.name?.trim()) && !section("SKILLS AND CERTIFICATIONS").some(i => texts[i].startsWith("Certifications:"))) {
+    errors.push("no Certifications line");
+  }
+
+  // Text integrity: bullets are exact profile text; nothing ends in an ellipsis; no em dashes.
+  const allowed = new Set<string>();
+  for (const b of listProfileBullets(profile)) {
+    if (b.sourceType === "experience") allowed.add(b.text.replace(/\*\*/g, ""));
+    else allowed.add(`${b.sourceId}: ${b.text}`.replace(/\*\*/g, ""));
+  }
+  paragraphs.forEach(p => {
+    const t = p.text.trim();
+    if (!t) return;
+    if (p.isBullet && !allowed.has(t)) errors.push(`bullet is not exact profile text: "${t.slice(0, 90)}"`);
+    if (/(…|\.\.\.)$/.test(t)) errors.push(`paragraph ends with an ellipsis: "${t.slice(-60)}"`);
+    if (EM_DASH.test(t)) errors.push(`em dash in: "${t.slice(0, 90)}"`);
+  });
+
+  return { ok: errors.length === 0, errors, headings, roleLines, builds };
+}
+
+function sectionHasProfileData(heading: string, p: Profile): boolean {
+  switch (heading) {
+    case "EXPERIENCE": return p.experience.some(e => !e.excludeFromResume);
+    case "INDEPENDENT BUILDS": return (p.projects ?? []).some(x => x.description?.trim());
+    case "SECTOR EXPERIENCE": return (p.sectorExperience ?? []).some(s => s.sector?.trim());
+    case "SKILLS AND CERTIFICATIONS": return Object.keys(p.skills ?? {}).length > 0 || (p.certifications ?? []).length > 0;
+    case "EDUCATION AND PUBLICATIONS": return (p.education ?? []).length > 0 || (p.publications ?? []).length > 0;
+    default: return false; // PROFILE is model-written; checked separately
+  }
+}

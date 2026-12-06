@@ -4,6 +4,7 @@ import { chatJSON, ProviderSettings } from "../../../../lib/ai-client";
 import { ResumeRequirementMapSchema, ResumeRequirementMap } from "../../../../lib/schemas";
 import { requirementMapPrompt } from "../../../../lib/prompts";
 import { listProfileBullets } from "../../../../lib/profile-bullets";
+import { normaliseBulletText } from "../../../../lib/resume-requirement-map";
 import type { Profile } from "../../../../lib/profile";
 import type { Application } from "../../../../lib/store";
 import { errorResponse } from "../../../../lib/server/route-error";
@@ -49,10 +50,12 @@ export async function POST(req: NextRequest) {
     // this puts the requirement map on the same id space the resume
     // generator selects from and the checkbox draft/dedupe key off, without
     // needing the model to know about ids at all.
-    const bulletsByText = new Map(listProfileBullets(profile).map(b => [b.text.trim(), b.id]));
+    // Evidence is tagged with its profile bullet id once, here; the builder then matches by id only.
+    // The lookup ignores bold markers and spacing so the model's quoting style never breaks the tag.
+    const bulletsByText = new Map(listProfileBullets(profile).map(b => [normaliseBulletText(b.text), b.id]));
     const requirements = (data.requirements ?? []).map(r =>
       r.evidence
-        ? { ...r, evidence: { ...r.evidence, sourceBulletId: bulletsByText.get(r.evidence.bulletText.trim()) ?? null } }
+        ? { ...r, evidence: { ...r.evidence, sourceBulletId: bulletsByText.get(normaliseBulletText(r.evidence.bulletText)) ?? null } }
         : r,
     );
 

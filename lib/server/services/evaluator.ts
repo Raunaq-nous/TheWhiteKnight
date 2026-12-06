@@ -15,7 +15,8 @@ import {
   CRITERION_LABELS, MODEL_CRITERIA, criteriaFor, failingFindings, scoreEvaluation,
 } from "../../evaluation";
 import { runConfidentialityGate, loadProfileRulesConfig } from "../../resume-confidentiality";
-import { resumeContentToMarkdown, type ResumeContent } from "../../resume-schema";
+import { type ResumeContent } from "../../resume-schema";
+import { resumeContentToMarkdown } from "../../resume-structure";
 import { summaryViolations } from "../../resume-summary";
 import { proofFigures } from "../../resume-fill";
 import { isSameEngagement } from "../../resume-fill";
@@ -46,7 +47,7 @@ function confidentialityCheck(text: string, archetype?: string): DeterministicCh
 /** Deterministic checks for a resume. */
 export function resumeChecks(content: ResumeContent, archetype: ResumeArchetype, requirementsCovered?: { requirement: string; bulletId: string | null }[], jdText?: string): Partial<Record<CriterionId, DeterministicCheck>> {
   const bullets = content.experience.flatMap(e => e.bullets.map(b => b.text));
-  const text = resumeContentToMarkdown(content, archetype);
+  const text = resumeContentToMarkdown(content);
   const checks: Partial<Record<CriterionId, DeterministicCheck>> = {};
 
   const uncovered = (requirementsCovered ?? []).filter(r => !r.bulletId).map(r => r.requirement);

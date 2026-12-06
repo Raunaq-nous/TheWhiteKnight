@@ -97,17 +97,13 @@ describe("Level 2: same archetype, different JD sub-focus", () => {
 
     expect(promptA).toContain("Capital Excellence Consultant");
     expect(promptA).toContain("Cost and schedule optimization");
-    expect(promptA).toContain("capital excellence");
 
     expect(promptB).toContain("Performance Improvement Consultant");
     expect(promptB).toContain("Structural cost reduction");
     expect(promptB).toContain("operational turnaround");
 
     // Cross-contamination check: A's prompt should not carry B's specific
-    // JD requirements, and vice versa. (Both prompts legitimately mention
-    // "Capital Excellence"/"operational turnaround" once each, as the
-    // worked example inside the fixed Step 1 instruction text — that's
-    // shared template text, not JD-specific data, so it's excluded here.)
+    // JD requirements, and vice versa.
     expect(promptA).not.toContain("Structural cost reduction");
     expect(promptA).not.toContain("Performance Improvement Consultant");
     expect(promptB).not.toContain("Cost and schedule optimization");
@@ -120,15 +116,14 @@ describe("Level 2: same archetype, different JD sub-focus", () => {
 
     for (const prompt of [promptA, promptB]) {
       expect(prompt).toContain("SUB-FOCUS");
-      expect(prompt).toContain("SPECIFIC sub-focus or practice area of THIS role beyond the generic archetype");
-      expect(prompt).toContain("Capital Excellence"); // the worked example is quoted verbatim in the instruction itself
+      expect(prompt).toContain("Name the specific sub-focus or practice area of THIS role");
       expect(prompt).toContain('"subFocus"');
     }
   });
 
   it("both prompts instruct selecting/foregrounding by sub-focus rather than a generic priority list", () => {
     const promptA = resumePrompt(profile, CAPITAL_EXCELLENCE_APP, "consulting");
-    expect(promptA).toContain("using the sub-focus (not the generic archetype) as the lens");
-    expect(promptA).toContain("apply the sub-focus lens");
+    expect(promptA).toContain("as the lens for ranking");
+    expect(promptA).toContain("judged ONLY against the JD TOP REQUIREMENTS and the sub-focus");
   });
 });

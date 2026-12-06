@@ -50,12 +50,6 @@ export function findDriftedBullets(content: ResumeContent, profile: Profile): Dr
     }
   }
 
-  (content.keyWinIds ?? []).forEach((id, i) => {
-    if (id && !index.has(id)) {
-      drifted.push({ location: "keyWin", sourceBulletId: id, text: content.keyWins?.[i] ?? "" });
-    }
-  });
-
   return drifted;
 }
 
