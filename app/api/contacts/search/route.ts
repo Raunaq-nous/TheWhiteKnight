@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { exaPeopleSearch } from "../../../../lib/exa-client";
-import { apolloPeopleSearch } from "../../../../lib/apollo-client";
 import { errorResponse } from "../../../../lib/server/route-error";
+import { getSession } from "../../../../lib/session";
+import { settingsRepo } from "../../../../lib/server/repositories";
+import { runContactSearch } from "../../../../lib/server/services/contact-search-service";
 
 export const runtime = "nodejs";
 
@@ -10,9 +11,9 @@ export type ContactSearchRequest = {
   role: "hiring_manager" | "referral_candidate" | "ceo" | "executive" | "any";
   jobRole?: string;
   location?: string;
-  exaApiKey?: string;
-  apolloApiKey?: string;
   numResults?: number;
+  // Exa and Apollo keys are read server-side (saved settings, else the
+  // environment). Keys sent from the browser are ignored.
 };
 
 export type ContactCard = {
@@ -137,54 +138,26 @@ function dedupe(cards: ContactCard[]): ContactCard[] {
   return out;
 }
 
+// Discovery only: this finds people; it never sends anything to anyone.
 export async function POST(req: NextRequest) {
   try {
+    const session = await getSession();
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const body = await req.json() as ContactSearchRequest;
-    const { company, role, jobRole, location, exaApiKey, apolloApiKey, numResults = 10 } = body;
-
+    const { company, role, jobRole, location, numResults = 10 } = body;
     if (!company) return NextResponse.json({ error: "Missing company" }, { status: 400 });
-    if (!exaApiKey && !apolloApiKey) {
-      return NextResponse.json(
-        { error: "No search provider configured. Add an Exa.ai or Apollo.io API key in Settings → Integrations." },
-        { status: 400 }
-      );
-    }
 
-    const titles = TITLE_KEYWORDS[role](jobRole);
-    const errors: string[] = [];
-    let exaCards: ContactCard[] = [];
-    let apolloCards: ContactCard[] = [];
-
-    if (exaApiKey) {
-      try {
-        const results = await exaPeopleSearch(exaApiKey, company, titles, location, numResults);
-        exaCards = results.map(r => parseExaProfile(r, company)).filter((c): c is ContactCard => c !== null);
-      } catch (e: any) {
-        errors.push(`Exa: ${e.message}`);
-      }
-    }
-
-    if (apolloApiKey) {
-      try {
-        const result = await apolloPeopleSearch(apolloApiKey, {
-          organizationName: company,
-          personTitles: titles,
-          personLocations: location ? [location] : undefined,
-          perPage: Math.min(numResults, 25),
-        });
-        apolloCards = result.people.map((p: any) => parseApolloPerson(p, company)).filter((c): c is ContactCard => c !== null);
-      } catch (e: any) {
-        errors.push(`Apollo: ${e.message}`);
-      }
-    }
-
-    const merged = dedupe([...apolloCards, ...exaCards]);
-
-    return NextResponse.json({
-      contacts: merged,
-      errors: errors.length > 0 ? errors : undefined,
-      providers: { exa: exaCards.length, apollo: apolloCards.length },
-    });
+    const titles = (TITLE_KEYWORDS[role] ?? TITLE_KEYWORDS.any)(jobRole);
+    const result = await runContactSearch<ContactCard>(
+      { company, titles, location, numResults },
+      settingsRepo.getIntegrationSettings(session.email),
+      {
+        exa: r => parseExaProfile(r, company),
+        apollo: p => parseApolloPerson(p, company),
+        merge: cards => dedupe([...cards.filter(c => c.source === "apollo"), ...cards.filter(c => c.source === "exa")]),
+      },
+    );
+    return NextResponse.json(result.body, { status: result.status });
   } catch (e: any) {
     return errorResponse(e, "/api/contacts/search", "Contact search failed");
   }
