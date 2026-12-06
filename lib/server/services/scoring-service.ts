@@ -4,6 +4,8 @@ import { afScoringPrompt, AFScoreResult } from "../../prompts";
 import { AFScoreResultSchema } from "../../schemas";
 import { computeGlobalScore, deriveRecommendation } from "../../scoring-weights";
 import type { Profile } from "../../profile";
+import { assessTrackFit, assignmentFromFit, trackLabel } from "../../track-fit";
+import { OFF_TRACK, type TrackAssignment } from "../../career-tracks";
 
 export type ScoreJobInput = {
   jdText: string;
@@ -19,6 +21,10 @@ export type ScoreJobInput = {
 };
 
 export type ScoreJobOutput = AFScoreResult & {
+  /** The career track the job fits, or off-track (id "off_track", archetype "general") when none fits with reasonable confidence. */
+  track: TrackAssignment;
+  /** One line for the score panel, e.g. "Off-track: ...". */
+  trackNote: string;
   global: number;
   recommendation: ReturnType<typeof deriveRecommendation>;
   totalScore: number;
@@ -59,5 +65,11 @@ export async function scoreJob(input: ScoreJobInput): Promise<ScoreJobOutput> {
 
   const totalScore = Math.round(Math.max(0, Math.min(10, global * 2)) * 100) / 100;
 
-  return { ...result, global, recommendation, totalScore, recommendationLabel, parsed: result.jdParsed };
+  // Does the job fit a career track? By the same rules as the saved label, so the score and the job agree.
+  const track = assignmentFromFit(assessTrackFit({ role, jdRaw: jdText, jdParsed: result.jdParsed as { keywords?: string[] } | null }));
+  const trackNote = track.id === OFF_TRACK
+    ? `Off-track: ${track.why}. The resume uses the general archetype.`
+    : `Career track: ${trackLabel(track)} (confidence ${track.confidence}).`;
+
+  return { ...result, global, recommendation, totalScore, recommendationLabel, parsed: result.jdParsed, track, trackNote };
 }

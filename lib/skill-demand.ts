@@ -12,7 +12,8 @@
 // interpreted.
 
 import vocabulary from "../config/skill-vocabulary.json";
-import { CAREER_TRACKS, type CareerTrack, type SeedPathway, type TrackId } from "./career-tracks";
+import { CAREER_TRACKS, type CareerTrack, type SeedPathway } from "./career-tracks";
+import { assessTrackFit, assignmentFromFit, type TrackFit } from "./track-fit";
 import { listProfileBullets } from "./profile-bullets";
 import { impactDensity } from "./resume-bullet-relevance";
 import type { Profile } from "./profile";
@@ -65,24 +66,12 @@ export function extractSkillsByRules(jdText: string): string[] {
 
 // ─── Track classification ────────────────────────────────────────────────
 
-export type TrackScore = { id: TrackId; score: number };
-export type TrackClassification = { id: TrackId; confidence: number; scores: TrackScore[]; ambiguous: boolean } | null;
+export type { TrackScore } from "./track-fit";
+export type TrackClassification = TrackFit | null;
 
-const lc = (s: string | undefined | null) => (s ?? "").toLowerCase();
-
-/** Rules: a title match counts 5 (the longest matching title wins ties), each keyword in the JD counts 1 (capped at 8). */
+/** Rules: a title match counts 5 (the longest matching title wins ties), each keyword in the JD counts 1 (capped at 8). Whether it fits is in `fits` and `why` (lib/track-fit.ts). */
 export function classifyTrackByRules(app: Pick<Application, "role" | "jdRaw"> & { jdParsed?: { keywords?: string[] } | null }): TrackClassification {
-  const role = lc(app.role);
-  const body = `${role} ${lc(app.jdRaw)} ${(app.jdParsed?.keywords ?? []).join(" ").toLowerCase()}`;
-  const scores: TrackScore[] = CAREER_TRACKS.map(t => {
-    const titleHit = t.titles.filter(ti => role.includes(ti.toLowerCase())).sort((a, b) => b.length - a.length)[0];
-    const kw = t.keywords.filter(k => new RegExp(`(?<![a-z0-9])${escape(k.toLowerCase())}(?![a-z0-9])`).test(body)).length;
-    return { id: t.id, score: (titleHit ? 5 + titleHit.length / 100 : 0) + Math.min(8, kw) };
-  }).sort((a, b) => b.score - a.score);
-  const [best, second] = scores;
-  if (!best || best.score <= 0) return null;
-  const total = scores.reduce((n, s) => n + s.score, 0);
-  return { id: best.id, confidence: Math.round((best.score / total) * 100) / 100, scores, ambiguous: !!second && second.score >= best.score * 0.8 };
+  return assessTrackFit(app);
 }
 
 // ─── Demand aggregation ─────────────────────────────────────────────────
@@ -169,12 +158,10 @@ export function seedPathwayFor(track: CareerTrack, skill: string): SeedPathway |
   }) ?? null;
 }
 
-/** Rules-only track and skills for an application being saved (no model call; autopilot adds the model). */
+/** Rules-only track and skills for an application being saved (no model call; autopilot adds the model). A job no track fits is labelled off-track. */
 export function rulesAnnotation(app: Pick<Application, "role" | "jdRaw" | "jdParsed">): Pick<Application, "track" | "skillDemand"> {
-  const c = classifyTrackByRules(app);
-  const track = c ? CAREER_TRACKS.find(t => t.id === c.id)! : null;
   return {
-    track: c && track ? { id: c.id, archetype: track.resumeArchetype, confidence: c.confidence, method: "rules" } : null,
+    track: assignmentFromFit(classifyTrackByRules(app)),
     skillDemand: { skills: extractSkillsByRules(app.jdRaw ?? ""), method: "rules", extractedAt: new Date().toISOString() },
   };
 }

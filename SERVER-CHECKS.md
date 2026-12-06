@@ -140,3 +140,14 @@ curl -s -o /dev/null -w "%{http_code}\n" "https://www.themuse.com/api/public/job
 npm run capture:fixtures -- --workday=https://salesforce.wd12.myworkdayjobs.com/en-US/External_Career_Site
 ```
 
+## P3-4 Best-fit e2e job, off-track classification, summary rule logging
+```
+git pull origin claude/analyze-repo-structure-pXSLI && npm ci && npm run build && pm2 restart careeros
+npm run e2e                  # step 3 now says which job it picked and why ("title matches Forward deployed engineer", with the next candidates)
+E2E_STRICT=1 npm run e2e     # also fails steps 5 and 6 when the independent reviewer fails a draft
+# Which summary rule the first draft broke (and what the retry did), in the generation log and per resume:
+pm2 logs careeros --lines 400 --nostream | grep -E "summaryViolations=[1-9]"
+npm run verify:resume -- <email> <slug>        # prints "rule check: first draft broke <rule> (<detail>); model retry ..." and "archetype=... (<why>)"
+```
+Off-track: ingest the Anthropic Account Executive posting (or any sales, recruiting or operations role) at /ingest. Expect an OFF-TRACK badge in the scoring panel (hover for why), on the job page and on the pipeline card; generating its resume should log `archetype=general (off_track: ...)`. A role that fits a track (a Forward Deployed Engineer) shows its track and no badge in lists. To override a wrong label, set the track by hand on the job page (the TRACK select).
+

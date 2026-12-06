@@ -7,7 +7,8 @@ import { computeBulletRelevanceHints, renderRelevanceHintsBlock, rankProfileForR
 import { renderAvailableBulletsBlock } from "./profile-bullets";
 import { budgetForMaxPages, ResumeBudget } from "./resume-budget";
 import { SKILLS_TAXONOMY, SKILLS_MAX_ROWS, SKILLS_MAX_ITEMS } from "./resume-skills";
-import { SUMMARY_TARGET_WORDS, SUMMARY_MAX_WORDS } from "./resume-summary";
+import { SUMMARY_TARGET_WORDS, SUMMARY_MAX_WORDS, bannedSummaryPhrases, figuresInBullets } from "./resume-summary";
+import { listProfileBullets } from "./profile-bullets";
 
 export type GenerationAction = "resume" | "cover-letter" | "executive-summary" | "problem-solver" | "skill-gap" | "outreach-hm" | "linkedin-dm" | "ceo-cold-email" | "referral-dm" | "refine";
 
@@ -290,6 +291,7 @@ export function resumePrompt(profile: Profile, app: Application, archetype: Resu
   const availableBulletsBlock = renderAvailableBulletsBlock(rankedProfile, opts.eligibleIds);
   const current = rankedProfile.experience[0];
   const currentPosition = current ? `${current.role} at ${current.company}` : "";
+  const summaryFigures = figuresInBullets(listProfileBullets(rankedProfile).filter(b => !opts.eligibleIds || opts.eligibleIds.has(b.id)).map(b => b.text));
   const skillRows = Object.entries(SKILLS_TAXONOMY).map(([cat, items]) => `- ${cat}: ${items.join(", ")}`).join("\n");
 
   return `You are a senior resume strategist specializing in ${spec.label} hiring. Build a tailored resume for ${profile.name} applying for the ${app.role} role at ${app.company}.
@@ -337,8 +339,8 @@ RANKING RULES — relevance is 0-100, judged ONLY against the JD TOP REQUIREMENT
 PROFILE SUMMARY — ${spec.summaryAllowed ? `at most 3 sentences and about ${SUMMARY_TARGET_WORDS} words in total (never more than ${SUMMARY_MAX_WORDS}):
 1. Sentence 1: professional identity framed to the target role (${app.role}), ${profile.yearsOfExperience ? `"${profile.yearsOfExperience}" years of experience (use exactly this figure)` : "years of experience"}, and current position (${currentPosition || "the current role"}).
 2. Sentences 2-3: the specific experiences that answer the JD TOP REQUIREMENTS, stated concretely: what was done, for whom, in which sector or geography. Name the work; no adjectives about the candidate.
-- NEVER: "first principles", "approaches every engagement", "passionate", "proven track record", "results-oriented", or any phrase from the banned lists. NEVER meta-commentary about how well past firms or experience "match" this role.
-- NEVER a figure (a $, %, or count) that also appears in any bullet: the bullets carry the numbers; the summary carries the positioning.
+- NEVER use any of these words or phrases (the checker rejects each one, even inside a longer word): "first principles", "approaches every engagement", ${bannedSummaryPhrases().map(p => `"${p}"`).join(", ")}. NEVER meta-commentary about how well past firms or experience "match" this role.
+- NEVER a figure (a $, %, or count) that also appears in any bullet: the bullets carry the numbers; the summary carries the positioning. ${summaryFigures.length ? `The bullets already carry these numbers, so none of them may appear in the summary: ${summaryFigures.join(", ")}. ` : ""}Only the years-of-experience claim in sentence 1 may contain a number.
 - Do NOT copy JD wording wholesale: describe the candidate's real work in the candidate's own terms.` : `omit for this archetype (set "summary" to an empty string).`}
 
 SKILLS — at most ${SKILLS_MAX_ROWS} rows of at most ${SKILLS_MAX_ITEMS} items, ONLY items that match the JD TOP REQUIREMENTS, copied exactly from this taxonomy (category names included). Include the Technical row only for a technical role. Never generic filler ("Strategic Initiatives", "Business Development", "Data Analysis"):
@@ -476,7 +478,7 @@ RULES:
 - At most 3 sentences and about 60 words.
 - Sentence 1: professional identity framed to the target role (${input.role} at ${input.company}), "${input.yearsClaim}" years of experience, current position (${input.currentPosition}).
 - Sentences 2-3: the specific experiences that answer these requirements, stated concretely: ${input.requirements.join("; ") || "(the role's core work)"}.
-- No numbers other than the years of experience. No "first principles", no "approaches every engagement", no buzzwords, no em dashes, no meta-commentary about fit, no JD wording copied wholesale.
+- No numbers other than the years of experience. None of these words or phrases: "first principles", "approaches every engagement", ${bannedSummaryPhrases().map(p => `"${p}"`).join(", ")}. No em dashes, no meta-commentary about fit, no JD wording copied wholesale (no run of six words taken from the JD).
 
 Return JSON only: {"summary": string}`;
 }

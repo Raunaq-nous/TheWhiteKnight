@@ -181,3 +181,70 @@ describe("the run cannot send anything", () => {
     expect(emailSendAttempts()).toBe(0);
   });
 });
+
+describe("choosing the job to test with", () => {
+  it("takes the posting whose title best matches the career tracks, not the first or a random one", async () => {
+    const { rankJobsByTracks } = await import("../e2e");
+    const board = [
+      { title: "Account Executive, Enterprise", location: "San Francisco, CA" },
+      { title: "Recruiting Coordinator", location: "Remote" },
+      { title: "Research Engineer, Pretraining", location: "San Francisco, CA" },
+      { title: "Forward Deployed Engineer, Applied AI", location: "New York, NY" },
+      { title: "Engagement Manager, Strategy", location: "London" },
+      { title: "Technical Program Manager", location: null },
+    ];
+    const ranked = rankJobsByTracks(board);
+    expect(ranked[0].job.title).toBe("Forward Deployed Engineer, Applied AI");
+    expect(ranked[0]).toMatchObject({ fits: true, trackId: "forward_deployed_engineer" });
+    expect(ranked[0].reason).toMatch(/title matches/);
+    expect(ranked[1].job.title).toBe("Engagement Manager, Strategy");
+    // The sales role (the live failure) is never on top, and is marked as not fitting.
+    const sales = ranked.find(r => r.job.title.startsWith("Account Executive"))!;
+    expect(sales.fits).toBe(false);
+    expect(ranked.findIndex(r => r === sales)).toBeGreaterThan(1);
+    expect(ranked.map(r => r.job.title).sort()).toEqual(board.map(b => b.title).sort()); // nothing lost
+  });
+
+  it("with no title on the board matching a track, the order is the board's, with a location preferred, and nothing fits", async () => {
+    const { rankJobsByTracks } = await import("../e2e");
+    const ranked = rankJobsByTracks([{ title: "Office Manager", location: null }, { title: "Pastry Chef", location: "Paris" }, { title: "Facilities Technician", location: "Paris" }]);
+    expect(ranked.every(r => !r.fits)).toBe(true);
+    expect(ranked[0].job.title).toBe("Pastry Chef");
+  });
+});
+
+describe("the reviewer's verdict in the smoke test", () => {
+  const verdict = (o: Partial<import("../e2e").ReviewerVerdict> = {}) => ({
+    verdict: "FAIL" as const, attempts: 2, regenerated: true,
+    criteria: [{ label: "Covers requirements", pass: false, finding: "No sales evidence" }, { label: "No fluff", pass: true, finding: "ok" }], ...o,
+  });
+
+  it("a FAIL verdict is information by default: the step still passes, and the findings are shown", async () => {
+    const { runStep, reportReviewer } = await import("../e2e");
+    const r = await runStep(5, "Resume", async c => { reportReviewer(c, "resume", verdict()); });
+    expect(r.status).toBe("PASS");
+    expect(r.notes.join("\n")).toMatch(/reviewer on the resume: FAIL after 2 attempt\(s\), regenerated once; findings: Covers requirements: No sales evidence/);
+  });
+
+  it("only a technical error fails the step: the reviewer could not run", async () => {
+    const { runStep, reportReviewer } = await import("../e2e");
+    const r = await runStep(5, "Resume", async c => { reportReviewer(c, "resume", verdict({ error: "model call timed out" })); });
+    expect(r.status).toBe("FAIL");
+    expect(r.reason).toMatch(/independent reviewer ran on the resume: the reviewer call failed: model call timed out/);
+  });
+
+  it("E2E_STRICT: a FAIL verdict fails the step with the findings; a PASS verdict passes", async () => {
+    const { runStep, reportReviewer } = await import("../e2e");
+    const strictFail = await runStep(5, "Resume", async c => { reportReviewer(c, "cover letter", verdict(), true); });
+    expect(strictFail.status).toBe("FAIL");
+    expect(strictFail.reason).toMatch(/independent reviewer passes the cover letter \(E2E_STRICT\): Covers requirements: No sales evidence/);
+    const strictPass = await runStep(5, "Resume", async c => { reportReviewer(c, "cover letter", verdict({ verdict: "PASS", criteria: [] }), true); });
+    expect(strictPass.status).toBe("PASS");
+  });
+
+  it("the script reads E2E_STRICT=1 and nothing else switches strictness on", () => {
+    const src = fs.readFileSync(path.resolve(__dirname, "../../scripts/e2e.ts"), "utf8");
+    expect(src).toMatch(/const STRICT = process\.env\.E2E_STRICT === "1"/);
+    expect(src.match(/reportReviewer\(c, "[a-z ]+", [a-z.]+, STRICT\)/g)).toHaveLength(3);
+  });
+});

@@ -12,6 +12,7 @@ import { getProfile, getSeedProfile } from "../../lib/profile";
 import { getModelSettings } from "../../lib/model-settings";
 import { getIntegrationSettings } from "../../lib/integration-settings";
 import { getBuckets } from "../../lib/buckets";
+import { TrackBadge } from "../track-badge";
 
 async function extractTextFromImage(base64: string, mimeType: string): Promise<string> {
   const response = await fetch("/api/extract-jd", {
@@ -572,6 +573,7 @@ export default function IngestPage() {
                     {scoreResult.global?.toFixed(1)} / 5
                   </div>
                   <div className="label">{scoreResult.recommendationLabel}</div>
+                  {scoreResult.track && <div style={{ marginTop: 6 }}><TrackBadge track={scoreResult.track} /></div>}
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div className="label">ARCHETYPE</div>

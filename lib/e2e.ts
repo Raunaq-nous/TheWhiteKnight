@@ -7,6 +7,8 @@
 //   - renderReport: the markdown written to e2e-report.md.
 
 import { describeNetworkError } from "./net-error";
+import { assessTrackFit } from "./track-fit";
+import { trackById } from "./career-tracks";
 
 export type CheckLine = { ok: boolean; label: string; detail?: string };
 export type StepStatus = "PASS" | "FAIL";
@@ -113,3 +115,53 @@ export function renderReport(results: StepResult[], meta: ReportMeta): string {
   }
   return lines.join("\n");
 }
+
+// ─── Choosing the job to test with ──────────────────────────────────────────
+
+export type JobChoice<T> = { job: T; score: number; trackId: string | null; trackLabel: string | null; fits: boolean; reason: string };
+
+/**
+ * Ranks a board's postings by how well their TITLES match the career tracks
+ * (a track title match counts 5, each track keyword in the title counts 1;
+ * the same scoring the app uses to classify a job, on the title alone, since
+ * a board listing has no description yet). A title that fits a track ranks
+ * above one that does not; a job with a location ranks above one without;
+ * ties keep the board's order. Best first.
+ */
+export function rankJobsByTracks<T extends { title: string; location?: string | null }>(jobs: T[]): JobChoice<T>[] {
+  const rows = jobs.map((job, index) => {
+    const fit = assessTrackFit({ role: job.title, jdRaw: "" });
+    const track = fit ? trackById(fit.id) : undefined;
+    const score = fit ? Math.max(...fit.scores.map(s => s.score)) : 0;
+    const fits = !!fit && (fit.titleMatch || fit.keywordHits > 0) && !/another function/.test(fit.why);
+    const reason = !fit
+      ? "no track word in the title"
+      : fit.titleMatch ? `title matches ${track?.label}`
+      : fit.keywordHits ? `${fit.keywordHits} ${track?.label} keyword(s) in the title`
+      : "no track evidence in the title";
+    return { index, job, score, trackId: fit?.id ?? null, trackLabel: track?.label ?? null, fits, reason };
+  });
+  rows.sort((a, b) => Number(b.fits) - Number(a.fits) || b.score - a.score || Number(!!b.job.location) - Number(!!a.job.location) || a.index - b.index);
+  return rows.map(r => ({ job: r.job, score: r.score, trackId: r.trackId, trackLabel: r.trackLabel, fits: r.fits, reason: r.reason }));
+}
+
+// ─── The independent reviewer's verdict ─────────────────────────────────────
+
+export type ReviewerVerdict = {
+  verdict: "PASS" | "FAIL"; attempts: number; regenerated: boolean; error?: string;
+  criteria: { label: string; pass: boolean; finding: string }[];
+};
+
+/**
+ * Reports the reviewer's verdict on a draft. By default it is information: a
+ * draft the reviewer fails is the reviewer doing its job, and only a
+ * technical error (the reviewer could not run) fails the step. With `strict`
+ * (E2E_STRICT=1) a FAIL verdict fails the step too.
+ */
+export function reportReviewer(c: Checker, what: string, ev: ReviewerVerdict, strict = false): void {
+  const failing = ev.criteria.filter(x => !x.pass).map(x => `${x.label}: ${x.finding}`);
+  c.check(`independent reviewer ran on the ${what}`, !ev.error, `the reviewer call failed: ${ev.error}`);
+  c.note(`reviewer on the ${what}: ${ev.verdict} after ${ev.attempts} attempt(s)${ev.regenerated ? ", regenerated once" : ""}${failing.length ? `; findings: ${failing.join("; ")}` : ""}`);
+  if (strict) c.check(`independent reviewer passes the ${what} (E2E_STRICT)`, ev.verdict === "PASS", failing.join("; ") || "verdict FAIL");
+}
+

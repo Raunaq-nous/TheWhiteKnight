@@ -30,6 +30,8 @@ import { CAREER_TRACKS } from "../../lib/career-tracks";
 import { rulesAnnotation } from "../../lib/skill-demand";
 import type { ArtifactEvaluation } from "../../lib/evaluation";
 import { findDriftedBullets, replacementCandidates } from "../../lib/resume-bullet-drift";
+import { TrackBadge } from "../track-badge";
+import { trackLabel } from "../../lib/track-fit";
 const STATUSES = ["sourced", "reviewed", "applied", "interview", "offer", "rejected"] as const;
 
 function ApplicationDetail() {
@@ -841,12 +843,13 @@ window.addEventListener('load', function() {
                   setApp(prev => (prev ? { ...prev, track } : prev));
                   updateApplication(app.id, { track });
                 }}
-                title={`Career track${app.track ? `: ${CAREER_TRACKS.find(x => x.id === app.track!.id)?.label} (${app.track.method})` : ": unclassified"}`}
+                title={`Career track${app.track ? `: ${trackLabel(app.track)} (${app.track.method})` : ": unclassified"}`}
                 style={{ padding: "6px 8px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", borderRadius: "var(--radius)" }}
               >
-                <option value="auto">TRACK: {app.track && app.track.method !== "manual" ? `${CAREER_TRACKS.find(x => x.id === app.track!.id)?.label ?? app.track.id} (auto)` : "AUTO"}</option>
+                <option value="auto">TRACK: {app.track && app.track.method !== "manual" ? `${trackLabel(app.track)} (auto)` : "AUTO"}</option>
                 {CAREER_TRACKS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
               </select>
+              <TrackBadge track={app.track} />
               <select
                 value={resumeArchetypeChoice}
                 onChange={e => setResumeArchetypeChoice(e.target.value as ResumeArchetype | "auto")}
