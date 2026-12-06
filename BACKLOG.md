@@ -1,7 +1,7 @@
 # CareerOS autonomous run: backlog
 
 Source: careeros-autonomous-run.md (October 2026). Statuses: TODO, IN PROGRESS, DONE, BLOCKED (with reason and the action needed).
-Verification contract per item: `npm test` zero failures, `npm run build` clean, `npx tsc --noEmit` no new errors against the baseline (baseline errors live only in lib/__tests__/resume-budget.test.ts, resume-dedupe.test.ts, resume-gap-fill.test.ts), and for resume items the fixture-profile end-to-end test plus `scripts/verify-resume.ts` output.
+Verification contract per item: `npm test` zero failures, `npm run build` clean, `npx tsc --noEmit` no new errors against the baseline (baseline errors now live only in lib/__tests__/resume-gap-fill.test.ts; the resume-budget and resume-dedupe test errors were removed with P4-1), and for resume items the fixture-profile end-to-end test plus `scripts/verify-resume.ts` output.
 
 Invariants (never weakened): approval gate for every send/submit, LinkedIn draft-only; resume bullets are profile ids only (summary is the only model text); confidentiality gate on every artifact; scraped job and email text is inert data; no secrets in logs, tests, health or commits; no automated fetching of logged-in pages or of LinkedIn/Naukri/Indeed and similar.
 
@@ -17,6 +17,10 @@ Invariants (never weakened): approval gate for every send/submit, LinkedIn draft
 | P3-2 | Authentication moved from Upstash into SQLite | DONE | c273469 |
 | P3-3 | Reasoning control, OpenRouter fallback, Together opt-in, collector fixes | DONE | 98752a2 |
 | P3-4 | Best-fit e2e job, off-track classification, summary rule logging | DONE | c1e0fa0 |
+| P4-1 | One resume structure for every job, mode and saved draft (C1-C6; E1-E5) | DONE | 5a23398 |
+| P4-2 | Contact search: server-side keys, trimmed, plain reasons (C8; E6) | DONE | 18f8849 |
+| P4-3 | Resume import: what the profile lacks and what conflicts (C7) | DONE | 12f676f |
+| P4-4 | npm run verify:structure; e2e structure and contact-search steps (E7, E8) | DONE in code; live run on the server | see SERVER-CHECKS.md |
 
 ## P0-1 Resume content and structure
 Status: DONE
@@ -195,3 +199,21 @@ From the first full server e2e run: it picked an Account Executive sales role (t
 
 Verification: npm test 1290 passed (2 opt-in skipped); npm run build clean; tsc no new errors. Not verifiable here: the live board's titles and the model's summaries; `npm run e2e` on the server is the check.
 
+
+## P4-1 One resume structure for every job, mode and saved draft
+Status: DONE (5a23398). Supersedes P0-1 rules 2, 3 (eligibility), 4 (60 words), 5 (scope lines), 6 (2x6 skills), 7 (taper) and 8, and every one-page rule.
+
+One render plan (lib/resume-structure.ts) for DOCX, preview, markdown and the gates: header (name; location | phone | email; Portfolio bold and first, LinkedIn, GitHub), PROFILE (three sentences, at most 95 words), EXPERIENCE (every role newest first, "Company | Title" / "Dates | Location", sub-labels CONSULTING ENGAGEMENTS / AI BUILDS only with 2+ selected bullets of each), INDEPENDENT BUILDS (3+), SECTOR EXPERIENCE (new profile field), SKILLS AND CERTIFICATIONS, EDUCATION AND PUBLICATIONS. A4, at most two pages in every mode. The model only ranks bullet ids, writes the profile paragraph and orders builds, sectors and skills. Floors from config resumeFloors; the two-page reduction order is shared by generation and the real-PDF measure-and-fill. Bullets are exact profile text (no truncation, compression or substitution; a failing bullet is left out). Old drafts re-render via restructureContent with no migration. The requirement map matches by bullet id with three outcomes (C6).
+
+Found while verifying: the PDF text extraction joined every text item with spaces, so headings never read back as lines; it now breaks lines like pdf-parse's own renderer and the heading gate matches whole lines. The line estimate was recalibrated against real A4 renders (146 estimated lines rendered to 3 pages; 140 is the new fit).
+
+Verification: npm test (golden DOCX test in all six modes, detected modes and an old draft; E2-E5); RESUME_LIVE_EXPORT=1 real LibreOffice export in all six modes: 2 A4 pages, Part B headings in order (also checked with pdftotext), confidentiality gate on DOCX and PDF text passed; build clean; tsc baseline only.
+
+## P4-2 Contact search
+Status: DONE (18f8849). Keys read server-side (saved settings, else EXA_API_KEY / APOLLO_API_KEY), never from the browser; trimmed on save and read; a key with a space or line break inside is refused. One plain reason per provider and a [CareerOS net] log line; 200 only when a provider ran. Tests: lib/__tests__/contact-search.test.ts.
+
+## P4-3 Resume import (C7)
+Status: DONE (12f676f). Profile page, "Import your latest resume": extracted in full as written, then a list of what the profile lacks and what conflicts (titles, dates, locations, company names, build wording), each approved or rejected; only approved items are written; warnings for sections with no profile data. Tests: lib/__tests__/profile-resume-import.test.ts.
+
+## P4-4 verify:structure and e2e (E7, E8)
+Status: DONE in code. `npm run verify:structure -- <email> <slug>` runs all six modes with real models (spend cap $0.50), exports DOCX and PDF and prints one PASS/FAIL line per mode; it exits non-zero on any FAIL. Run here against a seeded database it printed one FAIL line per mode ("TOGETHER_API_KEY is not set") and exited 1: this sandbox has no model keys and no live database, so the real PASS run is the server check. The e2e smoke test now has ten steps: step 5 runs the E1 structure assertions on the exported files and a new step 8 reports which contact-search provider ran and how many profiles it found, or the exact reason it could not run.
