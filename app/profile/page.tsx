@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Header, Footer } from "../components";
 import { getProfile, saveProfile, getSeedProfile, Profile } from "../../lib/profile";
 import { ProfileEnrichBox } from "../profile-enrich-box";
+import { ProfileHealthPanel } from "../profile-health-panel";
 import { ProfileInterviewBox } from "../profile-interview-box";
 import { PortfolioSyncBox } from "../portfolio-sync-box";
 
@@ -95,6 +96,7 @@ export default function ProfilePage() {
           </div>
         </div>
 
+        <ProfileHealthPanel />
         <ProfileEnrichBox />
         <PortfolioSyncBox />
         <ProfileInterviewBox />
