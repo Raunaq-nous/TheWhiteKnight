@@ -303,6 +303,12 @@ const yearsIn = (tenure: string) => {
   return { end, start: ys.length ? Math.min(...ys) : 0 };
 };
 
+/** The role's sub-label switch: the person's choice, else on for the current role and off for every other role. */
+export function splitsSubLabels(entry: ExperienceEntry, profile: Pick<Profile, "experience">): boolean {
+  if (typeof entry.splitSubLabels === "boolean") return entry.splitSubLabels;
+  return rolesNewestFirst(profile as Profile)[0]?.id === entry.id;
+}
+
 /** Every role in the profile (not marked excludeFromResume), newest first; profile order breaks ties. */
 export function rolesNewestFirst(profile: Profile): ExperienceEntry[] {
   return profile.experience
@@ -455,6 +461,7 @@ export function assembleResume(input: AssembleInput): AssembleResult {
     summary: input.summary,
     experience: reorder(roles.map(role => ({
       company: role.company, role: role.role, tenure: role.tenure, location: role.location || null,
+      subLabels: splitsSubLabels(role, profile),
       bullets: chosen.filter(c => c.company === role.company).map(c => toBullet(c, true)),
     }))),
     projects: buildsFromProfile(input),

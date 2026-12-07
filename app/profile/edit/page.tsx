@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { effectiveProjectKind } from "../../../lib/project-kind";
+import { splitsSubLabels } from "../../../lib/resume-structure";
 import { Header, Footer } from "../../components";
 import {
   getProfile, saveProfile, getSeedProfile, Profile,
@@ -295,6 +296,11 @@ export default function ProfileEditPage() {
                     </label>
                   </Field>
                 </div>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, fontFamily: "var(--font-mono)", fontSize: "0.75rem", cursor: "pointer" }}>
+                  <input type="checkbox" checked={splitsSubLabels(exp, profile)} onChange={e => updateExp(exp.id, "splitSubLabels", e.target.checked)} />
+                  Split into Consulting engagements and AI builds
+                  {typeof exp.splitSubLabels !== "boolean" && <span style={{ color: "var(--text-tertiary)" }}>(default: on for the current role only)</span>}
+                </label>
                 <Field label="BULLETS (one per line — these are your raw material for resume generation)">
                   <textarea style={taStyle} rows={6} value={exp.bullets}
                     onChange={e => updateExp(exp.id, "bullets", e.target.value)}

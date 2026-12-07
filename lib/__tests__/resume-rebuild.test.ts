@@ -210,15 +210,13 @@ describe("generation pipeline (model mocked)", () => {
     expect(summaryViolations(r.data.summary, { bulletTexts })).toEqual([]);
   });
 
-  it("5. sub-labels only where a role has 2+ selected bullets of each kind, never on a founder role", async () => {
+  it("5. sub-labels only on roles whose switch is on (default: the current role only)", async () => {
     const p = profile();
     mockModel(p, { reqs: AI_REQS, summary: GOOD_SUMMARY });
     const r = await generateResumeContent(p, AI_APP, undefined, "consulting");
-    for (const e of r.data.experience) {
-      const ai = e.bullets.filter(b => b.category === "ai_build").length;
-      const other = e.bullets.length - ai;
-      const expected = ai >= 2 && other >= 2 && !/founder/i.test(e.role);
-      expect(!!roleSubLabelGroups(e), e.company).toBe(expected);
+    for (const [k, e] of r.data.experience.entries()) {
+      expect(e.subLabels, e.company).toBe(k === 0);
+      if (k > 0) expect(roleSubLabelGroups(e), e.company).toBeNull();
     }
     expect(!!roleSubLabelGroups(r.data.experience[0])).toBe(true);
     expect(r.data.experience.every(e => !("scope" in e) || !(e as { scope?: string }).scope)).toBe(true);
