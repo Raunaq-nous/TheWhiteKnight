@@ -15,6 +15,7 @@ import { dedupeJobs } from "../../job-dedupe";
 import { rankSources, type SourceConversion } from "../../source-analytics";
 import { SOURCE_META, isCompanyDirect, type JobSource } from "../../job-sources";
 import { dbSourceBudget, type SourceBudget } from "../source-budget";
+import { dbSourceHealth, memorySourceHealth, type SourceHealthStore } from "../source-health";
 
 // Extracted from the former app/api/scan/jobs/route.ts body so both the
 // manual scan UI (via the route, now a thin wrapper) and the scheduled
@@ -46,6 +47,8 @@ export type JobScanInput = {
   location?: string;
   // Monthly call budgets for keyed sources (default: the persistent store).
   budget?: SourceBudget;
+  // Sources that failed 3 runs in a row are paused (skipped) until resumed.
+  sourceHealth?: SourceHealthStore;
   // Observed conversion per source: results are ordered by it.
   sourceStats?: SourceConversion[];
   // Active career tracks' preferred source categories (tie-break order).
@@ -61,6 +64,10 @@ export type KeywordFilterRejection = { title: string; company?: string; reason: 
 export type JobScanOutput = {
   jobs: JobResult[];
   errors?: string[];
+  /** Sources skipped because they are paused (3 failed runs in a row), with their last error. */
+  paused?: { key: string; label: string; since: string; lastError: string | null }[];
+  /** Sources this run's failure just paused. */
+  pausedNow?: string[];
   // Postings dropped by the keyword/seniority relevance filter below —
   // deterministic and zero-token (this runs entirely before any model
   // call). Optional so existing callers/mocks that don't set it keep
@@ -155,6 +162,20 @@ export async function scanJobs(input: JobScanInput): Promise<JobScanOutput> {
     preferredCategories = [],
   } = input;
   const budget = input.budget ?? dbSourceBudget();
+  const health = input.sourceHealth ?? (process.env.VITEST ? memorySourceHealth() : dbSourceHealth());
+  const paused: NonNullable<JobScanOutput["paused"]> = [];
+  const pausedNow: string[] = [];
+  /** Runs one source unless it is paused; records the run's outcome. */
+  const guarded = async (key: string, label: string, run: () => Promise<{ jobs: JobResult[]; error?: string }>): Promise<{ jobs: JobResult[]; error?: string } | null> => {
+    if (health.isPaused(key)) {
+      const h = health.all()[key];
+      paused.push({ key, label, since: h?.pausedAt ?? "", lastError: h?.lastError ?? null });
+      return null;
+    }
+    const r = await run();
+    if (health.record(key, label, !r.error, r.error)) pausedNow.push(label);
+    return r;
+  };
   const autopilot = mode === "autopilot";
 
   const queryTokens = tokenize(query);
@@ -181,7 +202,8 @@ export async function scanJobs(input: JobScanInput): Promise<JobScanOutput> {
     const careersUrl = c.ats === "workday" ? c.careersUrl : undefined;
     if (!tenant && !careersUrl) continue;
     atsPromises.push(
-      collector.collect({ tenant, careersUrl, companyName: c.name }).then(r => {
+      guarded(`${c.ats}:${c.id}`, `${c.ats} (${c.name})`, () => collector.collect({ tenant, careersUrl, companyName: c.name })).then(r => {
+        if (!r) return;
         if (r.error) errors.push(`${c.ats} (${c.name}): ${r.error}`);
         else feeds[c.id] = r.jobs.map(j => j.url);
         allResults.push(...r.jobs);
@@ -195,8 +217,10 @@ export async function scanJobs(input: JobScanInput): Promise<JobScanOutput> {
   const keyed = async (source: JobSource, run: () => Promise<{ jobs: JobResult[]; error?: string }>) => {
     if (autopilot && relevantCount() >= numResults) return;
     if (budget.remaining(source) <= 0) { budgetSkipped.push(source); return; }
+    if (health.isPaused(source)) { await guarded(source, SOURCE_META[source].label, run); return; }
     budget.consume(source, 1);
-    const r = await run();
+    const r = await guarded(source, SOURCE_META[source].label, run);
+    if (!r) return;
     if (r.error) errors.push(`${SOURCE_META[source].label}: ${r.error}`);
     allResults.push(...r.jobs);
   };
@@ -211,7 +235,8 @@ export async function scanJobs(input: JobScanInput): Promise<JobScanOutput> {
 
   // 3. KEYLESS REMOTE BOARDS: one public call each.
   if (includeRemoteBoards) {
-    const boardResults = await Promise.all(REMOTE_BOARD_COLLECTORS.map(b => b.collect({ query }).then(r => {
+    const boardResults = await Promise.all(REMOTE_BOARD_COLLECTORS.map(b => guarded(b.name, b.name, () => b.collect({ query })).then(r => {
+      if (!r) return [];
       if (r.error) errors.push(`${b.name}: ${r.error}`);
       return r.jobs;
     })));
@@ -306,5 +331,7 @@ export async function scanJobs(input: JobScanInput): Promise<JobScanOutput> {
     },
     feeds,
     ...(budgetSkipped.length ? { budgetSkipped } : {}),
+    ...(paused.length ? { paused } : {}),
+    ...(pausedNow.length ? { pausedNow } : {}),
   };
 }

@@ -427,6 +427,8 @@ async function step7Sourcing(c: Checker): Promise<void> {
   c.check("counts per source were produced", rows.length > 0, "no source returned a count");
   for (const [source, n] of rows.sort((a, b) => b[1] - a[1])) c.note(`  ${source}: ${n}`);
   if (run.budgetSkipped?.length) c.note(`keyed sources skipped for budget: ${run.budgetSkipped.join(", ")}`);
+  if (run.pausedSources?.length) c.note(`paused sources (3 failed runs in a row; resume on Settings > Job sources): ${run.pausedSources.join(", ")}`);
+  if (run.pausedNow?.length) c.note(`paused by this run: ${run.pausedNow.join(", ")}`);
   for (const e of run.errors.slice(0, 5)) c.note(`scan error: ${e}`);
   const hosts = outboundHosts.slice(hostsBefore);
   c.check("Exa was not called", !("exa" in bySource) && !hosts.some(h => /(^|\.)exa\.ai$/.test(h)), "Exa appears in the counts or the hosts contacted", `${new Set(hosts).size} distinct host(s) contacted`);

@@ -100,6 +100,10 @@ export type AutomationRunLog = {
   // Set on a dry run (scan and count only; nothing saved, scored or staged).
   dryRun?: boolean;
   budgetSkipped?: string[];
+  // Sources skipped because they are paused (3 failed runs in a row), and
+  // sources this run's failure just paused. Shown once, not as a repeated error.
+  pausedSources?: string[];
+  pausedNow?: string[];
   // AI scoring failed for this job (e.g. the reasoning-model token-budget
   // exhaustion class of failure) but the job was still saved to the ledger,
   // marked unscored, rather than silently dropped and crashing the run.
