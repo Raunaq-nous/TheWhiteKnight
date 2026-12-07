@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { effectiveProjectKind } from "../../../lib/project-kind";
 import { Header, Footer } from "../../components";
 import {
   getProfile, saveProfile, getSeedProfile, Profile,
@@ -115,6 +116,9 @@ export default function ProfileEditPage() {
   const addProj = () => set("projects", [...profile.projects, { id: nanoid(), name: "", description: "", stack: "", outcomes: "", repoUrl: "" }]);
   const updateProj = (id: string, key: keyof ProjectEntry, val: any) => set("projects", profile.projects.map(p => p.id === id ? { ...p, [key]: val } : p));
   const removeProj = (id: string) => set("projects", profile.projects.filter(p => p.id !== id));
+  // Side build or employer tool: the proposal is the working value until confirmed here.
+  const setProjKind = (id: string, kind: "side_build" | "employer_tool", employer: string | null, confirmed: boolean) =>
+    set("projects", profile.projects.map(p => (p.id === id ? { ...p, kind, employer: kind === "employer_tool" ? (employer ?? p.employer ?? "") : undefined, kindConfirmed: confirmed } : p)));
   const moveProj = (id: string, dir: -1 | 1) => {
     const arr = [...profile.projects];
     const idx = arr.findIndex(p => p.id === id);
@@ -385,6 +389,35 @@ export default function ProfileEditPage() {
                     <button className="btn" style={dangerBtnStyle} onClick={() => removeProj(proj.id)}>REMOVE</button>
                   </div>
                 </div>
+                {(() => {
+                  const k = effectiveProjectKind(proj, profile);
+                  return (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end", marginBottom: 12, padding: 10, border: `1px solid ${k.confirmed ? "var(--border)" : "var(--accent)"}`, borderRadius: 4 }}>
+                      <Field label="KIND">
+                        <select style={{ ...inputStyle, width: 220 }} value={k.kind} onChange={e => setProjKind(proj.id, e.target.value as "side_build" | "employer_tool", k.employer, true)}>
+                          <option value="side_build">Side build (INDEPENDENT BUILDS)</option>
+                          <option value="employer_tool">Employer tool (not a build)</option>
+                        </select>
+                      </Field>
+                      {k.kind === "employer_tool" && (
+                        <Field label="EMPLOYER">
+                          <select style={{ ...inputStyle, width: 220 }} value={k.employer ?? ""} onChange={e => setProjKind(proj.id, "employer_tool", e.target.value, true)}>
+                            <option value="">(choose)</option>
+                            {profile.experience.map(x => <option key={x.id} value={x.company}>{x.company}</option>)}
+                          </select>
+                        </Field>
+                      )}
+                      {!k.confirmed && (
+                        <>
+                          <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--accent)" }}>
+                            Proposed: {k.kind === "employer_tool" ? `employer tool (${k.employer})` : "side build"}, because it {k.reason}. Please confirm.
+                          </span>
+                          <button className="btn btn-primary" style={btnStyle} onClick={() => setProjKind(proj.id, k.kind, k.employer, true)}>CONFIRM</button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
                 <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12, marginBottom: 12 }}>
                   <Field label="PROJECT NAME (internal reference)">
                     <input style={inputStyle} value={proj.name} onChange={e => updateProj(proj.id, "name", e.target.value)} placeholder="AI Financial Modeling Engine" />

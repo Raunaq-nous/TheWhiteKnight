@@ -74,10 +74,15 @@ async function renderAndCheck(content: ResumeContent, p: Profile) {
   return { paragraphs, check: checkResumeStructure(paragraphs, p, { subLabelCompanies: [BAIN] }) };
 }
 
+const EMPLOYER_TOOLS = ["Capital Projects Intelligence Toolkit", "Document Intelligence (RAG)", "Aranca Research Copilot"];
+
 function expectGolden(check: ReturnType<typeof checkResumeStructure>, label: string) {
   expect(check.errors, label).toEqual([]);
   expect(check.headings, label).toEqual(RESUME_HEADING_ORDER);
   expect(check.builds, label).toBeGreaterThanOrEqual(3);
+  // Item 6: employer tools never render as builds, and no engagement appears in two sections.
+  for (const tool of EMPLOYER_TOOLS) expect(check.buildNames, label).not.toContain(tool);
+  expect(check.duplicates, label).toEqual([]);
 }
 
 describe("E1/E2 golden: the real DOCX in every mode", () => {
@@ -325,4 +330,41 @@ describe.runIf(process.env.RESUME_LIVE_EXPORT === "1")("real export in every mod
       expectGolden(check, mode);
     });
   }
+});
+
+// ─── Item 6: side builds versus employer tools ─────────────────────────
+
+describe("item 6: INDEPENDENT BUILDS renders side builds only", () => {
+  it("proposes employer_tool for a project that matches an experience bullet or names an employer, else side_build", async () => {
+    const { proposeProjectKind } = await import("../project-kind");
+    const p = fullStructureProfile();
+    const byName = Object.fromEntries(p.projects.map(x => [x.name, proposeProjectKind(x, p)]));
+    expect(byName["Capital Projects Intelligence Toolkit"]).toMatchObject({ kind: "employer_tool", employer: BAIN });
+    expect(byName["Document Intelligence (RAG)"]).toMatchObject({ kind: "employer_tool", employer: "Aranca" });
+    expect(byName["Aranca Research Copilot"]).toMatchObject({ kind: "employer_tool", employer: "Aranca" });
+    for (const side of ["Ledger Lens", "Grid Planner", "Deal Room Notes", "Tariff Watch", "Pitch Parser"]) expect(byName[side].kind, side).toBe("side_build");
+  });
+
+  it("the person's choice wins over the proposal", () => {
+    const p = fullStructureProfile();
+    p.projects = p.projects.map(x => (x.name === "Pitch Parser" ? { ...x, kind: "employer_tool" as const, employer: BAIN, kindConfirmed: true } : x));
+    const builds = assembleResume({ profile: p, summary: SUMMARY }).content.projects!.map(x => x.name);
+    expect(builds).not.toContain("Pitch Parser");
+    expect(builds).toEqual(expect.arrayContaining(["Ledger Lens", "Grid Planner", "Deal Room Notes", "Tariff Watch"]));
+  });
+
+  it("the duplicate check catches an employer tool forced into INDEPENDENT BUILDS (the check is real)", async () => {
+    const p = fullStructureProfile();
+    const c = assembleResume({ profile: p, summary: SUMMARY }).content;
+    const forced = { ...c, projects: [...(c.projects ?? []), { sourceBulletId: "t1", name: "Capital Projects Intelligence Toolkit", description: "Knowledge system with AI agents for benchmarking and risk analysis." }] };
+    const paragraphs = await readDocxParagraphs(await generateResumeDocxBuffer(forced));
+    const check = checkResumeStructure(paragraphs, p, { subLabelCompanies: [BAIN] });
+    expect(check.duplicates.join("\n")).toMatch(/same engagement in EXPERIENCE and INDEPENDENT BUILDS: .*Capital Projects Intelligence Toolkit/);
+  });
+
+  it("the duplicate check also covers education lines", async () => {
+    const { crossSectionDuplicates } = await import("../resume-structure-check");
+    const sat = "Worked on the control system of a satellite during a student project, co-authoring published research papers.";
+    expect(crossSectionDuplicates([{ section: "EXPERIENCE", text: sat }, { section: "EDUCATION AND PUBLICATIONS", text: sat }])).toHaveLength(1);
+  });
 });

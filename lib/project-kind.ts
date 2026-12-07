@@ -1,0 +1,64 @@
+// Side builds versus employer tools. profile.projects mixes the person's own
+// side builds with tools built inside an employer's engagements; only side
+// builds belong in INDEPENDENT BUILDS (an employer tool is already an
+// experience bullet under its employer). Each project carries `kind` (and
+// `employer` for a tool). For a project with no kind yet, a deterministic
+// proposal is the working value until the person confirms it on the profile
+// page (`kindConfirmed`). Pure and client-safe.
+
+import type { Profile, ProjectEntry } from "./profile";
+import { isSameEngagement } from "./resume-fill";
+import { normalizeName } from "./profile-merge";
+
+export type ProjectKind = "side_build" | "employer_tool";
+export type KindProposal = { kind: ProjectKind; employer: string | null; reason: string };
+
+const STOP = new Set(["the", "a", "an", "and", "of", "for", "to", "in", "on", "with", "ai", "tool", "engine", "platform", "system"]);
+const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 1);
+
+/** True when the project's name (2+ distinctive words) appears inside the text, e.g. a tool named in an experience bullet. */
+export function nameAppearsIn(name: string, text: string): boolean {
+  const n = words(name);
+  if (n.filter(w => !STOP.has(w)).length < 2) return false;
+  return ` ${words(text).join(" ")} `.includes(` ${n.join(" ")} `);
+}
+
+/** Two items describe the same engagement: isSameEngagement on the text, or a build's name inside the other text. */
+export function sameEngagementAcross(a: { text: string; name?: string }, b: { text: string; name?: string }): boolean {
+  if (isSameEngagement(a.text, b.text)) return true;
+  if (a.name && nameAppearsIn(a.name, b.text)) return true;
+  if (b.name && nameAppearsIn(b.name, a.text)) return true;
+  return false;
+}
+
+/** employer_tool when the project matches an experience bullet or names an employer; otherwise side_build. */
+export function proposeProjectKind(p: Pick<ProjectEntry, "name" | "description">, profile: Pick<Profile, "experience">): KindProposal {
+  const text = `${p.name}: ${p.description ?? ""}`;
+  for (const e of profile.experience) {
+    for (const bullet of (e.bullets ?? "").split("\n").map(b => b.trim()).filter(Boolean)) {
+      if (sameEngagementAcross({ text: p.description ?? "", name: p.name }, { text: bullet })) {
+        return { kind: "employer_tool", employer: e.company, reason: `matches an experience bullet at ${e.company}` };
+      }
+    }
+  }
+  const lower = ` ${words(text).join(" ")} `;
+  for (const e of profile.experience) {
+    const company = normalizeName(e.company);
+    if (company && company.length > 2 && lower.includes(` ${company} `)) {
+      return { kind: "employer_tool", employer: e.company, reason: `names ${e.company}` };
+    }
+  }
+  return { kind: "side_build", employer: null, reason: "matches no experience bullet and names no employer" };
+}
+
+/** The kind in force: the person's choice, else the proposal. */
+export function effectiveProjectKind(p: ProjectEntry, profile: Pick<Profile, "experience">): { kind: ProjectKind; employer: string | null; confirmed: boolean; reason: string } {
+  if (p.kind) return { kind: p.kind, employer: p.employer ?? null, confirmed: !!p.kindConfirmed, reason: p.kindConfirmed ? "confirmed by you" : "set, not yet confirmed" };
+  const proposal = proposeProjectKind(p, profile);
+  return { ...proposal, confirmed: false };
+}
+
+/** Projects whose kind is still a proposal (or set but not confirmed). */
+export function unconfirmedProjectKinds(profile: Pick<Profile, "experience" | "projects">): { project: ProjectEntry; proposal: ReturnType<typeof effectiveProjectKind> }[] {
+  return (profile.projects ?? []).filter(p => !p.kindConfirmed).map(project => ({ project, proposal: effectiveProjectKind(project, profile) }));
+}

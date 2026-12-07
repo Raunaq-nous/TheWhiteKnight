@@ -13,6 +13,7 @@ import type { Profile } from "./profile";
 import { listProfileBullets } from "./profile-bullets";
 import { RESUME_HEADING_ORDER, rolesNewestFirst, MIN_BUILDS } from "./resume-structure";
 import { CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL } from "./resume-sublabels";
+import { sameEngagementAcross, effectiveProjectKind } from "./project-kind";
 
 export type DocxParagraph = { text: string; isBullet: boolean; boldText: string };
 
@@ -55,7 +56,26 @@ export type StructureCheckResult = {
   headings: string[];
   roleLines: string[];
   builds: number;
+  /** Build names as rendered, in order. */
+  buildNames: string[];
+  /** The same engagement in two sections (experience bullets, builds, education lines). */
+  duplicates: string[];
 };
+
+type SectionItem = { section: string; text: string; name?: string };
+
+/** Every pair of items in DIFFERENT sections that describe the same engagement (isSameEngagement, or a build named inside a bullet). */
+export function crossSectionDuplicates(items: SectionItem[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i], b = items[j];
+      if (a.section === b.section) continue;
+      if (sameEngagementAcross(a, b)) out.push(`same engagement in ${a.section} and ${b.section}: "${(a.name ?? a.text).slice(0, 70)}" / "${(b.name ?? b.text).slice(0, 70)}"`);
+    }
+  }
+  return out;
+}
 
 const EM_DASH = /—/;
 
@@ -112,9 +132,11 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
     if (!want && opts.subLabelCompanies && labels.length) errors.push(`${r.company} shows sub-labels [${labels.join(", ")}] but should not`);
   });
 
-  // Builds: at least three when the profile has three.
-  const builds = section("INDEPENDENT BUILDS").filter(i => paragraphs[i].isBullet).length;
-  const profileBuilds = (profile.projects ?? []).filter(p => p.description?.trim()).length;
+  // Builds: at least three when the profile has three side builds.
+  const buildIdx = section("INDEPENDENT BUILDS").filter(i => paragraphs[i].isBullet);
+  const builds = buildIdx.length;
+  const buildNames = buildIdx.map(i => texts[i].split(":")[0]);
+  const profileBuilds = (profile.projects ?? []).filter(p => p.description?.trim() && effectiveProjectKind(p, profile).kind === "side_build").length;
   if (builds < Math.min(MIN_BUILDS, profileBuilds)) errors.push(`${builds} builds (at least ${Math.min(MIN_BUILDS, profileBuilds)} expected)`);
 
   // Certifications line.
@@ -136,7 +158,16 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
     if (EM_DASH.test(t)) errors.push(`em dash in: "${t.slice(0, 90)}"`);
   });
 
-  return { ok: errors.length === 0, errors, headings, roleLines, builds };
+  // No engagement in more than one section.
+  const items: SectionItem[] = [
+    ...expIdx.filter(i => paragraphs[i].isBullet).map(i => ({ section: "EXPERIENCE", text: texts[i] })),
+    ...buildIdx.map(i => { const [name, ...rest] = texts[i].split(": "); return { section: "INDEPENDENT BUILDS", text: rest.join(": ") || texts[i], name }; }),
+    ...section("EDUCATION AND PUBLICATIONS").filter(i => texts[i] && !paragraphs[i].text.includes("\t")).map(i => ({ section: "EDUCATION AND PUBLICATIONS", text: texts[i] })),
+  ];
+  const duplicates = crossSectionDuplicates(items);
+  errors.push(...duplicates);
+
+  return { ok: errors.length === 0, errors, headings, roleLines, builds, buildNames, duplicates };
 }
 
 function sectionHasProfileData(heading: string, p: Profile): boolean {
