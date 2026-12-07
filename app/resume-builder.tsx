@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getProfile, saveProfile } from "../lib/profile";
 import { generateRequirementMap, answerResumeGapQuestion, appendGapAnswerToProfile } from "../lib/profile-enrichment";
-import { generateTailoredResume } from "../lib/generate";
+import { generateTailoredResume, type ConfidentialityNotes } from "../lib/generate";
 import { injectGapAnswerIntoResume } from "../lib/resume-gap-fill";
 import {
   RequirementCoverage,
@@ -91,6 +91,8 @@ export function ResumeBuilder({
   const [auditError, setAuditError] = useState("");
   // The fresh-context evaluator's verdict on the generated draft.
   const [evaluation, setEvaluation] = useState<ArtifactEvaluation | null>(null);
+  // Never silent: items left out (or repaired) because of a forbidden term, each with its term.
+  const [confidentiality, setConfidentiality] = useState<ConfidentialityNotes | null>(null);
 
   useEffect(() => {
     const profile = getProfile();
@@ -107,8 +109,9 @@ export function ResumeBuilder({
     setPhase("drafting");
     setError("");
     try {
-      const { data, archetype: arch, evaluation: verdict } = await generateTailoredResume(profile, app);
+      const { data, archetype: arch, evaluation: verdict, confidentiality: notes } = await generateTailoredResume(profile, app);
       setEvaluation(verdict ?? null);
+      setConfidentiality(notes ?? null);
       setDraft(data);
       setArchetype(arch);
       setChecked(defaultCheckedState(data));
@@ -265,6 +268,23 @@ export function ResumeBuilder({
           )}
           {phase === "drafting" && <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "var(--accent)", marginTop: 12 }}>Drafting resume...</div>}
         </div>
+
+        {/* Confidentiality: what was left out or repaired, and why. */}
+        {draft && confidentiality && (confidentiality.excluded.length > 0 || confidentiality.emDashRepairs.length > 0 || confidentiality.blocking.length > 0) && (
+          <div style={{ marginBottom: 24, background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 14, fontFamily: "var(--font-mono)", fontSize: "0.75rem", lineHeight: 1.5 }}>
+            <div className="label" style={{ color: confidentiality.blocking.length ? "var(--error)" : "var(--accent)", marginBottom: 6 }}>
+              CONFIDENTIALITY: {confidentiality.status === "ok" ? "OK" : confidentiality.status}
+            </div>
+            {confidentiality.excluded.map((x, i) => (
+              <div key={`x${i}`} style={{ color: "var(--text-secondary)" }}>
+                Left out {x.where}: contains {x.label}{x.substitute !== null ? `; replace it with "${x.substitute}" in your profile to use it` : "; reword or remove it in your profile to use it"}.
+              </div>
+            ))}
+            {confidentiality.emDashRepairs.map((x, i) => (
+              <div key={`d${i}`} style={{ color: "var(--text-tertiary)" }}>{x.where}: {x.label} replaced with ", " in the export; fix it in your profile.</div>
+            ))}
+          </div>
+        )}
 
         {/* Fresh-context evaluator gate: its verdict and findings, never hidden. */}
         {draft && <EvaluationPanel evaluation={evaluation} />}

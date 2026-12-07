@@ -97,12 +97,20 @@ export function ProfileMergeReview({
               <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-primary)", marginTop: 4 }}>
                 {item.summary}
               </div>
+              {item.confidentiality && (
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--error, #e55)", marginTop: 4 }}>
+                  {item.confidentiality.blockOnly
+                    ? `Contains ${item.confidentiality.findings.filter(f => f.substitute === null).map(f => f.label).join(", ")}, which has no substitute. It cannot be saved as is.`
+                    : `Contains ${item.confidentiality.findings.map(f => f.label).join(", ")}. Approving saves it with the mandated substitute shown below.`}
+                </div>
+              )}
             </div>
             <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
               <button
                 className="btn btn-primary"
                 style={{ fontSize: "0.625rem", padding: "4px 10px" }}
-                disabled={busy === item.id}
+                disabled={busy === item.id || !!item.confidentiality?.blockOnly}
+                title={item.confidentiality?.blockOnly ? "Contains a term with no substitute: reword it in your profile instead" : undefined}
                 onClick={() => accept(item)}
               >
                 {busy === item.id ? "SAVING..." : "APPROVE"}

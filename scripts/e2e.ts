@@ -326,6 +326,11 @@ async function step5Resume(c: Checker): Promise<void> {
   c.check("resume generated", bullets > 0, "the resume has no bullets", `${gen.archetype}, ${gen.data.experience.length} roles, ${bullets} bullets`);
   c.note(`archetype ${gen.archetype} (${gen.archetypeBasis}: ${gen.archetypeNote})`);
   c.note(`summary rules: ${describeSummaryReport(gen.summaryReport)}`);
+  // Confidentiality, never silent: the status names every term and item; exclusions and em-dash repairs are counted and listed.
+  const conf = gen.confidentiality;
+  c.check("confidentiality status names its term and item, or is ok", conf.status === "ok" || conf.blocking.every(h => h.label && h.where), conf.status, conf.status);
+  c.note(`confidentiality: ${conf.status}; ${conf.excluded.length} profile item(s) left out for a forbidden term; ${conf.emDashRepairs.length} em dash repair(s)`);
+  for (const x of conf.excluded.slice(0, 8)) c.note(`  left out ${x.where}: ${x.label}${x.substitute !== null ? ` (substitute "${x.substitute}")` : " (no substitute)"}`);
   reportReviewer(c, "resume", gen.evaluation, STRICT);
 
   const exp = await runResumeExport({ resumeContent: gen.data, archetype: gen.archetype, maxPages: gen.maxPages, profile });
