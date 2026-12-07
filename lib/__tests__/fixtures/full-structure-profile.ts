@@ -25,6 +25,11 @@ export function fullStructureProfile(): Profile {
       { id: "p3", name: "Deal Room Notes", description: "A note-taking agent that turns diligence interviews into tagged, searchable findings.", stack: "Python", outcomes: "", repoUrl: "" },
       { id: "p4", name: "Tariff Watch", description: "A tracker that compares published utility tariffs across regions and alerts on changes.", stack: "Python", outcomes: "", repoUrl: "" },
       { id: "p5", name: "Pitch Parser", description: "A parser that extracts market sizing assumptions from investor decks into a comparison table.", stack: "TypeScript", outcomes: "", repoUrl: "" },
+      // Employer tools mixed into projects, as in the live profile, with no kind set:
+      // each must be proposed as an employer tool and kept out of INDEPENDENT BUILDS.
+      { id: "t1", name: "Capital Projects Intelligence Toolkit", description: "Knowledge system with AI agents for benchmarking and risk analysis.", stack: "", outcomes: "", repoUrl: "" },
+      { id: "t2", name: "Document Intelligence (RAG)", description: "Agentic retrieval and knowledge graphs for source-cited natural language search across contract and regulatory libraries.", stack: "", outcomes: "", repoUrl: "" },
+      { id: "t3", name: "Aranca Research Copilot", description: "Drafts first-pass research notes for analysts.", stack: "", outcomes: "", repoUrl: "" },
     ] as Profile["projects"],
     sectorExperience: [
       { id: "s1", sector: "Energy and utilities", items: "Solar, nuclear, oil and gas, power grids" },

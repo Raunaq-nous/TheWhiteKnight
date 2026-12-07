@@ -44,6 +44,7 @@ import { hasOutcomeClause } from "./resume-outcome";
 import { keywordOverlap } from "./resume-jd";
 import { evidenceFor } from "./resume-skills";
 import { namesMatch } from "./profile-merge";
+import { effectiveProjectKind } from "./project-kind";
 import profileRulesConfig from "../config/profile-rules.json";
 
 export type ResumeLinkT = ResumeLink;
@@ -316,7 +317,8 @@ const splitItems = (s: string) => [...new Set((s ?? "").split(/[,;\n]/).map(x =>
 
 function buildsFromProfile(input: AssembleInput): ResumeProject[] {
   const refs = listProfileBullets(input.profile).filter(r => r.sourceType === "project");
-  const projects = (input.profile.projects ?? []).flatMap(p => {
+  // INDEPENDENT BUILDS shows side builds only; an employer tool is already an experience bullet.
+  const projects = (input.profile.projects ?? []).filter(p => effectiveProjectKind(p, input.profile).kind === "side_build").flatMap(p => {
     const ref = refs.find(r => r.sourceId === p.name && r.text === (p.description ?? "").trim());
     if (!ref) return [];
     if (input.excludedIds?.has(ref.id)) return [];

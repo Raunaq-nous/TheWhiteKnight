@@ -48,6 +48,13 @@ export type ProjectEntry = {
   stack: string;
   outcomes: string;
   repoUrl?: string;
+  // "side_build": the person's own build, shown in INDEPENDENT BUILDS.
+  // "employer_tool": built inside an employer's work (already an experience
+  // bullet there), never shown in INDEPENDENT BUILDS. Unset: proposed
+  // automatically (lib/project-kind.ts) until confirmed.
+  kind?: "side_build" | "employer_tool";
+  employer?: string;
+  kindConfirmed?: boolean;
 };
 
 export type Publication = {
