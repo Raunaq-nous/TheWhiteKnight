@@ -1,15 +1,19 @@
-// E7: the resume STRUCTURE in all six modes, with real models, on one saved
-// application:
-//   npm run verify:structure -- <userEmail> <applicationSlug>
+// The resume STRUCTURE with real models, read-only:
+//   npm run verify:structure -- <userEmail>              (no slug)
+//   npm run verify:structure -- <userEmail> <slug>
 //
-// For each mode: generate (real models), export for real (DOCX -> LibreOffice
-// PDF -> pdf-parse, measure-and-fill, every gate), then check the final DOCX
-// paragraphs against Part B (lib/resume-structure-check.ts) and the PDF's
-// headings, line by line and in order. One line per mode:
-//   <mode>  headings <order>  pages <n>  PASS | FAIL <reasons>
-// Exit code 1 on any FAIL. Model spend for the whole run is capped at $0.50
-// (VERIFY_SPEND_CAP_USD to change it); once reached, the remaining modes FAIL
-// with that reason. Read-only: nothing is saved, no file is written.
+// No slug: the 3 most recently added applications, each in its detected
+// mode, plus all six modes for the most recent one. With a slug: all six
+// modes for that application.
+//
+// Each run: generate (real models), export for real (DOCX -> LibreOffice PDF
+// -> pdf-parse, measure-and-fill, every gate), then check the final DOCX
+// against Part B (lib/resume-structure-check.ts) and the PDF's headings line
+// by line. Printed per run: heading order, page count, role lines (company |
+// title | dates), build names, cross-section duplicates, the confidentiality
+// result, and PASS or FAIL with the reasons. Exit code 1 on any FAIL.
+// Model spend for the whole run is capped at $0.50 (VERIFY_SPEND_CAP_USD);
+// once reached, the remaining runs FAIL with that reason. Nothing is saved.
 import "../lib/server/gateway-store";
 import { installFetchDiagnostics } from "../lib/net-error";
 import { startRunBudget, endRunBudget } from "../lib/ai-gateway";
@@ -24,6 +28,8 @@ import { RESUME_HEADING_ORDER } from "../lib/resume-structure";
 import { describeFailure } from "../lib/e2e";
 import type { ResumeArchetype } from "../lib/resume-archetype";
 import type { ProviderSettings } from "../lib/ai-client";
+import type { Profile } from "../lib/profile";
+import type { Application } from "../lib/store";
 
 installFetchDiagnostics("server");
 
@@ -34,59 +40,97 @@ const SHORT: Record<string, string> = {
   "SKILLS AND CERTIFICATIONS": "SKILLS+CERTS", "EDUCATION AND PUBLICATIONS": "EDUCATION+PUBS",
 };
 
+/** The most recently added applications first (createdAt, else capturedAt). */
+export function mostRecent(apps: Application[], n: number): Application[] {
+  const at = (a: Application) => Date.parse(a.createdAt || a.capturedAt || "") || 0;
+  return [...apps].sort((a, b) => at(b) - at(a)).slice(0, n);
+}
+
+export async function runOne(profile: Profile, app: Application, mode: ResumeArchetype | undefined, providerSettings: ProviderSettings | undefined): Promise<boolean> {
+  const title = `${app.slug} | ${mode ?? "detected mode"}`;
+  console.log(`\n--- ${title}`);
+  try {
+    const gen = await generateResumeContent(profile, app, providerSettings, mode);
+    if (!mode) console.log(`  mode: ${gen.archetype} (${gen.archetypeBasis}: ${gen.archetypeNote})`);
+    const ex = await runResumeExport({ resumeContent: gen.data, archetype: gen.archetype, profile });
+    console.log(`  confidentiality: ${gen.confidentiality.status}; ${gen.confidentiality.excluded.length} profile item(s) left out for a forbidden term; ${gen.confidentiality.emDashRepairs.length} em dash repair(s)`);
+    for (const x of gen.confidentiality.excluded.slice(0, 6)) console.log(`    left out ${x.where}: ${x.label}${x.substitute !== null ? ` (substitute "${x.substitute}")` : " (no substitute)"}`);
+    if (!ex.ok) {
+      console.log(`  pages: ${String(ex.body.pageCount ?? "-")}`);
+      console.log(`  FAIL export rejected by the ${String(ex.body.gate)} gate: ${String(ex.body.error).split("\n").slice(0, 4).join(" ")}`);
+      return false;
+    }
+    const labelled = ex.resumeContent.experience.filter(e => roleSubLabelGroups(e)).map(e => e.company);
+    const check = checkResumeStructure(await readDocxParagraphs(ex.docxBuffer), profile, { subLabelCompanies: labelled });
+    const pdf = await extractPdfText(ex.pdfBuffer);
+    const pdfErrors = assertSectionsInOrder(pdf.text, expectedSectionHeadings(ex.resumeContent));
+    const errors = [
+      ...check.errors,
+      ...pdfErrors.map(e => `PDF: ${e}`),
+      ...(ex.pageCount > 2 ? [`${ex.pageCount} pages`] : []),
+      ...(gen.confidentiality.blocking.length ? [`confidentiality ${gen.confidentiality.status}`] : []),
+    ];
+    console.log(`  headings: ${check.headings.map(h => SHORT[h] ?? h).join(" > ")}`);
+    console.log(`  pages: ${ex.pageCount}${ex.pageTwoFillPercent !== null ? ` (page two ${ex.pageTwoFillPercent}% full)` : ""}${ex.fillWarning ? `; ${ex.fillWarning}` : ""}`);
+    console.log(`  role lines (${check.roleLines.length}):`);
+    for (const [k, l] of check.roleLines.entries()) {
+      const [left, right] = l.split("\t");
+      console.log(`    ${left} | ${right ?? ""}  (${check.bulletsPerRole[k]?.bullets ?? "?"} bullets)`);
+    }
+    console.log(`  sub-labels: ${labelled.join(", ") || "none"}`);
+    console.log(`  builds (${check.builds}): ${check.buildNames.join("; ") || "none"}`);
+    console.log(`  cross-section duplicates: ${check.duplicates.length ? check.duplicates.join("; ") : "none"}`);
+    console.log(`  ${errors.length ? `FAIL ${errors.slice(0, 6).join("; ")}` : "PASS"}`);
+    return errors.length === 0;
+  } catch (e) {
+    console.log(`  FAIL ${describeFailure(e)}`);
+    return false;
+  }
+}
+
 async function main(): Promise<void> {
   const [userEmail, slug] = process.argv.slice(2);
-  if (!userEmail || !slug) {
-    console.error("Usage: npm run verify:structure -- <userEmail> <applicationSlug>");
+  if (!userEmail) {
+    console.error("Usage: npm run verify:structure -- <userEmail> [applicationSlug]");
     process.exit(1);
   }
   const profile = profileRepo.get(userEmail);
-  const app = applicationRepo.get(userEmail, slug);
-  if (!profile || !app) {
-    console.error(`Missing ${!profile ? "profile" : `application "${slug}"`} for ${userEmail}.`);
-    process.exit(1);
-  }
+  if (!profile) { console.error(`No profile for ${userEmail}.`); process.exit(1); }
   const model = settingsRepo.getModelSettings(userEmail);
   const providerSettings: ProviderSettings | undefined = model && model.provider !== "together"
     ? { provider: model.provider, model: model.model, apiKey: model.apiKey } : undefined;
 
-  console.log(`Resume structure, all six modes: ${app.company} | ${app.role}   (model spend cap $${SPEND_CAP_USD.toFixed(2)})`);
-  console.log(`Expected order: ${RESUME_HEADING_ORDER.join(" > ")}`);
-  startRunBudget(SPEND_CAP_USD);
-  let failures = 0;
-
-  for (const mode of MODES) {
-    const label = mode.padEnd(18);
-    try {
-      const gen = await generateResumeContent(profile, app, providerSettings, mode);
-      const ex = await runResumeExport({ resumeContent: gen.data, archetype: gen.archetype, profile });
-      if (!ex.ok) {
-        failures++;
-        console.log(`${label} headings -  pages ${String(ex.body.pageCount ?? "-")}  FAIL export rejected by the ${String(ex.body.gate)} gate: ${String(ex.body.error).split("\n").slice(0, 3).join(" ")}`);
-        continue;
-      }
-      // Sub-labels exactly where the C5 rule puts them (Bain with the current profile).
-      const labelled = ex.resumeContent.experience.filter(e => roleSubLabelGroups(e)).map(e => e.company);
-      const check = checkResumeStructure(await readDocxParagraphs(ex.docxBuffer), profile, { subLabelCompanies: labelled });
-      const pdf = await extractPdfText(ex.pdfBuffer);
-      const pdfErrors = assertSectionsInOrder(pdf.text, expectedSectionHeadings(ex.resumeContent));
-      const errors = [...check.errors, ...pdfErrors.map(e => `PDF: ${e}`), ...(ex.pageCount > 2 ? [`${ex.pageCount} pages`] : [])];
-      const headings = check.headings.map(h => SHORT[h] ?? h).join(">");
-      const ok = errors.length === 0;
-      if (!ok) failures++;
-      console.log(`${label} headings ${headings}  pages ${ex.pageCount}${ex.pageTwoFillPercent !== null ? ` (p2 ${ex.pageTwoFillPercent}%)` : ""}  sub-labels ${labelled.join(", ") || "none"}  ${ok ? "PASS" : `FAIL ${errors.slice(0, 4).join("; ")}`}`);
-    } catch (e) {
-      failures++;
-      console.log(`${label} headings -  pages -  FAIL ${describeFailure(e)}`);
-    }
+  const runs: { app: Application; mode: ResumeArchetype | undefined }[] = [];
+  if (slug) {
+    const app = applicationRepo.get(userEmail, slug);
+    if (!app) { console.error(`No application "${slug}" for ${userEmail}.`); process.exit(1); }
+    for (const mode of MODES) runs.push({ app, mode });
+  } else {
+    const recent = mostRecent(applicationRepo.list(userEmail), 3);
+    if (!recent.length) { console.error(`No applications for ${userEmail}.`); process.exit(1); }
+    for (const app of recent) runs.push({ app, mode: undefined });
+    for (const mode of MODES) runs.push({ app: recent[0], mode });
+    console.log(`No slug given: the ${recent.length} most recent application(s) in their detected mode, then all six modes for ${recent[0].slug}.`);
+    for (const a of recent) console.log(`  ${a.slug}: ${a.company} | ${a.role}`);
   }
 
+  console.log(`Expected order: ${RESUME_HEADING_ORDER.join(" > ")}   (model spend cap $${SPEND_CAP_USD.toFixed(2)})`);
+  startRunBudget(SPEND_CAP_USD);
+  const results: { title: string; ok: boolean }[] = [];
+  for (const r of runs) results.push({ title: `${r.app.slug} | ${r.mode ?? "detected"}`, ok: await runOne(profile, r.app, r.mode, providerSettings) });
+
   const budget = endRunBudget();
-  console.log(`${MODES.length - failures} of ${MODES.length} modes passed. Model spend $${(budget?.spentUsd ?? 0).toFixed(4)} of $${SPEND_CAP_USD.toFixed(2)}.`);
-  process.exit(failures === 0 ? 0 : 1);
+  console.log(`\nSummary:`);
+  for (const r of results) console.log(`  ${r.ok ? "PASS" : "FAIL"}  ${r.title}`);
+  const failed = results.filter(r => !r.ok).length;
+  console.log(`${results.length - failed} of ${results.length} runs passed. Model spend $${(budget?.spentUsd ?? 0).toFixed(4)} of $${SPEND_CAP_USD.toFixed(2)}.`);
+  process.exit(failed === 0 ? 0 : 1);
 }
 
-main().catch(e => {
-  console.error(`verify:structure crashed: ${describeFailure(e)}`);
-  process.exit(2);
-});
+// Run only as a script (the test imports runOne and mostRecent).
+if (/verify-structure\.ts$/.test(process.argv[1] ?? "")) {
+  main().catch(e => {
+    console.error(`verify:structure crashed: ${describeFailure(e)}`);
+    process.exit(2);
+  });
+}
