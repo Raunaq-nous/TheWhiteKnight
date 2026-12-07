@@ -30,12 +30,20 @@ async function callGenerate<T = any>(action: GenerationAction, profile: Profile,
   return res.json() as Promise<T>;
 }
 
+/** The generation's confidentiality report as the client receives it (lib/server/services/resume-generation-service.ts). */
+export type ConfidentialityNotes = {
+  status: string;
+  blocking: { label: string; where: string; substitute: string | null }[];
+  emDashRepairs: { label: string; where: string }[];
+  excluded: { label: string; where: string; substitute: string | null; text: string }[];
+};
+
 export async function generateTailoredResume(
   profile: Profile,
   app: Application,
   resumeArchetype?: ResumeArchetype,
-): Promise<{ data: ResumeContent; archetype: ResumeArchetype; jdWarning?: string | null; confidentialityGate?: { ok: boolean; blockedTerms: string[] }; evaluation?: ArtifactEvaluation | null }> {
-  return callGenerate<{ data: ResumeContent; archetype: ResumeArchetype; jdWarning?: string | null; confidentialityGate?: { ok: boolean; blockedTerms: string[] }; evaluation?: ArtifactEvaluation | null }>(
+): Promise<{ data: ResumeContent; archetype: ResumeArchetype; jdWarning?: string | null; confidentialityGate?: { ok: boolean; blockedTerms: string[] }; confidentiality?: ConfidentialityNotes | null; evaluation?: ArtifactEvaluation | null }> {
+  return callGenerate<{ data: ResumeContent; archetype: ResumeArchetype; jdWarning?: string | null; confidentialityGate?: { ok: boolean; blockedTerms: string[] }; confidentiality?: ConfidentialityNotes | null; evaluation?: ArtifactEvaluation | null }>(
     "resume", profile, app, undefined, undefined, { resumeArchetype },
   );
 }

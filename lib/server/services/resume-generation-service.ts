@@ -26,7 +26,10 @@ import {
 } from "../../resume-archetype";
 import { describeSummaryReport } from "../../resume-summary";
 import { runFormatGate, FormatGateResult } from "../../resume-format-gate";
-import { enforceEmployerLocations, runConfidentialityGate, type ConfidentialityGateResult } from "../../resume-confidentiality";
+import {
+  enforceEmployerLocations, runConfidentialityGate, confidentialityExclusions, describeConfidentialityStatus,
+  type ConfidentialityGateResult, type ConfidentialityHit, type ConfidentialityExclusion,
+} from "../../resume-confidentiality";
 import { assembleResume, resumeContentToMarkdown, estimatePagesFromLines, estimateResumeLines, type AssembleResult } from "../../resume-structure";
 import { runToolPlacementGate, violatesToolPlacement, ToolPlacementGateResult } from "../../resume-tool-placement";
 import { isAiLeadBullet } from "../../resume-fill";
@@ -53,8 +56,23 @@ export type GenerateResumeContentResult = {
   /** Why this archetype (emphasis only). */
   archetypeBasis: ArchetypeBasis;
   archetypeNote: string;
+  /** Never silent: the status names every blocking term and item; every profile item left out for a term is listed with it. */
+  confidentiality: ConfidentialityReport;
   fill: AssembleResult["stats"] & { aiJd: boolean; technicalJd: boolean; modelRankedIds: number; estimatedPages: number; pageTwoFillPercent: number | null };
 };
+
+export type ConfidentialityReport = {
+  status: string;
+  blocking: ConfidentialityHit[];
+  /** Items with an em dash the export replaces with ", " (fix them in the profile). */
+  emDashRepairs: ConfidentialityHit[];
+  /** Profile items left out of the resume because they contain a forbidden term. */
+  excluded: ConfidentialityExclusion[];
+};
+
+export function confidentialityReport(profile: Profile, archetype: ResumeArchetype, hits: ConfidentialityHit[], emDashRepairs: ConfidentialityHit[]): ConfidentialityReport {
+  return { status: describeConfidentialityStatus(hits), blocking: hits, emDashRepairs, excluded: confidentialityExclusions(profile, archetype) };
+}
 
 /** The model's relevance per bullet id, on 0-100. */
 export function rankingFromModel(out: Pick<ResumeModelOutput, "bulletRanking">): Map<string, number> {
@@ -122,7 +140,7 @@ export async function generateResumeContent(
     requirementCoverage: model.requirementCoverage ?? null,
   };
 
-  const { content: finalContent, summaryReport, confidentialityGate } = await finalizeResumeContent(withModelFields, {
+  const { content: finalContent, summaryReport, confidentialityGate, confidentialityHits, emDashRepairs } = await finalizeResumeContent(withModelFields, {
     profile: source, app, archetype, requirements: jd.requirements, jdTerms, aiJd, technicalJd, providerSettings,
   });
   const formatGate = runFormatGate(finalContent);
@@ -130,6 +148,7 @@ export async function generateResumeContent(
   const coverage = requirementCoverage(finalContent, jd.requirements);
   const lines = estimateResumeLines(finalContent);
   const pages = estimatePagesFromLines(lines);
+  const confidentiality = confidentialityReport(source, archetype, confidentialityHits, emDashRepairs);
 
   console.log(
     `[CareerOS] resume generated for ${app?.company ?? "unknown"}: archetype=${archetype} (${detection.basis}: ${detection.note}) ` +
@@ -138,13 +157,15 @@ export async function generateResumeContent(
     `builds=${finalContent.projects?.length ?? 0} sectors=${finalContent.sectors?.length ?? 0} skillLines=${finalContent.skills.length} ` +
     `estLines=${lines} (${pages.pages} page(s)) reserve=${assembled.stats.reserve} fitSteps=${assembled.stats.steps.filter(s => s.step !== "add").length} ` +
     `summaryViolations=${summaryReport.violations.length}${summaryReport.violations.length ? ` [${describeSummaryReport(summaryReport)}]` : ""} ` +
-    `confidentiality=${confidentialityGate.ok ? "ok" : "BLOCKED " + confidentialityGate.blockedTerms.join(",")}`,
+    `confidentiality=${confidentiality.status} excludedForTerms=${confidentiality.excluded.length} emDashRepairs=${confidentiality.emDashRepairs.length}`,
   );
+  for (const x of confidentiality.excluded) console.log(`[CareerOS] resume left out ${x.where}: ${x.label}${x.substitute !== null ? ` (substitute "${x.substitute}")` : " (no substitute: reword or remove)"}`);
+  for (const x of confidentiality.emDashRepairs) console.log(`[CareerOS] resume em dash in ${x.where}: replaced with ", " at export`);
 
   return {
     data: finalContent, archetype, maxPages: RESUME_MAX_PAGES, formatGate, toolPlacementGate, confidentialityGate,
     jdRequirements: jd.requirements, jdWarning: jd.warning ?? undefined, coverage, summaryReport,
-    archetypeBasis: detection.basis, archetypeNote: detection.note,
+    archetypeBasis: detection.basis, archetypeNote: detection.note, confidentiality,
     fill: { ...assembled.stats, estimatedLines: lines, aiJd, technicalJd, modelRankedIds: ranking.size, estimatedPages: pages.pages, pageTwoFillPercent: pages.pageTwoFillPercent },
   };
 }
@@ -187,7 +208,7 @@ export async function refineResumeContent(
   providerSettings: ProviderSettings | undefined,
   resumeArchetype?: ResumeArchetype,
   playbook?: Playbook | null,
-): Promise<{ data: ResumeContent; archetype: ResumeArchetype; maxPages: number; confidentialityGate: ConfidentialityGateResult; summaryReport: SummaryReport }> {
+): Promise<{ data: ResumeContent; archetype: ResumeArchetype; maxPages: number; confidentialityGate: ConfidentialityGateResult; summaryReport: SummaryReport; confidentiality: ConfidentialityReport }> {
   const archetype = detectResumeArchetypeDetailed(profile, app, resumeArchetype).archetype;
   const source = resumeSourceProfile(profile, app, archetype);
   const isTextAllowed = (text: string) => runConfidentialityGate(text, undefined, archetype).ok;
@@ -210,7 +231,7 @@ export async function refineResumeContent(
     boost: aiJd ? (text: string) => (isAiLeadBullet(text) ? 15 : 0) : undefined,
     excludedIds: new Set(current.excludedBulletIds ?? []),
   });
-  const { content, confidentialityGate, summaryReport } = await finalizeResumeContent({
+  const { content, confidentialityGate, summaryReport, confidentialityHits, emDashRepairs } = await finalizeResumeContent({
     ...assembled.content,
     experience: enforceEmployerLocations(assembled.content.experience),
     subFocus: model.subFocus ?? current.subFocus ?? null,
@@ -218,5 +239,5 @@ export async function refineResumeContent(
     bulletRanking: model.bulletRanking ?? [],
     requirementCoverage: model.requirementCoverage ?? current.requirementCoverage ?? null,
   }, { profile: source, app, archetype, requirements, providerSettings, allowSummaryRetry: false });
-  return { data: content, archetype, maxPages: RESUME_MAX_PAGES, confidentialityGate, summaryReport };
+  return { data: content, archetype, maxPages: RESUME_MAX_PAGES, confidentialityGate, summaryReport, confidentiality: confidentialityReport(source, archetype, confidentialityHits, emDashRepairs) };
 }

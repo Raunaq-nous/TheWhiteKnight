@@ -12,7 +12,10 @@ import { normalizeResumeContent, type ResumeContent } from "../../resume-schema"
 import type { Profile } from "../../profile";
 import type { Application } from "../../store";
 import type { ResumeArchetype } from "../../resume-archetype";
-import { applyConfidentialitySubstitutionsToResumeContent, runConfidentialityGate, renderedResumeText, type ConfidentialityGateResult } from "../../resume-confidentiality";
+import {
+  applyConfidentialitySubstitutionsToResumeContent, runConfidentialityGate, renderedResumeText, repairEmDashesInText, resumeConfidentialityHits, termLabel,
+  type ConfidentialityGateResult, type ConfidentialityHit,
+} from "../../resume-confidentiality";
 import { skillEvidence } from "../../resume-skills";
 import { summaryViolations, repairSummary } from "../../resume-summary";
 import { listProfileBullets } from "../../profile-bullets";
@@ -43,6 +46,7 @@ const SummarySchema = z.object({ summary: z.string() });
 
 export async function finalizeResumeContent(content: ResumeContent, ctx: FinalizeContext): Promise<{
   content: ResumeContent; summaryReport: SummaryReport; confidentialityGate: ConfidentialityGateResult;
+  confidentialityHits: ConfidentialityHit[]; emDashRepairs: ConfidentialityHit[];
 }> {
   let out = applyConfidentialitySubstitutionsToResumeContent(normalizeResumeContent(content), undefined, ctx.archetype);
   // Which profile bullet evidences each listed skill (every listed skill is evidenced in the profile).
@@ -80,9 +84,16 @@ export async function finalizeResumeContent(content: ResumeContent, ctx: Finaliz
     report.repaired = true;
   }
 
-  // CONFIDENTIALITY GATE over everything that reaches the resume.
-  const confidentialityGate = runConfidentialityGate(renderedResumeText(out), undefined, ctx.archetype);
-  return { content: out, summaryReport: report, confidentialityGate };
+  // CONFIDENTIALITY GATE over everything that reaches the resume, judged as
+  // the export judges it: the export repairs em dashes before its gate, so
+  // an em dash is reported as a repair, not a block. Every BLOCKED names its
+  // term and the item it is in.
+  const raw = runConfidentialityGate(repairEmDashesInText(renderedResumeText(out)), undefined, ctx.archetype);
+  const hits = resumeConfidentialityHits(out, ctx.archetype);
+  const blocking = hits.blocking.length || raw.ok ? hits.blocking
+    : raw.blockedTerms.map(term => ({ term, label: termLabel(term), where: "text spanning two items", text: "", substitute: null }));
+  const confidentialityGate: ConfidentialityGateResult = { ok: blocking.length === 0, blockedTerms: [...new Set(blocking.map(h => h.term))], warnings: raw.warnings };
+  return { content: out, summaryReport: report, confidentialityGate, confidentialityHits: blocking, emDashRepairs: hits.emDashRepairs };
 }
 
 /** For each top requirement, the bullet on the resume that covers it: the model's pick if shown, else the best keyword match. */

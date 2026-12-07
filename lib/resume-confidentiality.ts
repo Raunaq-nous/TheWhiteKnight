@@ -23,7 +23,10 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ResumeContent } from "./resume-schema";
+import type { Profile } from "./profile";
 import { buildResumePlan, planNodeText } from "./resume-structure";
+import { listProfileBullets } from "./profile-bullets";
+import { escapeRegExp, rulePattern, ruleApplies, termLabel as sharedTermLabel } from "./confidentiality-rules";
 
 export type ForbiddenTermRule = {
   // The term as reported in a gate failure. Matched literally and
@@ -74,19 +77,6 @@ export function loadProfileRulesConfig(): ProfileRulesConfig {
 /** Test-only escape hatch — forces the next loadProfileRulesConfig() call to re-read the file. */
 export function _resetProfileRulesConfigCache(): void {
   cachedConfig = null;
-}
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function rulePattern(rule: ForbiddenTermRule, flags: string): RegExp {
-  return new RegExp(rule.pattern ?? escapeRegExp(rule.match), flags);
-}
-
-function ruleApplies(rule: ForbiddenTermRule, archetype?: string): boolean {
-  if (!rule.scope) return true;
-  return rule.scope === archetype;
 }
 
 /**
@@ -274,4 +264,108 @@ export async function extractDocxText(docxBuffer: Buffer): Promise<string> {
 /** Every string that reaches the rendered resume, in render order (the same plan every renderer draws). */
 export function renderedResumeText(c: ResumeContent): string {
   return [...buildResumePlan(c).map(planNodeText), ...(c.links ?? []).map(l => l.url)].filter(Boolean).join("\n");
+}
+
+// ─── Naming every hit (never a silent BLOCKED) ─────────────────────────────
+
+/** A term as a person reads it (lib/confidentiality-rules.ts). */
+export const termLabel = sharedTermLabel;
+
+export type ConfidentialityHit = {
+  /** The rule's term, as configured. */
+  term: string;
+  /** The term as shown to a person. */
+  label: string;
+  /** Where it is, e.g. `bullet e_abc (Bain and Company)` or `education line`. */
+  where: string;
+  /** The text it was found in (trimmed for display). */
+  text: string;
+  /** The mandated substitute, or null when the rule is block-only (the item must be removed or reworded). */
+  substitute: string | null;
+};
+
+/** Every rule a piece of text breaks, with its substitute. */
+export function textHits(text: string, where: string, config: ProfileRulesConfig = loadProfileRulesConfig(), archetype?: string): ConfidentialityHit[] {
+  const hits: ConfidentialityHit[] = [];
+  const shown = text.length > 140 ? `${text.slice(0, 137)}...` : text;
+  for (const rule of config.forbiddenTerms) {
+    if (!ruleApplies(rule, archetype)) continue;
+    if (rulePattern(rule, "i").test(text)) hits.push({ term: rule.match, label: termLabel(rule.match), where, text: shown, substitute: rule.replace });
+  }
+  for (const fact of config.neverCite) {
+    if (new RegExp(escapeRegExp(fact), "i").test(text)) hits.push({ term: fact, label: termLabel(fact), where, text: shown, substitute: null });
+  }
+  return hits;
+}
+
+/** The export's own em-dash repair, applied to text: what the reader actually receives. */
+export function repairEmDashesInText(text: string): string {
+  return text.split(EM_DASH).join(", ");
+}
+
+/**
+ * Every rendered item of the resume that breaks a rule, named. The em dash is
+ * repaired by the export before its gate runs (repairEmDashesInDocx), so here
+ * it is reported separately (`emDashRepairs`) and only the remaining hits
+ * block, exactly as the export decides.
+ */
+export function resumeConfidentialityHits(content: ResumeContent, archetype?: string, config: ProfileRulesConfig = loadProfileRulesConfig()): { blocking: ConfidentialityHit[]; emDashRepairs: ConfidentialityHit[] } {
+  const blocking: ConfidentialityHit[] = [];
+  const emDashRepairs: ConfidentialityHit[] = [];
+  const items: [string, string][] = [];
+  for (const n of buildResumePlan(content)) {
+    const text = planNodeText(n);
+    if (!text) continue;
+    const where = n.kind === "bullet" ? (n.boldPrefix ? `build "${n.boldPrefix.replace(/:$/, "")}"` : `bullet ${n.sourceBulletId ?? ""}`.trim())
+      : n.kind === "roleLine" ? `role line "${n.left}"`
+      : n.kind === "line" ? (n.label ? `line "${n.label}"` : "education or publication line")
+      : n.kind === "paragraph" ? "profile paragraph"
+      : n.kind;
+    items.push([text, where]);
+  }
+  for (const l of content.links ?? []) items.push([l.url, `link "${l.label}"`]);
+  for (const [text, where] of items) {
+    for (const h of textHits(text, where, config, archetype)) (h.term === EM_DASH ? emDashRepairs : blocking).push(h);
+    // A term that only appears once the em dash is repaired still blocks, as it would at export.
+    if (text.includes(EM_DASH)) {
+      for (const h of textHits(repairEmDashesInText(text), where, config, archetype)) {
+        if (h.term !== EM_DASH && !blocking.some(b => b.term === h.term && b.where === h.where)) blocking.push(h);
+      }
+    }
+  }
+  return { blocking, emDashRepairs };
+}
+
+/** The one-line status: "ok", or BLOCKED naming every term and the item it is in. Never BLOCKED without both. */
+export function describeConfidentialityStatus(blocking: ConfidentialityHit[]): string {
+  if (!blocking.length) return "ok";
+  return `BLOCKED: ${blocking.map(h => `${h.label} in ${h.where}`).join("; ")}`;
+}
+
+export type ConfidentialityExclusion = ConfidentialityHit & { id: string | null; kind: "bullet" | "build" | "sector" | "skill" | "certification" };
+
+/**
+ * Every profile item that resume assembly leaves out because it breaks a rule
+ * (lib/resume-structure.ts isTextAllowed): never silent. Each comes with its
+ * term and the mandated substitute, so the person can fix the profile.
+ */
+export function confidentialityExclusions(profile: Profile, archetype?: string, config: ProfileRulesConfig = loadProfileRulesConfig()): ConfidentialityExclusion[] {
+  const out: ConfidentialityExclusion[] = [];
+  for (const b of listProfileBullets(profile)) {
+    const kind = b.sourceType === "experience" ? "bullet" : "build";
+    const text = kind === "build" ? `${b.sourceId}: ${b.text}` : b.text;
+    for (const h of textHits(text, kind === "bullet" ? `bullet ${b.id} (${b.sourceId})` : `build "${b.sourceId}"`, config, archetype)) out.push({ ...h, id: b.id, kind });
+  }
+  for (const s of profile.sectorExperience ?? []) {
+    for (const h of textHits(`${s.sector}: ${s.items}`, `sector "${s.sector}"`, config, archetype)) out.push({ ...h, id: s.id, kind: "sector" });
+  }
+  for (const [category, raw] of Object.entries(profile.skills ?? {})) {
+    for (const item of raw.split(/[,;\n]/).map(x => x.trim()).filter(Boolean)) {
+      for (const h of textHits(item, `skill "${item}" (${category})`, config, archetype)) out.push({ ...h, id: null, kind: "skill" });
+    }
+  }
+  for (const c of profile.certifications ?? []) {
+    for (const h of textHits(c.name ?? "", `certification "${c.name}"`, config, archetype)) out.push({ ...h, id: c.id, kind: "certification" });
+  }
+  return out;
 }

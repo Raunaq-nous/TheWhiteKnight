@@ -7,6 +7,7 @@ import { Profile, ExperienceEntry, EducationEntry, ProjectEntry, Publication, Ce
 import { storeBulletCategories } from "./bullet-category";
 import { sameEngagement } from "./resume-dedupe";
 import { isSameEngagement } from "./resume-fill";
+import { findTerms, substituteTerms, type TermFinding } from "./confidentiality-rules";
 
 // bulletCategories: the write-time sub-label category per bullet text,
 // classified server-side (lib/server/bullet-classifier.ts) and stored on
@@ -50,6 +51,13 @@ export type MergeDiffItem = {
   preview: string;
   /** Opaque payload consumed by applyMergeDiffItem — not meant to be read by the UI. */
   payload: unknown;
+  /**
+   * Set when the item contains a forbidden term. The payload and preview
+   * already carry the mandated substitute, so approving saves the
+   * substituted text; with a block-only term (no substitute) the item
+   * cannot be approved as is.
+   */
+  confidentiality?: { findings: TermFinding[]; blockOnly: boolean; originalPreview: string };
 };
 
 // ---------------------------------------------------------------------------
@@ -390,7 +398,7 @@ export function missingSectionWarnings(profile: Profile): string[] {
  * role as written) it also lists what the two disagree on.
  */
 export function diffExtractionAgainstProfile(extracted: ExtractedProfileData, profile: Profile, opts: { conflicts?: boolean } = {}): MergeDiffItem[] {
-  return [
+  return withTermProposals([
     ...(opts.conflicts ? diffExperienceConflicts(extracted.experience ?? [], profile.experience) : []),
     ...diffExperience(extracted.experience ?? [], profile.experience),
     ...diffEducation(extracted.education ?? [], profile.education),
@@ -399,7 +407,50 @@ export function diffExtractionAgainstProfile(extracted: ExtractedProfileData, pr
     ...diffCertifications(extracted.certifications ?? [], profile.certifications),
     ...diffSkills(extracted.skills ?? [], profile.skills),
     ...diffSectors(extracted.sectors ?? [], profile.sectorExperience ?? []),
-  ];
+  ]);
+}
+
+// Payload fields that point at existing profile data and must never be rewritten.
+const UNTOUCHED_KEYS = new Set(["current", "experienceId", "educationId", "projectId", "certificationId", "sectorId", "targetId", "field", "isNewCategory"]);
+
+function deepSubstitute(v: unknown, key?: string): unknown {
+  if (key && UNTOUCHED_KEYS.has(key)) return v;
+  if (typeof v === "string") return substituteTerms(v);
+  if (Array.isArray(v)) return v.map(x => deepSubstitute(x));
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [substituteTerms(k), deepSubstitute(x, k)]));
+  return v;
+}
+
+function deepStrings(v: unknown, key?: string): string[] {
+  if (key && UNTOUCHED_KEYS.has(key)) return [];
+  if (typeof v === "string") return [v];
+  if (Array.isArray(v)) return v.flatMap(x => deepStrings(x));
+  if (v && typeof v === "object") return Object.entries(v).flatMap(([k, x]) => deepStrings(x, k));
+  return [];
+}
+
+/**
+ * The confidentiality gate on the import, before anything is saved: every
+ * proposed item is checked against the forbidden list, and an item with a
+ * term is proposed WITH the mandated substitute, for approval. Nothing is
+ * written until the person approves it.
+ */
+export function withTermProposals(items: MergeDiffItem[]): MergeDiffItem[] {
+  return items.map(item => {
+    const findings = deepStrings(item.payload).flatMap(t => findTerms(t));
+    const unique = findings.filter((f, i) => findings.findIndex(g => g.term === f.term) === i);
+    if (!unique.length) return item;
+    const blockOnly = unique.some(f => f.substitute === null);
+    const note = unique.map(f => (f.substitute === null
+      ? `${f.label} has no substitute: reword it before saving`
+      : `${f.label} becomes "${f.substitute.trim() || f.substitute}"`)).join("; ");
+    return {
+      ...item,
+      payload: deepSubstitute(item.payload),
+      preview: `${substituteTerms(item.preview)}\n[Confidentiality: ${note}]`,
+      confidentiality: { findings: unique, blockOnly, originalPreview: item.preview },
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------

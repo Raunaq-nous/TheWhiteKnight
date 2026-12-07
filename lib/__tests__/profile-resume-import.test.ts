@@ -141,3 +141,34 @@ describe("C7: the import prompt", () => {
     expect(prompt).not.toContain("—");
   });
 });
+
+describe("item 3: the import checks every proposed item against the forbidden list before anything is saved", () => {
+  it("proposes the mandated substitute; approving saves the substituted text, never the term", () => {
+    const extracted: ExtractedProfileData = {
+      experience: [{ company: "Bain and Company", role: "Project Leader", tenure: "Jun 2025 - Present", bullets: ["Advised a nuclear utility on a $10.45B capital program."] }],
+      sectors: [{ sector: "Power", items: ["Grid — storage"] }],
+    };
+    const diff = diffExtractionAgainstProfile(extracted, profile());
+    const bullet = diff.find(i => i.entityType === "experience")!;
+    expect(bullet.confidentiality?.findings.map(f => f.label)).toEqual(['"nuclear utility"', '"$10.45B"']);
+    expect(bullet.confidentiality?.blockOnly).toBe(false);
+    expect(bullet.preview).toContain("Advised a green energy entity on a $10 billion capital program.");
+    expect(bullet.preview).toContain('[Confidentiality: "nuclear utility" becomes "green energy entity"; "$10.45B" becomes "$10 billion"]');
+    const saved = applyMergeDiffItem(profile(), bullet);
+    expect(saved.experience[0].bullets).toContain("Advised a green energy entity on a $10 billion capital program.");
+    expect(saved.experience[0].bullets).not.toMatch(/nuclear utility|10\.45B/);
+    const sector = diff.find(i => i.entityType === "sector")!;
+    expect(applyMergeDiffItem(profile(), sector).sectorExperience?.find(s => s.sector === "Power")?.items).toBe("Grid, storage");
+  });
+
+  it("a block-only term (no substitute) marks the item as not savable as is", () => {
+    const diff = diffExtractionAgainstProfile({ projects: [{ name: "Capacity study", description: "Sized a 10 GW pipeline." }] }, profile());
+    expect(diff[0].confidentiality).toMatchObject({ blockOnly: true });
+    expect(diff[0].preview).toContain('"10 GW" has no substitute: reword it before saving');
+  });
+
+  it("an item with no term is unchanged", () => {
+    const diff = diffExtractionAgainstProfile({ publications: [{ title: "Notes", publication: "Daily", year: "2024" }] }, profile());
+    expect(diff[0].confidentiality).toBeUndefined();
+  });
+});

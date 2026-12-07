@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
       // Behind the fresh-context evaluator gate (regenerated once on FAIL).
       const result = await generateEvaluatedResume(profile, app, providerSettings, resumeArchetype, playbook);
       const { data, archetype, maxPages, formatGate, toolPlacementGate, confidentialityGate, jdRequirements, jdWarning, coverage, summaryReport, evaluation } = result;
-      return NextResponse.json({ data, archetype, maxPages, formatGate, toolPlacementGate, confidentialityGate, jdRequirements, jdWarning, coverage, summaryReport, evaluation });
+      return NextResponse.json({ data, archetype, maxPages, formatGate, toolPlacementGate, confidentialityGate, confidentiality: result.confidentiality, jdRequirements, jdWarning, coverage, summaryReport, evaluation });
     }
     if (action === "refine" && req.headers.get("x-refine-for") === "resume") {
       if (!currentContent || !instruction) {
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
       }
       // The same assembly as generation: one structure, profile text only.
       const r = await refineResumeContent(profile, app, parsedCurrent, instruction, providerSettings, resumeArchetype, playbook);
-      return NextResponse.json({ data: r.data, archetype: r.archetype, maxPages: r.maxPages, confidentialityGate: r.confidentialityGate, summaryReport: r.summaryReport });
+      return NextResponse.json({ data: r.data, archetype: r.archetype, maxPages: r.maxPages, confidentialityGate: r.confidentialityGate, confidentiality: r.confidentiality, summaryReport: r.summaryReport });
     }
 
     // Cover letters and outreach drafts go behind the evaluator gate.
