@@ -1,6 +1,6 @@
 // TOOL PLACEMENT AND SIDE-BUILD VISIBILITY — implements docs/MASTER-PROFILE-
 // SPEC.md's "Tool placement" and "Side builds" rules (Part 8), driven by
-// config/profile-rules.json's toolPlacement + sideBuildsAllowed, not prose.
+// config/profile-rules.json's toolPlacement, not prose.
 //
 // One operation (side builds are no longer suppressed per target: every
 // resume shows INDEPENDENT BUILDS, lib/resume-structure.ts):
@@ -23,7 +23,6 @@ import profileRulesConfig from "../config/profile-rules.json";
 
 type ToolPlacementConfigShape = {
   toolPlacement?: Record<string, string>;
-  sideBuildsAllowed?: string[];
 };
 const CONFIG = profileRulesConfig as ToolPlacementConfigShape;
 

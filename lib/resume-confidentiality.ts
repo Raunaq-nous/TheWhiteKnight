@@ -52,8 +52,6 @@ export type ProfileRulesConfig = {
   bannedPhrases: string[];
   // Phase 2 fields — loaded from the same file, not consumed here.
   yearsByArchetype?: Record<string, string>;
-  pagesByArchetype?: Record<string, number>;
-  sideBuildsAllowed?: string[];
   toolPlacement?: Record<string, string>;
 };
 
