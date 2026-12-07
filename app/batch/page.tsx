@@ -8,7 +8,6 @@ import { getProfile } from "../../lib/profile";
 import { getBuckets } from "../../lib/buckets";
 import { runBatch, loadBatchState, clearBatchState, BatchState, BatchInput } from "../../lib/batch-runner";
 import { getCompanyTargets, getEnabledTargets, Region } from "../../lib/company-targets";
-import { getIntegrationSettings } from "../../lib/integration-settings";
 
 type Tab = "scan" | "paste";
 
@@ -37,7 +36,6 @@ export default function BatchPage() {
   const runScan = async () => {
     setError(""); setScanning(true);
     try {
-      const integ = getIntegrationSettings();
       const targets = getCompanyTargets();
       const profile = getProfile();
 
@@ -65,9 +63,7 @@ export default function BatchPage() {
         body: JSON.stringify({
           query, regions,
           companies: targets.filter(t => t.enabled),
-          exaApiKey: integ.exaApiKey,
-          adzunaAppId: integ.adzunaAppId,
-          adzunaAppKey: integ.adzunaAppKey,
+          // Exa and Adzuna keys are read on the server from your saved settings.
           numResults: 30,
           roleKeywords,
           excludeKeywords,

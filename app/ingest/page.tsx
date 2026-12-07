@@ -10,7 +10,6 @@ import { rulesAnnotation } from "../../lib/skill-demand";
 import { scoreJobWithAI } from "../../lib/scoring";
 import { getProfile, getSeedProfile } from "../../lib/profile";
 import { getModelSettings } from "../../lib/model-settings";
-import { getIntegrationSettings } from "../../lib/integration-settings";
 import { getBuckets } from "../../lib/buckets";
 import { TrackBadge } from "../track-badge";
 
@@ -54,11 +53,11 @@ async function parseJDFields(text: string, providerSettings?: any) {
 
 type FetchedUrlContent = { text: string; company?: string; role?: string; location?: string };
 
-async function fetchUrlContent(url: string, exaApiKey?: string): Promise<FetchedUrlContent> {
+async function fetchUrlContent(url: string): Promise<FetchedUrlContent> {
   const response = await fetch("/api/fetch-url", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url, exaApiKey }),
+    body: JSON.stringify({ url }),
   });
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
@@ -254,8 +253,7 @@ export default function IngestPage() {
     setIsFetchingUrl(true);
     setErrorMsg("");
     try {
-      const integrationSettings = getIntegrationSettings();
-      const fetched = await fetchUrlContent(sourceUrl.trim(), integrationSettings.exaApiKey);
+      const fetched = await fetchUrlContent(sourceUrl.trim());
       setJdText(fetched.text);
       // Deterministic fields (JSON-LD, or the LinkedIn text-metadata
       // fallback) are the preferred source — set them immediately and mark

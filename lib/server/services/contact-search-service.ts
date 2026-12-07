@@ -176,3 +176,16 @@ export async function runContactSearch<T>(
   }
   return { status: 200, body: { contacts: parse.merge(cards), providers: outcomes, errors: errors.length ? errors : undefined } };
 }
+
+/**
+ * The Exa key for the signed-in person's request, read server-side (saved
+ * settings, else EXA_API_KEY). Every route that calls Exa uses this; keys
+ * sent from the browser are ignored.
+ */
+export async function exaKeyForRequest(): Promise<string | null> {
+  const { getSession } = await import("../../session");
+  const { settingsRepo } = await import("../repositories");
+  const session = await getSession();
+  const saved = session ? settingsRepo.getIntegrationSettings(session.email) : {};
+  return providerKey("exa", saved).key;
+}

@@ -122,3 +122,22 @@ describe("runContactSearch", () => {
     }
   });
 });
+
+describe("item 5: no page sends an Exa or Adzuna key; the routes read them server-side", () => {
+  const read = (p: string) => fs.readFileSync(path.join(__dirname, "../..", p), "utf-8");
+  it("the batch page and every other caller stop sending keys from the browser", () => {
+    for (const page of ["app/batch/page.tsx", "app/form-qa-section.tsx", "app/ingest/page.tsx", "app/application/page.tsx", "app/contacts-panel.tsx"]) {
+      expect(read(page), page).not.toMatch(/exaApiKey|adzunaAppKey|adzunaAppId|apolloApiKey/);
+    }
+  });
+  it("the scan, fetch-url and research routes take the key from saved settings or the environment, never the body", () => {
+    const scan = read("app/api/scan/jobs/route.ts");
+    expect(scan).toContain("settingsRepo.getIntegrationSettings(session.email)");
+    expect(scan).toContain("exaApiKey: exa.key ?? undefined");
+    for (const route of ["app/api/fetch-url/route.ts", "app/api/research-company/route.ts"]) {
+      const src = read(route);
+      expect(src, route).toContain("await exaKeyForRequest()");
+      expect(src, route).not.toMatch(/\{[^}]*exaApiKey[^}]*\}\s*=\s*await req\.json/);
+    }
+  });
+});
