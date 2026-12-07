@@ -609,12 +609,35 @@ export default function SettingsPage() {
 // Which job-source keys the server has (names only, never values) and each
 // keyed source's monthly budget usage.
 function SourceStatus() {
-  const [data, setData] = useState<{ sources: { source: string; label: string; envKey?: string; keySet: boolean; used: number; cap: number | null }[] } | null>(null);
-  useEffect(() => { fetch("/api/sources").then(r => (r.ok ? r.json() : null)).then(setData).catch(() => {}); }, []);
+  type Health = { key: string; label: string; consecutiveFailures: number; lastError: string | null; lastFailedAt: string | null; pausedAt: string | null };
+  const [data, setData] = useState<{ sources: { source: string; label: string; envKey?: string; keySet: boolean; used: number; cap: number | null }[]; health?: Health[]; pauseAfter?: number } | null>(null);
+  const load = () => fetch("/api/sources").then(r => (r.ok ? r.json() : null)).then(setData).catch(() => {});
+  useEffect(() => { load(); }, []);
   if (!data) return null;
+  const resume = async (key: string) => {
+    await fetch("/api/sources", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume: key }) }).catch(() => {});
+    load();
+  };
+  const paused = (data.health ?? []).filter(h => h.pausedAt);
+  const failing = (data.health ?? []).filter(h => !h.pausedAt);
   return (
     <div data-testid="source-status" style={{ border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 14, fontFamily: "var(--font-mono)", fontSize: "0.7rem" }}>
-      <div className="label" style={{ marginBottom: 6 }}>JOB-SOURCE KEYS (SERVER ENV) AND MONTHLY BUDGETS</div>
+      <div className="label" style={{ marginBottom: 6 }}>JOB SOURCES</div>
+      {paused.length > 0 && (
+        <div style={{ marginBottom: 8 }}>
+          <div className="label" style={{ fontSize: "0.5625rem", color: "var(--error, #e55)", marginBottom: 4 }}>PAUSED (FAILED {data.pauseAfter ?? 3} RUNS IN A ROW; SKIPPED UNTIL RESUMED)</div>
+          {paused.map(h => (
+            <div key={h.key} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 2 }}>
+              <span style={{ flex: 1, color: "var(--text-secondary)" }}>{h.label}: paused {h.pausedAt?.split("T")[0]}; last error: {h.lastError ?? "unknown"}</span>
+              <button className="btn" style={{ fontSize: "0.5625rem", padding: "2px 8px" }} onClick={() => resume(h.key)}>RESUME</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {failing.map(h => (
+        <div key={h.key} style={{ color: "var(--accent)" }}>{h.label}: {h.consecutiveFailures} failed run(s) in a row; last error: {h.lastError ?? "unknown"}</div>
+      ))}
+      <div className="label" style={{ margin: "8px 0 6px", fontSize: "0.5625rem" }}>KEYS (SERVER ENV) AND MONTHLY BUDGETS</div>
       {data.sources.map(s => (
         <div key={s.source} style={{ color: s.keySet ? "var(--text-secondary)" : "var(--text-tertiary)" }}>
           {s.label}: {s.envKey ? `${s.envKey} ${s.keySet ? "set" : "not set"}` : "user keys"} · {s.used}/{s.cap ?? "unlimited"} calls this month

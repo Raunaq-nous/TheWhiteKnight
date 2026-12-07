@@ -82,22 +82,31 @@ export function workdaySearchText(query: string | undefined): string {
 
 type WorkdayReply = { ok: true; data: any } | { ok: false; status: number; detail: string };
 
-async function postWorkday(board: WorkdayBoard, endpoint: string, offset: number, searchText: string): Promise<WorkdayReply> {
+/** The exact request a scan sends for one page (also printed by npm run probe:sources). */
+export function workdayRequest(board: WorkdayBoard, offset: number, searchText: string): { url: string; init: RequestInit & { headers: Record<string, string>; body: string } } {
   const origin = `https://${board.host}`;
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      // The careers site's own page makes this request, so Workday sees the same context.
-      Origin: origin,
-      Referer: `${origin}/${board.site}`,
-      "Accept-Language": "en-US",
-      "User-Agent": "Mozilla/5.0 (compatible; CareerOS job search)",
+  return {
+    url: `https://${board.host}/wday/cxs/${board.tenant}/${board.site}/jobs`,
+    init: {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        // The careers site's own page makes this request, so Workday sees the same context.
+        Origin: origin,
+        Referer: `${origin}/${board.site}`,
+        "Accept-Language": "en-US",
+        "User-Agent": "Mozilla/5.0 (compatible; CareerOS job search)",
+      },
+      body: JSON.stringify({ appliedFacets: {}, limit: PAGE_SIZE, offset, searchText }),
+      cache: "no-store",
     },
-    body: JSON.stringify({ appliedFacets: {}, limit: PAGE_SIZE, offset, searchText }),
-    cache: "no-store",
-  });
+  };
+}
+
+async function postWorkday(board: WorkdayBoard, _endpoint: string, offset: number, searchText: string): Promise<WorkdayReply> {
+  const { url, init } = workdayRequest(board, offset, searchText);
+  const res = await fetch(url, init);
   if (res.ok) return { ok: true, data: await res.json() };
   // Keep a short piece of the reply: a 422 names the field it dislikes.
   const detail = typeof res.text === "function" ? (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160) : "";

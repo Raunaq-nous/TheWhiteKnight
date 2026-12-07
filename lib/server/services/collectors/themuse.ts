@@ -46,18 +46,23 @@ function mapJob(j: any): JobResult | null {
   };
 }
 
+/** The exact request a scan sends (also printed by npm run probe:sources). */
+export function theMuseRequest(input: Pick<CollectorInput, "location">): { url: string; init: RequestInit & { headers: Record<string, string> } } {
+  // Pages are numbered from 1; page=0 is out of range and answers 404.
+  const params = new URLSearchParams({ page: "1", descending: "true" });
+  if (input.location) params.set("location", input.location);
+  return {
+    url: `https://www.themuse.com/api/public/jobs?${params.toString()}`,
+    init: { method: "GET", cache: "no-store", headers: { "User-Agent": USER_AGENT, Accept: "application/json" } },
+  };
+}
+
 export const theMuseCollector: JobCollector = {
   name: "themuse",
   async collect(input: CollectorInput): Promise<CollectorResult> {
     try {
-      // Pages are numbered from 1; page=0 is out of range and answers 404.
-      const params = new URLSearchParams({ page: "1", descending: "true" });
-      if (input.location) params.set("location", input.location);
-      const res = await fetch(`https://www.themuse.com/api/public/jobs?${params.toString()}`, {
-        cache: "no-store",
-        headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-        signal: AbortSignal.timeout(20_000),
-      });
+      const req = theMuseRequest(input);
+      const res = await fetch(req.url, { ...req.init, signal: AbortSignal.timeout(20_000) });
       if (!res.ok) return { jobs: [], error: `The Muse HTTP ${res.status}${res.status === 404 ? " (page 1 not found)" : ""}` };
       const data = await res.json();
       if (!Array.isArray(data?.results)) return { jobs: [], error: "The Muse: unexpected response shape" };

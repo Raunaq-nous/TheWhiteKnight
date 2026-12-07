@@ -133,7 +133,7 @@ export function isGoodFit(recommendation: string): boolean {
 // Mirrors the profile -> query/keywords heuristic already used by the manual
 // scan UI (app/batch/page.tsx), so automated scans target the same roles a
 // manual scan would.
-function buildScanParams(profile: Profile): { query: string; roleKeywords: string[]; excludeKeywords: string[] } {
+export function buildScanParams(profile: Profile): { query: string; roleKeywords: string[]; excludeKeywords: string[] } {
   const roleKeywords: string[] = [];
   if (profile.roleType) roleKeywords.push(profile.roleType.replace(/-/g, " "));
   if (profile.headline) roleKeywords.push(profile.headline);
@@ -370,6 +370,7 @@ export async function runAutomation(
       jobsFetched, jobsFound, jobsAfterRecencyFilter, jobsAfterLocationFilter, filteredOut,
       jobsScored: 0, jobsStaged: 0, jobsSourced: 0, jobsSkippedDuplicate,
       bySource: scanResult.counts?.bySource, budgetSkipped: scanResult.budgetSkipped,
+      pausedSources: scanResult.paused?.map(p => p.label), pausedNow: scanResult.pausedNow,
       errors,
     };
   }
@@ -550,6 +551,8 @@ export async function runAutomation(
     alertUnresolved: alert.unresolved.slice(0, 50).map(u => ({ title: u.job.title, company: u.job.company, portal: u.job.portal, reason: u.reason })),
     bySource: scanResult.counts?.bySource,
     budgetSkipped: scanResult.budgetSkipped,
+    pausedSources: scanResult.paused?.map(p => p.label),
+    pausedNow: scanResult.pausedNow,
     errors,
   };
 
