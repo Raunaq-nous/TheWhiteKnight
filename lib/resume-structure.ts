@@ -23,7 +23,10 @@
 // whole or not at all.
 //
 // Two pages, deterministic: floors first (config resumeFloors), then whole
-// bullets by relevance while the estimate fits two pages. When over two
+// bullets by relevance up to each role's maximum (config resumeMaximums: the
+// taper, current 12, previous 9, next two 4, older 3; no older role above the
+// current role) while the estimate fits two pages; independent builds up to
+// 5, then every sector and skills line. Never padded. When over two
 // pages: builds down to 3, sectors down to the 3 most relevant, skill items
 // down to 8 per line, then the lowest-relevance bullets above each floor.
 // Export measures the real PDF and applies the same steps.
@@ -238,6 +241,39 @@ export function floorFor(company: string): FloorRule {
 }
 export const BUILDS_FLOOR = FLOORS.builds ?? MIN_BUILDS;
 
+// ─── Maximums (the taper) ───────────────────────────────────────────────────
+
+type MaxRule = { total?: number; consulting_engagement?: number; ai_build?: number };
+type MaximumsConfig = { byRecency?: MaxRule[]; older?: MaxRule; builds?: number };
+const MAXIMUMS: MaximumsConfig = (profileRulesConfig as { resumeMaximums?: MaximumsConfig }).resumeMaximums ?? {};
+
+/** The maximum for the role at this recency position (0 = the current role), from config resumeMaximums. */
+export function maximumFor(index: number): MaxRule {
+  return MAXIMUMS.byRecency?.[index] ?? MAXIMUMS.older ?? { total: 3 };
+}
+/** At most this many independent builds. */
+export const BUILDS_MAX = MAXIMUMS.builds ?? 5;
+
+const isAi = (b: { category?: string | null }) => b.category === "ai_build";
+
+/**
+ * Room for one more bullet of this category in the role at `index`: under
+ * its total and category maximums, and never more bullets than the current
+ * role (index 0) shows.
+ */
+export function roomFor(experience: ResumeExperienceEntry[], index: number, category: string | null | undefined): boolean {
+  const role = experience[index];
+  if (!role) return false;
+  const rule = maximumFor(index);
+  const n = role.bullets.length;
+  if (rule.total !== undefined && n + 1 > rule.total) return false;
+  const ai = role.bullets.filter(isAi).length;
+  if (category === "ai_build" && rule.ai_build !== undefined && ai + 1 > rule.ai_build) return false;
+  if (category !== "ai_build" && rule.consulting_engagement !== undefined && n - ai + 1 > rule.consulting_engagement) return false;
+  if (index > 0 && n + 1 > experience[0].bullets.length) return false;
+  return true;
+}
+
 // ─── Candidates and ordering ────────────────────────────────────────────────
 
 export type AssembleOrders = { builds?: string[] | null; sectors?: string[] | null; skills?: { category: string; items: string[] }[] | null };
@@ -325,7 +361,7 @@ function buildsFromProfile(input: AssembleInput): ResumeProject[] {
     if (input.isTextAllowed && !input.isTextAllowed(buildText({ name: p.name, description: ref.text }))) return [];
     return [{ sourceBulletId: ref.id, name: p.name, description: ref.text, repoUrl: p.repoUrl ?? null, score: fallbackScore(`${p.name} ${ref.text}`, input.jdTerms) }];
   });
-  return orderBy(projects, p => [p.sourceBulletId, p.name], input.orders?.builds, p => p.score ?? 0);
+  return orderBy(projects, p => [p.sourceBulletId, p.name], input.orders?.builds, p => p.score ?? 0).slice(0, BUILDS_MAX);
 }
 
 function sectorsFromProfile(input: AssembleInput): ResumeSector[] {
@@ -493,6 +529,7 @@ export function addNextFromReserve(content: ResumeContent, skip: Set<string> = n
   const next = (content.reserve ?? []).find(r =>
     !skip.has(r.sourceBulletId) && !excluded.has(r.sourceBulletId)
     && content.experience.some(e => e.company === r.company)
+    && roomFor(content.experience, content.experience.findIndex(e => e.company === r.company), r.category)
     && !shown.some(b => b.sourceBulletId === r.sourceBulletId || isSameEngagement(b.text, r.text)));
   if (!next) return null;
   const experience = content.experience.map(e => (e.company === next.company

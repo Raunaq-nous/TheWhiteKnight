@@ -44,7 +44,7 @@
       "severity": "block"
     },
     {
-      "match": "\u2014",
+      "match": "—",
       "replace": ", ",
       "severity": "block"
     }
@@ -321,5 +321,28 @@
       "total": 2
     },
     "builds": 3
+  },
+  "resumeMaximums": {
+    "_note": "Maximum bullets per role, by recency (the framework's taper): index 0 is the current role. Once every role is at its maximum (or out of relevant bullets), the resume fills with independent builds up to `builds`, then every sector and skills line. Never padded: if page two is still under half full, the resume is exported with a warning. No older role may show more bullets than the current role.",
+    "byRecency": [
+      {
+        "total": 12,
+        "consulting_engagement": 7,
+        "ai_build": 5
+      },
+      {
+        "total": 9
+      },
+      {
+        "total": 4
+      },
+      {
+        "total": 4
+      }
+    ],
+    "older": {
+      "total": 3
+    },
+    "builds": 5
   }
 }
