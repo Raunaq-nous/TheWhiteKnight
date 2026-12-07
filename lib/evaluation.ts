@@ -115,3 +115,47 @@ export function scoreEvaluation(input: {
 export function failingFindings(e: Pick<ArtifactEvaluation, "criteria">): string[] {
   return e.criteria.filter(c => !c.pass).map(c => `${c.label}: ${c.finding}`);
 }
+
+// ─── Alternatives (Version A / Version B) ─────────────────────────────────
+
+/**
+ * A draft that offers alternatives ("VERSION A" ... "VERSION B") split into
+ * its versions, or null when it is one message. Each version is a separate
+ * artifact: the person sends one of them, so the same figure in both is not
+ * a repetition.
+ */
+export function splitVersions(text: string): { label: string; text: string }[] | null {
+  const marker = /^[ \t]*(?:#+\s*)?(?:\*\*)?VERSION\s+([A-Z])\b(?:\*\*)?[^\n]*$/gim;
+  const hits = [...text.matchAll(marker)];
+  if (hits.length < 2) return null;
+  return hits.map((m, i) => {
+    const start = (m.index ?? 0) + m[0].length;
+    const end = i + 1 < hits.length ? hits[i + 1].index ?? text.length : text.length;
+    return { label: `Version ${m[1].toUpperCase()}`, text: text.slice(start, end).replace(/^\s*-{3,}\s*$/gm, "").trim() };
+  }).filter(v => v.text.length > 0);
+}
+
+type PartEvaluation = Pick<ArtifactEvaluation, "verdict" | "criteria" | "error"> & Partial<ArtifactEvaluation>;
+
+/** One verdict for alternatives judged separately: PASS only if every version passes; each finding names its version. */
+export function combineVersionEvaluations(parts: { label: string; evaluation: PartEvaluation }[]): Pick<ArtifactEvaluation, "verdict" | "criteria" | "error"> {
+  const ids = parts[0]?.evaluation.criteria.map(c => c.id) ?? [];
+  const criteria: CriterionResult[] = ids.map(id => {
+    const per = parts.map(p => ({ label: p.label, c: p.evaluation.criteria.find(x => x.id === id)! })).filter(x => x.c);
+    const failing = per.filter(x => !x.c.pass);
+    return {
+      id,
+      label: per[0].c.label,
+      pass: failing.length === 0,
+      evidence: per.flatMap(x => x.c.evidence.map(e => `${x.label}: ${e}`)),
+      finding: failing.length ? failing.map(x => `${x.label}: ${x.c.finding}`).join(" ") : "ok",
+      source: per[0].c.source,
+    };
+  });
+  const errors = parts.filter(p => p.evaluation.error).map(p => `${p.label}: ${p.evaluation.error}`);
+  return {
+    verdict: parts.every(p => p.evaluation.verdict === "PASS") ? "PASS" : "FAIL",
+    criteria,
+    error: errors.length ? errors.join("; ") : undefined,
+  };
+}

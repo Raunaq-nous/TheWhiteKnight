@@ -3,7 +3,7 @@ import { chat, chatJSON, ProviderSettings } from "../../ai-client";
 import { SkillGapResultSchema } from "../../schemas";
 import { generateEvaluatedResume } from "./resume-generation-service";
 import { evaluateArtifact, draftChecks, withEvaluatorGate } from "./evaluator";
-import { EVALUATED_DRAFT_KINDS, type ArtifactEvaluation, type EvaluatedKind } from "../../evaluation";
+import { EVALUATED_DRAFT_KINDS, splitVersions, combineVersionEvaluations, type ArtifactEvaluation, type EvaluatedKind } from "../../evaluation";
 import {
   GenerationAction,
   ContactProfile,
@@ -73,13 +73,29 @@ function basePromptFor(input: DraftInput): { prompt: string; temperature: number
  * on FAIL it is regenerated once with the findings, and the verdict always
  * travels with the text.
  */
+/**
+ * The reviewer on a draft. A draft offering alternatives (Version A and
+ * Version B) is judged as separate artifacts, one call each: the person
+ * sends one of them, so the same figure in both is not a repetition. The
+ * verdict passes only if every version passes; each finding names its version.
+ */
+export async function evaluateDraft(kind: EvaluatedKind, text: string, requirements: string[], providerSettings?: ProviderSettings): Promise<Omit<ArtifactEvaluation, "attempts" | "regenerated" | "previousFindings">> {
+  const versions = splitVersions(text);
+  if (!versions) return evaluateArtifact({ kind, artifact: text, requirements, deterministic: draftChecks(kind, text), providerSettings });
+  const parts = await Promise.all(versions.map(async v => ({
+    label: v.label,
+    evaluation: await evaluateArtifact({ kind, artifact: v.text, requirements, deterministic: draftChecks(kind, v.text), providerSettings }),
+  })));
+  return { kind, evaluatedAt: new Date().toISOString(), ...combineVersionEvaluations(parts) };
+}
+
 export async function generateEvaluatedDraft(input: DraftInput): Promise<{ text: string; evaluation: ArtifactEvaluation }> {
   const kind = input.action as EvaluatedKind;
   const { prompt, temperature, maxTokens } = draftPromptFor(input);
   const requirements: string[] = (input.app?.jdParsed?.keyRequirements ?? []).slice(0, 5);
   const { artifact, evaluation } = await withEvaluatorGate({
     generate: async findings => chat([{ role: "user", content: prompt + evaluatorFindingsBlock(findings) }], { temperature, maxTokens }, input.providerSettings),
-    evaluate: text => evaluateArtifact({ kind, artifact: text, requirements, deterministic: draftChecks(kind, text), providerSettings: input.providerSettings }),
+    evaluate: text => evaluateDraft(kind, text, requirements, input.providerSettings),
   });
   return { text: artifact, evaluation };
 }
