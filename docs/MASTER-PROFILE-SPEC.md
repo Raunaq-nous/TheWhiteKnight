@@ -279,9 +279,9 @@ ADCS Subsystem Head — write as `Subsystem Head` on non-technical resumes. Desi
 
 **AI and technology:** agentic AI and agent architecture design, multi-agent orchestration, agentic retrieval and knowledge graphs, Anthropic Claude, Microsoft Azure, cloud deployment, AI governance and access control, Python, TypeScript, React, FastAPI, SQL, LangChain, Next.js, prompt engineering, vector databases, Claude Code, Cursor, GitHub, APIs, custom AI skills.
 
-**Geographies** (weave into the summary): EMEA, North America, South America, APAC.
+**Geographies** (the profile paragraph's sentence 2 names the most relevant): EMEA, North America, South America, APAC.
 
-**Sectors** (weave into the summary): technology, telecom, energy and infrastructure, consumer goods, industrials, financial services. Extended: oil and gas, solar and renewables, mining, cloud, EV infrastructure, beverages, consumer electronics, waste management, ports and logistics, automotive, pharmaceuticals, metals, public sector, fintech, media and creator economy.
+**Sectors** (listed in SECTOR EXPERIENCE from the profile's sector experience; the profile paragraph's sentence 2 names the most relevant): technology, telecom, energy and infrastructure, consumer goods, industrials, financial services. Extended: oil and gas, solar and renewables, mining, cloud, EV infrastructure, beverages, consumer electronics, waste management, ports and logistics, automotive, pharmaceuticals, metals, public sector, fintech, media and creator economy.
 
 ---
 
@@ -326,7 +326,7 @@ Em dashes · "excited to apply" · "passionate about" · "synergy" · "leverage"
 5. **Skills from the profile, evidenced:** one line per category from the profile's skills, categories and items ordered by relevance to the job, then a "Certifications:" line. There is no row or item cap. A listed skill must be evidenced in the profile's own bullets. Never generic filler, never a forced "Leadership" row.
 6. **Pipe separators** for education, certifications and the header contact line.
 7. **GitHub repos described by function**, never listed parenthetically.
-8. All Part 1 confidentiality gates apply, as checks, to every field that reaches the resume: the profile paragraph, bullets, builds, sectors, skills, education lines and link labels. A profile bullet that fails the check is left out; profile text is never rewritten. Only the model-written profile paragraph is substituted.
+8. All Part 1 confidentiality gates apply, as checks, to every field that reaches the resume: the profile paragraph, bullets, builds, sectors, skills, education lines and link labels. A profile bullet that fails the check is left out and listed with its term (never silently); profile text is never rewritten. Only the model-written profile paragraph is substituted. A resume import proposes the mandated substitute for approval before anything is saved.
 9. **One structure, every job.** The sections below, in this order, for every mode, career track, saved draft and render path. Modes and tracks change emphasis only (which bullets, their order, the profile paragraph's emphasis, the order of builds, sectors and skills), never structure, headings or page count. No Key Projects band, no leadership section, no scope line.
 10. **Text integrity.** Every bullet is exactly the profile's text apart from approved bolding. Nothing is truncated, rewritten or ended with an ellipsis. A bullet too long for the space is selected whole or not at all.
 
@@ -334,7 +334,11 @@ Em dashes · "excited to apply" · "passionate about" · "synergy" · "leverage"
 
 **At most two A4 pages, in every mode, MBB included.**
 
-**Fitting to two pages.** Floors first (Bain 4 consulting engagements and 3 AI builds, any other role 2, Madcue 1, independent builds 3, when the profile has that many), then whole bullets by relevance while two pages hold. If over two pages, reduce in this order: builds down to 3; sectors down to the 3 most relevant; skill items down to 8 per line; then the lowest-relevance bullets above each floor. Never drop a section, go below a floor or truncate. If page two is under half full, add the next most relevant whole bullets; when none fits, export with a warning rather than padding. Export measures the real PDF and applies the same steps.
+**Fitting to two pages.** Floors first (Bain 4 consulting engagements and 3 AI builds, any other role 2, Madcue 1, independent builds 3, when the profile has that many), then whole bullets by relevance up to each role's maximum while two pages hold.
+
+**Maximums (the taper, config `resumeMaximums`).** The current role at most 12 bullets (7 consulting engagements, 5 AI builds), the previous role 9, the next two 4 each, any older role 3. No older role shows more bullets than the current role. Once the maximums are reached, fill with independent builds up to 5, then every sector and skills line.
+
+If over two pages, reduce in this order: builds down to 3; sectors down to the 3 most relevant; skill items down to 8 per line; then the lowest-relevance bullets above each floor. Never drop a section, go below a floor or truncate. If page two is under half full, add the next most relevant whole bullets within the maximums; when none fits, export with a warning rather than padding. Export measures the real PDF and applies the same steps.
 
 ### Bullet formula
 
@@ -357,11 +361,11 @@ Portfolio: <address> (bold, first, clickable) | LinkedIn | GitHub   (links from 
 PROFILE                       three sentences, at most 95 words
 EXPERIENCE                    every role, newest first
   Company | Title                 Dates | Location
-    CONSULTING ENGAGEMENTS    only with 2+ selected consulting AND 2+ selected AI-build bullets
+    CONSULTING ENGAGEMENTS    only on a role whose sub-label switch is on (default: current role only)
       • bullets
     AI BUILDS
       • bullets
-INDEPENDENT BUILDS            from profile.projects, by relevance, at least 3
+INDEPENDENT BUILDS            side builds from profile.projects, by relevance, 3 to 5
 SECTOR EXPERIENCE             "Sector: items", from the profile's sector experience, by relevance
 SKILLS AND CERTIFICATIONS     one line per category, then "Certifications: ..."
 EDUCATION AND PUBLICATIONS    degree line, its achievements, then publications
@@ -369,7 +373,7 @@ EDUCATION AND PUBLICATIONS    degree line, its achievements, then publications
 
 A section with no profile data is omitted (the resume import warns about it); nothing else omits a section.
 
-**Role structure.** No scope line under the title. The two sub-labels appear only on a role with at least 2 selected bullets in each category (Bain with the current profile); a founder role is never labelled. Categories are stored per bullet (bulletTags), never guessed. Tool placement (below) still applies.
+**Role structure.** No scope line under the title. The two sub-labels appear on a role only when its switch, "Split into Consulting engagements and AI builds" (profile page), is on: on by default for the current role, off for every other role. No count rule and no founder exception; a role whose selected bullets are all one kind stays a flat list. Categories are stored per bullet (bulletTags), never guessed. Tool placement (below) still applies.
 
 **Selection.** Before generating, extract the JD's top 5 requirements; fewer than 3 means the JD text is too thin, and that is flagged. Every bullet is a candidate: an outcome clause is one ranking signal, never a gate, so a relevant bullet with no figure can lead. The model ranks bullet ids by relevance to the job; code selects whole bullets from that ranking.
 
@@ -403,7 +407,7 @@ Each build belongs to a specific employer. Never reassign, never merge.
 
 ### Independent builds
 
-The profile's projects render as INDEPENDENT BUILDS on every resume, at least 3, ordered by relevance to the job. Over two pages, builds are the first thing reduced, never below 3.
+Each profile project has a kind: a **side build** (the person's own) or an **employer tool** (built inside an employer's work, with that employer named). Only side builds render as INDEPENDENT BUILDS: 3 to 5, ordered by relevance to the job. An employer tool is already an experience bullet under its employer and never appears in INDEPENDENT BUILDS. A project with no kind is proposed automatically (employer tool when it matches an experience bullet or names an employer, else side build) and flagged on the profile page until confirmed. No engagement appears in more than one section. Over two pages, builds are the first thing reduced, never below 3.
 
 ---
 
@@ -522,14 +526,8 @@ Implement these as configuration files the engine reads, not as prose in a promp
     "vc_investing": "10+",
     "chief_of_staff": "10+"
   },
-  "pagesByArchetype": {
-    "consulting_senior": 2,
-    "consulting_mbb": 1,
-    "ai_product": 1,
-    "startup": 1,
-    "vc_investing": 1
-  },
-  "sideBuildsAllowed": ["ai_product", "startup", "vc_investing"],
+  "resumeFloors": { "roles": { "Bain and Company": { "consulting_engagement": 4, "ai_build": 3 }, "Madcue": { "total": 1 } }, "_default": { "total": 2 }, "builds": 3 },
+  "resumeMaximums": { "byRecency": [ { "total": 12, "consulting_engagement": 7, "ai_build": 5 }, { "total": 9 }, { "total": 4 }, { "total": 4 } ], "older": { "total": 3 }, "builds": 5 },
   "toolPlacement": {
     "Workflow and Workforce Modernization Studio": "Bain and Company",
     "Portfolio and project intelligence cockpit": "Bain and Company",

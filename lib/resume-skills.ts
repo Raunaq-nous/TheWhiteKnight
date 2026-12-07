@@ -8,7 +8,7 @@ import type { ResumeSkillGroup } from "./resume-schema";
 import { tokens } from "./resume-jd";
 import profileRulesConfig from "../config/profile-rules.json";
 
-const cfg = profileRulesConfig as { skillsTaxonomy?: Record<string, string[]>; skillsFiller?: string[]; skillEvidencePatterns?: Record<string, string> };
+const cfg = profileRulesConfig as { skillEvidencePatterns?: Record<string, string> };
 const EVIDENCE: Map<string, RegExp> = new Map(Object.entries(cfg.skillEvidencePatterns ?? {}).map(([k, v]) => [k.toLowerCase(), new RegExp(v, "i")]));
 
 
