@@ -21,6 +21,17 @@ Invariants (never weakened): approval gate for every send/submit, LinkedIn draft
 | P4-2 | Contact search: server-side keys, trimmed, plain reasons (C8; E6) | DONE | 18f8849 |
 | P4-3 | Resume import: what the profile lacks and what conflicts (C7) | DONE | 12f676f |
 | P4-4 | npm run verify:structure; e2e structure and contact-search steps (E7, E8) | DONE in code; live run on the server | see SERVER-CHECKS.md |
+| P5-1 | Per-role maximums restore the taper | DONE | 4c64da0 |
+| P5-2 | Sub-labels by explicit per-role switch | DONE | d002111 |
+| P5-3 | Confidentiality never silent (import proposals, exclusions listed) | DONE | c6e3dcc |
+| P5-4 | Instruction files match the structure (CLAUDE.md rule 7, spec, dead config) | DONE | 32ec767 |
+| P5-5 | Batch scan and every Exa caller read keys on the server | DONE | f56e75a |
+| P5-6 | Side builds versus employer tools; no engagement in two sections | DONE | 8d65a7c |
+| P5-7 | Profile health check (npm run check:profile and the profile page) | DONE | 1c82287 |
+| P5-8 | Confidentiality status names its term and item, or says ok | DONE | c6e3dcc |
+| P5-9 | Reviewer judges Version A and Version B separately | DONE | 6ba9922 |
+| P5-10 | verify:structure without a slug | DONE | 9f1a71d |
+| P5-11 | probe:sources; a source pauses after 3 failed runs | DONE | 88bae37 |
 
 ## P0-1 Resume content and structure
 Status: DONE
@@ -217,3 +228,13 @@ Status: DONE (12f676f). Profile page, "Import your latest resume": extracted in 
 
 ## P4-4 verify:structure and e2e (E7, E8)
 Status: DONE in code. `npm run verify:structure -- <email> <slug>` runs all six modes with real models (spend cap $0.50), exports DOCX and PDF and prints one PASS/FAIL line per mode; it exits non-zero on any FAIL. Run here against a seeded database it printed one FAIL line per mode ("TOGETHER_API_KEY is not set") and exited 1: this sandbox has no model keys and no live database, so the real PASS run is the server check. The e2e smoke test now has ten steps: step 5 runs the E1 structure assertions on the exported files and a new step 8 reports which contact-search provider ran and how many profiles it found, or the exact reason it could not run.
+
+## P5 Follow-up after the first live run (ca3f28d)
+Status: DONE in code (items 1-11; commits in the table). Live checks are the server commands in SERVER-CHECKS.md section P5.
+
+- Item 8, root cause: the "BLOCKED —" with no term was the em dash rule printing its own term. Generation ran the gate on unrepaired text while the export repairs em dashes before its gate, so the two disagreed. Generation now judges the text as the export does; an em dash is reported as a repair with its item, and BLOCKED always names every term and item.
+- Item 6: the live profile's projects mix side builds with employer tools; with no kind set, each is proposed (employer tool when it matches an experience bullet or names an employer) and flagged for confirmation on the profile page. Only side builds render as INDEPENDENT BUILDS. The structure check now fails on any engagement in two sections.
+- Not reproducible here: the 6 role lines for 5 employers and the doubled satellite line come from the live profile's data; npm run check:profile lists every role and every duplicate, with a one-click fix on the profile page.
+- Workday (Salesforce) 422 and The Muse 404: not fixed blind. npm run probe:sources prints the exact requests and responses; until fixed, each pauses after 3 failed runs instead of logging the same error every scan.
+
+Verification: npm test 1238 passed (9 opt-in skipped); RESUME_LIVE_EXPORT=1 real LibreOffice exports in all six modes plus the live-shaped profile and the verify:structure run path, 80 passed, every PDF 2 A4 pages with the Part B headings in order (pdftotext), no em dashes, no employer tool as a build; npm run build clean; tsc only the 4 baseline errors in resume-gap-fill.test.ts.

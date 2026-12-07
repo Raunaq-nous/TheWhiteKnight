@@ -168,3 +168,32 @@ E8, the end-to-end smoke test (ten steps):
 su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run e2e 2>&1 | grep -v "^\[CareerOS AI\]"'
 ```
 Expect step 5 to pass the structure checks (heading order, role lines, sub-labels, 3+ builds, Certifications line, PROFILE, exact bullet text, PDF headings in order, at most two pages) and step 8 to say which contact-search provider ran and how many profiles it found, or the exact reason it could not (couldn't reach Exa / the key was rejected / the plan doesn't include API access / out of credit / rate limited / not set up). Never "fetch failed".
+
+## P5 Follow-up after the first live run
+Deploy:
+```
+su - careeros -c 'cd /home/careeros/app && git fetch origin claude/analyze-repo-structure-pXSLI && git reset --hard origin/claude/analyze-repo-structure-pXSLI && git log -1 --format="deployed %h %s" && rm -rf .next && npm install && npm run build && (pm2 delete careeros; pm2 start npm --name careeros -- start) && pm2 save'
+```
+Profile check (read-only):
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run check:profile -- raunaq1509@gmail.com'
+```
+Expect every role (company | title | dates; a sixth role, e.g. a second entry for one employer, is flagged), every project with its proposed kind to confirm, duplicate lines (the satellite line), repeated phrases ("high-stakes investment decisions"), missing sector data, and forbidden terms with the proposed substitute. Apply fixes on the profile page (Profile health panel; project kinds on Edit > Projects).
+
+Verify (no slug: the 3 most recent applications in their detected mode, then all six modes for the most recent):
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run verify:structure -- raunaq1509@gmail.com'
+```
+Expect per run: headings in Part B order, pages <= 2, role lines (company | title | dates), build names (side builds only, at most 5), "cross-section duplicates: none", confidentiality "ok" (or BLOCKED naming the term and item), PASS; exit code 0.
+
+Test:
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run e2e 2>&1 | grep -v "^\[CareerOS AI\]"'
+```
+Expect step 5 to pass the structure checks, including "no engagement appears in more than one section" and the confidentiality status line; step 8 contact search as before; step 7 lists paused sources once.
+
+Sources:
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run probe:sources'
+```
+Expect the exact request and the first 500 characters of the response for Workday (Salesforce) (the scan's search, then the empty-search fallback) and The Muse, then each collector's result line. Paste the output for the next fix. Paused sources show on Settings > Job sources with a RESUME button.
