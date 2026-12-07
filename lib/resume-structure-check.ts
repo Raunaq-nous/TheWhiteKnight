@@ -11,7 +11,7 @@
 
 import type { Profile } from "./profile";
 import { listProfileBullets } from "./profile-bullets";
-import { RESUME_HEADING_ORDER, rolesNewestFirst, MIN_BUILDS } from "./resume-structure";
+import { RESUME_HEADING_ORDER, rolesNewestFirst, MIN_BUILDS, maximumFor, BUILDS_MAX } from "./resume-structure";
 import { CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL } from "./resume-sublabels";
 import { sameEngagementAcross, effectiveProjectKind } from "./project-kind";
 
@@ -55,6 +55,8 @@ export type StructureCheckResult = {
   errors: string[];
   headings: string[];
   roleLines: string[];
+  /** Bullets shown per role, newest first. */
+  bulletsPerRole: { company: string; bullets: number }[];
   builds: number;
   /** Build names as rendered, in order. */
   buildNames: string[];
@@ -132,12 +134,26 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
     if (!want && opts.subLabelCompanies && labels.length) errors.push(`${r.company} shows sub-labels [${labels.join(", ")}] but should not`);
   });
 
+  // Maximums (the taper): no role over its maximum, no older role with more bullets than the current role.
+  const perRole = roles.map((r, k) => {
+    const from = roleAt[k];
+    if (from === undefined) return 0;
+    const to = roleAt[k + 1] ?? (expIdx.length ? expIdx[expIdx.length - 1] + 1 : from);
+    return paragraphs.slice(from + 1, to).filter(p => p.isBullet).length;
+  });
+  perRole.forEach((n, k) => {
+    const max = maximumFor(k).total;
+    if (max !== undefined && n > max) errors.push(`${roles[k].company} shows ${n} bullets, over its maximum of ${max}`);
+    if (k > 0 && n > perRole[0]) errors.push(`${roles[k].company} shows ${n} bullets, more than the current role (${perRole[0]})`);
+  });
+
   // Builds: at least three when the profile has three side builds.
   const buildIdx = section("INDEPENDENT BUILDS").filter(i => paragraphs[i].isBullet);
   const builds = buildIdx.length;
   const buildNames = buildIdx.map(i => texts[i].split(":")[0]);
   const profileBuilds = (profile.projects ?? []).filter(p => p.description?.trim() && effectiveProjectKind(p, profile).kind === "side_build").length;
   if (builds < Math.min(MIN_BUILDS, profileBuilds)) errors.push(`${builds} builds (at least ${Math.min(MIN_BUILDS, profileBuilds)} expected)`);
+  if (builds > BUILDS_MAX) errors.push(`${builds} builds (at most ${BUILDS_MAX})`);
 
   // Certifications line.
   if ((profile.certifications ?? []).some(c => c.name?.trim()) && !section("SKILLS AND CERTIFICATIONS").some(i => texts[i].startsWith("Certifications:"))) {
@@ -167,7 +183,7 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
   const duplicates = crossSectionDuplicates(items);
   errors.push(...duplicates);
 
-  return { ok: errors.length === 0, errors, headings, roleLines, builds, buildNames, duplicates };
+  return { ok: errors.length === 0, errors, headings, roleLines, bulletsPerRole: roles.map((r, k) => ({ company: r.company, bullets: perRole[k] })), builds, buildNames, duplicates };
 }
 
 function sectionHasProfileData(heading: string, p: Profile): boolean {

@@ -368,3 +368,80 @@ describe("item 6: INDEPENDENT BUILDS renders side builds only", () => {
     expect(crossSectionDuplicates([{ section: "EXPERIENCE", text: sat }, { section: "EDUCATION AND PUBLICATIONS", text: sat }])).toHaveLength(1);
   });
 });
+
+// ─── Item 1: per-role maximums (the taper) ─────────────────────────────
+
+describe("item 1: per-role maximums restore the taper", () => {
+  beforeEach(() => vi.mocked(chatJSON).mockReset());
+
+  function longProfile() {
+    const p = fullStructureProfile();
+    const extra = (company: string, n: number, cat?: "ai_build") => Array.from({ length: n }, (_, i) =>
+      `Delivered ${company.split(" ")[0]} workstream ${i + 1} covering scope item ${i + 1}, stakeholders ${i + 1} and review ${i + 1}${cat ? " with an AI agent" : ""}.`);
+    return {
+      ...p,
+      experience: p.experience.map((e, k) => {
+        const add = k === 0 ? [...extra(e.company, 6), ...extra(`${e.company} AI`, 4, "ai_build")] : extra(e.company, 10);
+        const tags = k === 0 ? { ...(e.bulletTags ?? {}), ...Object.fromEntries(extra(`${e.company} AI`, 4, "ai_build").map(t => [t, "ai_build" as const])) } : e.bulletTags;
+        return { ...e, bullets: `${e.bullets}\n${add.join("\n")}`, bulletTags: tags };
+      }),
+    };
+  }
+
+  it("config: current 12 (7 consulting, 5 AI builds), previous 9, next two 4, older 3, builds at most 5", async () => {
+    const { maximumFor, BUILDS_MAX } = await import("../resume-structure");
+    expect(maximumFor(0)).toEqual({ total: 12, consulting_engagement: 7, ai_build: 5 });
+    expect([maximumFor(1), maximumFor(2), maximumFor(3), maximumFor(4), maximumFor(9)].map(m => m.total)).toEqual([9, 4, 4, 3, 3]);
+    expect(BUILDS_MAX).toBe(5);
+  });
+
+  for (const mode of MODES) {
+    it(`${mode}: no role exceeds its maximum and no older role has more bullets than the current role`, async () => {
+      const { maximumFor } = await import("../resume-structure");
+      const p = longProfile();
+      mockModel(p, REQS);
+      const r = await generateResumeContent(p, app("Senior Manager", REQS), undefined, mode);
+      const counts = r.data.experience.map(e => e.bullets.length);
+      r.data.experience.forEach((e, k) => {
+        expect(e.bullets.length, e.company).toBeLessThanOrEqual(maximumFor(k).total!);
+        if (k > 0) expect(e.bullets.length, e.company).toBeLessThanOrEqual(counts[0]);
+      });
+      const cur = r.data.experience[0];
+      expect(cur.bullets.filter(b => b.category === "ai_build").length).toBeLessThanOrEqual(5);
+      expect(cur.bullets.filter(b => b.category !== "ai_build").length).toBeLessThanOrEqual(7);
+      expect(r.data.projects!.length).toBeLessThanOrEqual(5);
+      // The same holds on the rendered DOCX.
+      const check = checkResumeStructure(await readDocxParagraphs(await generateResumeDocxBuffer(r.data)), p, { subLabelCompanies: [BAIN] });
+      expect(check.errors.filter(e => /maximum|more than the current role|at most/.test(e)), mode).toEqual([]);
+    });
+  }
+
+  it("once the maximums are reached it fills with builds up to 5, then every sector and skills line; it never pads", async () => {
+    const p = longProfile();
+    const r = assembleResume({ profile: p, summary: SUMMARY });
+    expect(r.content.projects!.length).toBe(5);
+    expect(r.content.sectors!.length).toBe(p.sectorExperience!.length);
+    expect(r.content.skills.length).toBe(Object.keys(p.skills).length);
+    // Reserve bullets that would break a maximum are never added, however much room page two has.
+    const { addNextFromReserve, maximumFor } = await import("../resume-structure");
+    expect((r.content.reserve ?? []).length).toBeGreaterThan(0);
+    let c = r.content;
+    for (let i = 0; i < 80; i++) { const n = addNextFromReserve(c); if (!n) break; c = n.content; }
+    c.experience.forEach((e, k) => {
+      expect(e.bullets.length, e.company).toBeLessThanOrEqual(maximumFor(k).total!);
+      if (k > 0) expect(e.bullets.length, e.company).toBeLessThanOrEqual(c.experience[0].bullets.length);
+    });
+    expect((c.reserve ?? []).length).toBeGreaterThan(0); // left in reserve, not padded in
+  });
+
+  it("page two under half full with only capped bullets left: export proceeds with the warning, never pads", async () => {
+    const { measureAndFill, UNDERFILL_WARNING } = await import("../resume-measure-fill");
+    const p = longProfile();
+    const c = assembleResume({ profile: p, summary: SUMMARY }).content;
+    const capped = { ...c, experience: c.experience.map((e, k) => ({ ...e, bullets: e.bullets.slice(0, k === 0 ? 12 : k === 1 ? 9 : k < 4 ? 4 : 3) })) };
+    const r = await measureAndFill(capped, "consulting", 2, async () => ({ pageCount: 2, pageTwoFillPercent: 20 }));
+    expect(r.addedIds.every(id => !capped.experience.some(e => e.bullets.some(b => b.sourceBulletId === id)))).toBe(true);
+    for (const [k, e] of r.content.experience.entries()) expect(e.bullets.length).toBeLessThanOrEqual([12, 9, 4, 4][k] ?? 3);
+    expect(r.warning === null || r.warning === UNDERFILL_WARNING).toBe(true);
+  });
+});
