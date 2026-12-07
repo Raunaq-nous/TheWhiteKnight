@@ -1,5 +1,6 @@
 // Experience sub-labels (spec Part 8/9): CONSULTING ENGAGEMENTS, then AI
-// BUILDS AND PROCESS REINVENTION. Client-safe (no docx dependency), so the
+// BUILDS, on a role only when the person switched it on for that role
+// (profile page; default on for the current role only). Client-safe (no docx dependency), so the
 // on-screen preview, the DOCX builder and the layout estimate share ONE rule.
 //
 // Categories are STORED, never guessed: a bullet's category comes from its
@@ -13,8 +14,6 @@ import type { ResumeBullet } from "./resume-schema";
 
 export const CONSULTING_ENGAGEMENTS_LABEL = "CONSULTING ENGAGEMENTS";
 export const AI_BUILDS_LABEL = "AI BUILDS";
-/** A role is split under the two sub-labels only with at least this many selected bullets in EACH category. */
-export const MIN_BULLETS_PER_SUBLABEL = 2;
 export type SubLabel = typeof CONSULTING_ENGAGEMENTS_LABEL | typeof AI_BUILDS_LABEL;
 
 /** The stored category decides; untagged means consulting engagement. */
@@ -22,28 +21,26 @@ export function resolveExperienceBulletLabel(bullet: Pick<ResumeBullet, "categor
   return bullet.category === "ai_build" ? AI_BUILDS_LABEL : CONSULTING_ENGAGEMENTS_LABEL;
 }
 
-// A founder/owner role is not a consulting engagement list, whatever its
-// bullets are tagged: it always renders flat.
-const FOUNDER_ROLE_PATTERN = /\b(co-?founder|founder|owner)\b/i;
-
 type Groupable = Pick<ResumeBullet, "text" | "category" | "priority">;
 
 /**
- * A role's bullets grouped under sub-labels, or null when the role renders a
- * flat list. Sub-labels appear only when the role has at least
- * MIN_BULLETS_PER_SUBLABEL selected consulting bullets AND at least that many
- * selected AI-build bullets (never on a founder role). Consulting first, then
- * AI builds; priority order within each group.
+ * A role's bullets grouped under the sub-labels, or null for a flat list.
+ * The person decides per role ("Split into Consulting engagements and AI
+ * builds" on the profile page, copied onto the resume entry as
+ * `subLabels`): no count rule. Consulting first, then AI builds, each in
+ * priority order. A role whose selected bullets are all one kind renders flat.
  */
-export function roleSubLabelGroups<B extends Groupable>(entry: { role?: string | null; bullets: B[] }): { label: SubLabel; bullets: B[] }[] | null {
-  if (FOUNDER_ROLE_PATTERN.test(entry.role ?? "")) return null;
+export function roleSubLabelGroups<B extends Groupable>(entry: { subLabels?: boolean | null; bullets: B[] }): { label: SubLabel; bullets: B[] }[] | null {
+  if (!entry.subLabels) return null;
   const sorted = [...entry.bullets].sort((a, b) => a.priority - b.priority);
   const groups = ([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL] as SubLabel[])
-    .map(label => ({ label, bullets: sorted.filter(b => resolveExperienceBulletLabel(b) === label) }));
-  return groups.every(g => g.bullets.length >= MIN_BULLETS_PER_SUBLABEL) ? groups : null;
+    .map(label => ({ label, bullets: sorted.filter(b => resolveExperienceBulletLabel(b) === label) }))
+    .filter(g => g.bullets.length > 0);
+  // Nothing to split when every selected bullet is one kind: a flat list.
+  return groups.length === 2 ? groups : null;
 }
 
 /** True when at least one role in the content renders sub-labels. */
-export function anyRoleUsesSubLabels(experience: { role?: string | null; bullets: Groupable[] }[]): boolean {
+export function anyRoleUsesSubLabels(experience: { subLabels?: boolean | null; bullets: Groupable[] }[]): boolean {
   return experience.some(e => roleSubLabelGroups(e) !== null);
 }

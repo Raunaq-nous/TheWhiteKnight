@@ -150,7 +150,7 @@ describe("sub-labels render from bullet category tags", () => {
   const tagged = (): ResumeContent => {
     const c = content(0, 0);
     c.experience = [{
-      company: "Bain and Company", role: "Project Leader", tenure: "2025 - Present",
+      company: "Bain and Company", role: "Project Leader", tenure: "2025 - Present", subLabels: true,
       bullets: [
         { sourceBulletId: "e_a", text: "Built a workflow studio.", priority: 2, category: "ai_build" },
         { sourceBulletId: "e_b", text: "Led a concept selection study.", priority: 1, category: "consulting_engagement" },
@@ -161,11 +161,13 @@ describe("sub-labels render from bullet category tags", () => {
     return c;
   };
 
-  it("labels only a role with 2+ of both categories (preview helper), consulting first", () => {
+  it("labels a role only when its switch is on (preview helper), consulting first; no count rule", () => {
     const groups = roleSubLabelGroups(tagged().experience[0])!;
     expect(groups.map(g => g.label)).toEqual([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL]);
     expect(groups[0].bullets[0].sourceBulletId).toBe("e_b");
-    expect(roleSubLabelGroups({ role: "Manager", bullets: [{ text: "Led a study.", priority: 1, category: "consulting_engagement" }] })).toBeNull();
+    expect(roleSubLabelGroups({ subLabels: false, bullets: tagged().experience[0].bullets })).toBeNull();
+    // Switch on with one AI build and one engagement: split anyway (the 2-and-2 rule is gone).
+    expect(roleSubLabelGroups({ subLabels: true, bullets: tagged().experience[0].bullets.slice(0, 2) })!.map(g => g.label)).toEqual([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL]);
     expect(anyRoleUsesSubLabels(content(2, 0).experience)).toBe(false);
     expect(anyRoleUsesSubLabels(tagged().experience)).toBe(true);
   });

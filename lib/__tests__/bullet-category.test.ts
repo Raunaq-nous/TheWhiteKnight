@@ -17,6 +17,7 @@ import { appendGapAnswerToProfile, replaceBulletInProfile } from "../profile-enr
 import { listProfileBullets } from "../profile-bullets";
 import { buildDocxPlan, CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL } from "../resume-docx";
 import { liveShapedProfile } from "./fixtures/live-shaped-profile";
+import { assembleResume, splitsSubLabels } from "../resume-structure";
 import { getSeedProfile, type Profile } from "../profile";
 import type { ResumeContent } from "../resume-schema";
 
@@ -126,32 +127,43 @@ describe("server classifier (model mocked)", () => {
   });
 });
 
-// The C5 rule applied to the master-spec tags with EVERY bullet selected: a
-// role is labelled whenever it has 2+ selected bullets of each kind, so with
-// these tags Aranca qualifies too. (The golden test uses a fixture where only
-// Bain carries AI-build tags, as the task states for the current profile.)
-describe("master-spec-tagged profile, every bullet selected: sub-labels only where 2+ of both categories exist", () => {
-  it("Bain and Aranca are labelled; Evalueserve, Tecnova and Madcue are flat", () => {
-    const p = liveShapedProfile();
-    const refs = listProfileBullets(p).filter(r => r.sourceType === "experience");
-    const content = {
-      name: "T", contactLine: "t@example.com", summary: "", education: [], skills: [],
-      experience: p.experience.map(e => ({
-        company: e.company, role: e.role, tenure: e.tenure,
-        bullets: refs.filter(r => r.sourceId === e.company).map((r, i) => ({ sourceBulletId: r.id, text: r.text, priority: i + 1, category: r.category ?? null })),
-      })),
-    } as unknown as ResumeContent;
-    const plan = buildDocxPlan(content);
+// Item 2: sub-labels by explicit choice. The master-spec tags give Aranca 4
+// AI-build bullets; with its switch off (the default for a non-current role)
+// it renders as one flat list. Only the current role splits by default.
+describe("sub-labels by explicit per-role switch", () => {
+  function plan(p: ReturnType<typeof liveShapedProfile>) {
+    const content = assembleResume({ profile: p, summary: "" }).content;
     const labelsByCompany: Record<string, string[]> = {};
     let company = "";
-    for (const n of plan) {
+    for (const n of buildDocxPlan(content)) {
       if (n.kind === "roleLine") { company = n.left.split(" | ")[0]; labelsByCompany[company] = []; }
       if (n.kind === "subLabel") labelsByCompany[company].push(n.text);
     }
+    return { content, labelsByCompany };
+  }
+
+  it("Aranca has AI-tagged bullets but its switch is off: one flat list; only the current role (Bain) splits", () => {
+    const p = liveShapedProfile();
+    const { content, labelsByCompany } = plan(p);
+    const aranca = content.experience.find(e => e.company === "Aranca")!;
+    expect(aranca.bullets.some(b => b.category === "ai_build") || p.experience.find(e => e.company === "Aranca")!.bulletTags).toBeTruthy();
+    expect(Object.values(p.experience.find(e => e.company === "Aranca")!.bulletTags ?? {})).toContain("ai_build");
+    expect(labelsByCompany["Aranca"]).toEqual([]);
     expect(labelsByCompany["Bain and Company"]).toEqual([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL]);
-    expect(labelsByCompany["Aranca"]).toEqual([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL]);
-    expect(labelsByCompany["Evalueserve"]).toEqual([]);
-    expect(labelsByCompany["Tecnova India"]).toEqual([]);
-    expect(labelsByCompany["Madcue"]).toEqual([]);
+    for (const c of ["Evalueserve", "Tecnova India", "Madcue"]) expect(labelsByCompany[c], c).toEqual([]);
+  });
+
+  it("switching Aranca on splits it; switching Bain off flattens it", () => {
+    const p = liveShapedProfile();
+    p.experience = p.experience.map(e => (e.company === "Aranca" ? { ...e, splitSubLabels: true } : e.company === "Bain and Company" ? { ...e, splitSubLabels: false } : e));
+    const { labelsByCompany } = plan(p);
+    expect(labelsByCompany["Aranca"].length).toBeGreaterThan(0);
+    expect(labelsByCompany["Bain and Company"]).toEqual([]);
+  });
+
+  it("the default is on for the current role and off for every other role", () => {
+    const p = liveShapedProfile();
+    expect(p.experience.map(e => splitsSubLabels(e, p))).toEqual(p.experience.map(e => e.company === "Bain and Company"));
   });
 });
+

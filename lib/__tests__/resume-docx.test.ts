@@ -180,7 +180,7 @@ describe("experience sub-labels: stored categories, only on roles with both: spe
   function consultingContent(bullets: { text: string; priority: number; category?: "consulting_engagement" | "ai_build" }[]): ResumeContent {
     return baseContent({
       experience: [{
-        company: "Bain & Company", role: "Project Leader", tenure: "2025 - Present", location: "",
+        company: "Bain & Company", role: "Project Leader", tenure: "2025 - Present", location: "", subLabels: true,
         bullets: bullets.map((b, i) => ({ sourceBulletId: `b_${i}`, ...b })),
       }],
     });
@@ -204,7 +204,7 @@ describe("experience sub-labels: stored categories, only on roles with both: spe
     { text: "Led a concept selection study for a national oil and gas company.", priority: 4 },
   ];
 
-  it("labels a role with at least 2 selected bullets in EACH category, CONSULTING ENGAGEMENTS then AI BUILDS", () => {
+  it("labels a role whose switch is on, CONSULTING ENGAGEMENTS then AI BUILDS", () => {
     const content = consultingContent(BOTH);
     expect(labels(content)).toEqual([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL]);
     expect(AI_BUILDS_LABEL).toBe("AI BUILDS");
@@ -212,9 +212,11 @@ describe("experience sub-labels: stored categories, only on roles with both: spe
     expect(bullets[0]).toBe(GTM); // the untagged GTM engagement sits under CONSULTING ENGAGEMENTS
   });
 
-  it("renders flat when either category has fewer than 2 selected bullets", () => {
-    expect(labels(consultingContent(BOTH.slice(1)))).toEqual([]); // 1 AI build, 2 consulting
-    expect(labels(consultingContent([BOTH[0], BOTH[1], BOTH[2]]))).toEqual([]); // 2 AI builds, 1 consulting
+  it("no count rule: a switched-on role splits with one of each; a switched-off role is flat whatever its tags", () => {
+    expect(labels(consultingContent(BOTH.slice(1)))).toEqual([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL]); // 1 AI build, 2 consulting
+    const off = consultingContent(BOTH);
+    off.experience[0] = { ...off.experience[0], subLabels: false };
+    expect(labels(off)).toEqual([]);
   });
 
   it("renders a single-category role flat, with no sub-label at all", () => {
@@ -227,9 +229,9 @@ describe("experience sub-labels: stored categories, only on roles with both: spe
     ]))).toEqual([]);
   });
 
-  it("never labels a founder role, even with both categories", () => {
+  it("a founder role follows its switch like any other role (off unless chosen)", () => {
     const content = consultingContent(BOTH);
-    content.experience[0] = { ...content.experience[0], company: "Madcue", role: "Co-founder" };
+    content.experience[0] = { ...content.experience[0], company: "Madcue", role: "Co-founder", subLabels: false };
     expect(labels(content)).toEqual([]);
   });
 

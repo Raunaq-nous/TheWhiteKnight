@@ -61,6 +61,8 @@ export const ResumeExperienceEntrySchema = z.object({
   tenure: z.string(),
   location: z.string().nullable().optional(),
   bullets: z.array(ResumeBulletSchema),
+  // The role's sub-label switch, copied from the profile at assembly.
+  subLabels: z.boolean().nullable().optional(),
 });
 
 export const ResumeEducationEntrySchema = z.object({
