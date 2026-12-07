@@ -16,6 +16,7 @@
     "merge:employer-entries": "tsx scripts/merge-employer-entries.ts",
     "verify:resume": "tsx scripts/verify-resume.ts",
     "verify:structure": "tsx scripts/verify-structure.ts",
+    "check:profile": "tsx scripts/check-profile.ts",
     "remove:profile-bullets": "tsx scripts/remove-profile-bullets.ts",
     "tag:imported-bullets": "tsx scripts/tag-imported-bullets.ts",
     "check:models": "tsx scripts/check-models.ts",
