@@ -8,7 +8,6 @@ import { getApplication, updateApplication, deleteApplication, Application, Inte
 import { getProfile } from "../../lib/profile";
 import { NLUpdateResult } from "../../lib/prompts";
 import { getModelSettings } from "../../lib/model-settings";
-import { getIntegrationSettings } from "../../lib/integration-settings";
 import { appContext, recordFeedback, resumeBulletDiff } from "../../lib/feedback";
 import { generateTailoredResume, refineResume, generateCoverLetter, generateExecutiveSummary, generateProblemSolverPitch, generateSkillGap, generateHMOutreach, generateLinkedInDM, generateCEOColdEmail, refineGeneration, GenerationAction, SkillGapResult } from "../../lib/generate";
 import { queueDM, queueOutreach, queueCEOEmail, scheduleFollowUp } from "../../lib/notifications";
@@ -285,12 +284,12 @@ function ApplicationDetail() {
           setResearchingPitch(true);
           let researchContext: string | undefined;
           try {
-            const { exaApiKey } = getIntegrationSettings();
-            if (exaApiKey) {
+            // The server reads the Exa key; with none configured it returns no research.
+            {
               const rRes = await fetch("/api/research-company", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ company: app.company, role: app.role, sector: app.sector, exaApiKey }),
+                body: JSON.stringify({ company: app.company, role: app.role, sector: app.sector }),
               });
               if (rRes.ok) {
                 const rData = await rRes.json();

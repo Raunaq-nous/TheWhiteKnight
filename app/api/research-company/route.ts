@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { exaKeyForRequest } from "../../../lib/server/services/contact-search-service";
 import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
@@ -6,12 +7,13 @@ export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
   try {
-    const { company, role, sector, exaApiKey } = await req.json() as {
+    const { company, role, sector } = await req.json() as {
       company: string;
       role: string;
       sector?: string;
-      exaApiKey?: string;
     };
+    // The Exa key is read server-side; a key in the request body is ignored.
+    const exaApiKey = await exaKeyForRequest();
 
     if (!company) {
       return NextResponse.json({ error: "Missing company" }, { status: 400 });

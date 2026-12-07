@@ -3,7 +3,6 @@
 import { useState, useRef } from "react";
 import { getProfile } from "../lib/profile";
 import { getModelSettings } from "../lib/model-settings";
-import { getIntegrationSettings } from "../lib/integration-settings";
 
 type QA = { question: string; answer: string };
 
@@ -42,11 +41,11 @@ async function visionExtractQuestions(base64: string, mimeType: string): Promise
   return text;
 }
 
-async function fetchUrlQuestions(url: string, exaApiKey?: string): Promise<string> {
+async function fetchUrlQuestions(url: string): Promise<string> {
   const res = await fetch("/api/fetch-url", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url, exaApiKey }),
+    body: JSON.stringify({ url }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -104,8 +103,7 @@ export function FormQASection({ jdRaw, companyName, roleTitle, savedAnswers, onS
     setError("");
     setIsFetching(true);
     try {
-      const { exaApiKey } = getIntegrationSettings();
-      const text = await fetchUrlQuestions(urlInput.trim(), exaApiKey);
+      const text = await fetchUrlQuestions(urlInput.trim());
       setQuestionsText(prev => prev.trim() ? prev.trim() + "\n\n" + text : text);
       setStatus("");
     } catch (e: any) {

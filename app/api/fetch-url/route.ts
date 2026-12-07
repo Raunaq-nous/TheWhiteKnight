@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { exaKeyForRequest } from "../../../lib/server/services/contact-search-service";
 import { fetchJdText } from "../../../lib/server/services/jd-fetch-service";
 import { errorResponse } from "../../../lib/server/route-error";
 
@@ -7,7 +8,9 @@ export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
   try {
-    const { url, exaApiKey } = await req.json() as { url: string; exaApiKey?: string };
+    // The Exa key is read server-side; a key in the request body is ignored.
+    const { url } = await req.json() as { url: string };
+    const exaApiKey = (await exaKeyForRequest()) ?? undefined;
 
     if (!url) {
       return NextResponse.json({ error: "Missing url" }, { status: 400 });
