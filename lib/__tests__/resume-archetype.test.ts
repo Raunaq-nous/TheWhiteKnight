@@ -246,18 +246,16 @@ describe("resolveTargetArchetypeKey — the spec's finer-grained target taxonomy
   });
 });
 
-describe("resolveConfiguredYearsOfExperience — years flex by target, not a fixed profile field", () => {
-  it("overrides the profile's own years for a mapped target archetype", () => {
-    const profile = baseProfile({ yearsOfExperience: "5" });
-    expect(resolveConfiguredYearsOfExperience(profile, baseApp({ company: "Global Strategy Consultancy" }), "consulting")).toBe("10+");
-    expect(resolveConfiguredYearsOfExperience(profile, baseApp({ company: "Accenture" }), "consulting")).toBe("10+");
-    expect(resolveConfiguredYearsOfExperience(profile, baseApp({ role: "Product Manager" }), "product")).toBe("8");
-    expect(resolveConfiguredYearsOfExperience(profile, baseApp({}), "vc_investing")).toBe("10+");
-  });
-
-  it("falls back to the profile's own value when no target mapping applies", () => {
-    const profile = baseProfile({ yearsOfExperience: "5" });
-    expect(resolveConfiguredYearsOfExperience(profile, baseApp({ role: "IB Analyst" }), "finance_ib")).toBe("5");
+// Round 3, item 6: the per-target override (yearsByArchetype) put "8 years"
+// on a resume whose owner states "10+". The profile's field is used verbatim.
+describe("resolveConfiguredYearsOfExperience: the profile's own field, verbatim, for every target", () => {
+  it("never overrides the profile's value", () => {
+    const profile = baseProfile({ yearsOfExperience: "10+" });
+    for (const app of [baseApp({ company: "Global Strategy Consultancy" }), baseApp({ role: "Product Manager" }), baseApp({ role: "Founding PM at a startup" }), baseApp({})]) {
+      for (const archetype of ["consulting", "product", "vc_investing", "finance_ib", "general"] as ResumeArchetype[]) {
+        expect(resolveConfiguredYearsOfExperience(profile, app, archetype)).toBe("10+");
+      }
+    }
   });
 });
 

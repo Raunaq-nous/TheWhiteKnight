@@ -51,7 +51,6 @@ export type ProfileRulesConfig = {
   employerLocations: Record<string, string>;
   bannedPhrases: string[];
   // Phase 2 fields — loaded from the same file, not consumed here.
-  yearsByArchetype?: Record<string, string>;
   toolPlacement?: Record<string, string>;
 };
 

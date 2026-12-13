@@ -21,7 +21,6 @@ import { OFF_TRACK } from "./career-tracks";
 // lib/resume-confidentiality.ts's server-only fs loader, which also owns
 // the actual hard gates. A config edit here requires a rebuild to take
 // effect client-side, same as any other statically-imported data.
-import profileRulesConfig from "../config/profile-rules.json";
 
 export type ResumeArchetype =
   | "consulting"
@@ -247,22 +246,13 @@ export function resolveTargetArchetypeKey(app: Application, archetype: ResumeArc
   return undefined;
 }
 
-type ProfileRulesConfigShape = {
-  yearsByArchetype?: Record<string, string>;
-};
-const CONFIG = profileRulesConfig as ProfileRulesConfigShape;
-
 /**
- * Years of experience flexes by TARGET, per docs/MASTER-PROFILE-SPEC.md
- * Part 3 — it is NOT a fixed profile field. When the resolved target key
- * has a configured value in config/profile-rules.json, that value is what
- * reaches the resume (overriding profile.yearsOfExperience entirely).
- * Falls back to the profile's own value when no mapping applies.
+ * Years of experience: the profile's own field, verbatim, for every target
+ * (the per-target yearsByArchetype override was removed: it put "8 years"
+ * on a resume whose owner states "10+").
  */
-export function resolveConfiguredYearsOfExperience(profile: Profile, app: Application, archetype: ResumeArchetype): string {
-  const key = resolveTargetArchetypeKey(app, archetype);
-  const configured = key ? CONFIG.yearsByArchetype?.[key] : undefined;
-  return configured ?? profile.yearsOfExperience;
+export function resolveConfiguredYearsOfExperience(profile: Profile, _app?: Application, _archetype?: ResumeArchetype): string {
+  return (profile.yearsOfExperience ?? "").trim();
 }
 
 /** The page ceiling: always RESUME_MAX_PAGES (two). */

@@ -1,5 +1,5 @@
 // PROFILE PARAGRAPH RULES. Three sentences, at most 95 words:
-//   1. Identity, years of experience (per yearsByArchetype) and current role.
+//   1. Identity, years of experience (the profile's field, verbatim) and current role.
 //   2. The work, sectors and regions most relevant to the job, listed first.
 //   3. Building and deploying AI tools, and the founded venture.
 // Never "first principles", "approaches every engagement", a banned phrase,
@@ -42,7 +42,18 @@ function jdCopyRun(summary: string, jdText: string): string | null {
   return null;
 }
 
-export type SummaryCheckInput = { bulletTexts: string[]; jdText?: string };
+export type SummaryCheckInput = { bulletTexts: string[]; jdText?: string; /** The profile's years of experience, e.g. "10+": any other years figure fails. */ years?: string };
+
+// "10+ years", "8 years", "12-year", "10 plus years"
+const YEARS_PATTERN = /\b(\d{1,2})\s*(\+|plus)?\s*-?\s*(?:years?|yrs?)\b/gi;
+const normYears = (s: string) => s.toLowerCase().replace(/plus/g, "+").replace(/years?|yrs?/g, "").replace(/[^0-9+]/g, "");
+
+/** Every years-of-experience figure in the text that is not the profile's own value. */
+export function wrongYearsClaims(summary: string, years: string | undefined): string[] {
+  const want = normYears(years ?? "");
+  if (!want) return [];
+  return [...summary.matchAll(YEARS_PATTERN)].map(m => m[0]).filter(m => normYears(m) !== want);
+}
 
 /** Human-readable rule violations; empty when the summary meets every rule. */
 export function summaryViolations(summary: string, input: SummaryCheckInput): string[] {
@@ -60,6 +71,8 @@ export function summaryViolations(summary: string, input: SummaryCheckInput): st
   if (shared.length) out.push(`repeats figure(s) already in a bullet: ${shared.join(", ")}`);
   const copied = input.jdText ? jdCopyRun(summary, input.jdText) : null;
   if (copied) out.push(`copies JD wording: "${copied}"`);
+  const wrong = wrongYearsClaims(summary, input.years);
+  if (wrong.length) out.push(`states years of experience as "${wrong.join('", "')}" but the profile says "${(input.years ?? "").trim()}"`);
   return out;
 }
 
@@ -68,7 +81,10 @@ export function summaryViolations(summary: string, input: SummaryCheckInput): st
  * later sentence that repeats a bullet figure or uses filler, keeps at most
  * 3 sentences, then trims whole sentences to fit the word limit.
  */
-export function repairSummary(summary: string, input: SummaryCheckInput): string {
+export function repairSummary(raw: string, input: SummaryCheckInput): string {
+  // A wrong years figure is replaced by the profile's own value (the one change that adds nothing new).
+  const want = (input.years ?? "").trim();
+  const summary = want ? raw.replace(YEARS_PATTERN, m => (normYears(m) === normYears(want) ? m : `${want.replace(/\s*years?$/i, "")} years`)) : raw;
   const bulletNumbers = new Set(input.bulletTexts.flatMap(t => [...bareNumbers(t)]));
   const isBad = (s: string) =>
     [...bareNumbers(s)].some(x => bulletNumbers.has(x)) || FILLER_PATTERNS.some(([re]) => re.test(s));
@@ -80,7 +96,7 @@ export function repairSummary(summary: string, input: SummaryCheckInput): string
 
 // ─── Which rule broke ───────────────────────────────────────────────────────
 
-export type SummaryRule = "max_sentences" | "max_words" | "filler_phrase" | "banned_phrase" | "repeated_figure" | "jd_copy";
+export type SummaryRule = "max_sentences" | "max_words" | "filler_phrase" | "banned_phrase" | "repeated_figure" | "jd_copy" | "years_claim";
 
 /** The rule a violation message from summaryViolations belongs to. */
 export function summaryRuleOf(violation: string): SummaryRule {
@@ -89,6 +105,7 @@ export function summaryRuleOf(violation: string): SummaryRule {
   if (/^uses "/.test(violation)) return "filler_phrase";
   if (/^uses banned phrase/.test(violation)) return "banned_phrase";
   if (/^repeats figure/.test(violation)) return "repeated_figure";
+  if (/^states years of experience/.test(violation)) return "years_claim";
   return "jd_copy";
 }
 

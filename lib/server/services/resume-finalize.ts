@@ -57,6 +57,7 @@ export async function finalizeResumeContent(content: ResumeContent, ctx: Finaliz
   const check = {
     bulletTexts: [...out.experience.flatMap(e => e.bullets.map(b => b.text)), ...(out.reserve ?? []).map(r => r.text)],
     jdText: jdTextOf(ctx.app),
+    years: ctx.profile.yearsOfExperience,
   };
   const report: SummaryReport = { violations: summaryViolations(out.summary, check), retried: false, violationsAfterRetry: [], repaired: false };
   if (report.violations.length && ctx.allowSummaryRetry !== false) {

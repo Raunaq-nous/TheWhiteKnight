@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  summaryViolations, summaryRuleOf, describeSummaryReport, bannedSummaryPhrases, figuresInBullets, SUMMARY_MAX_WORDS,
+  summaryViolations, summaryRuleOf, describeSummaryReport, bannedSummaryPhrases, figuresInBullets, SUMMARY_MAX_WORDS, repairSummary,
 } from "../resume-summary";
 import { resumePrompt } from "../prompts";
 import { getSeedProfile } from "../profile";
@@ -61,5 +61,44 @@ describe("the generator is told what the checker enforces", () => {
     // A summary using a listed number is flagged; one using only the years claim is not.
     expect(summaryViolations("Consultant with 10+ years of experience at Global Strategy Consultancy.", { bulletTexts: BULLETS })).toEqual([]);
     expect(summaryViolations("Consultant who cut review effort by 80%.", { bulletTexts: BULLETS })[0]).toMatch(/repeats figure.*80/);
+  });
+});
+
+describe("round 3, item 6: years of experience come from the profile, verbatim", () => {
+  const bulletTexts = ["Cut review effort by 80% across 16 projects."];
+  const S = (y: string) => `Strategy consultant with ${y} of experience, currently a Project Leader at Global Strategy Consultancy and Company. Leads capital programs across India. Builds AI tools.`;
+
+  it("fails any other number of years; passes the profile's own figure", () => {
+    const v = summaryViolations(S("8 years"), { bulletTexts, years: "10+" });
+    expect(v).toEqual(['states years of experience as "8 years" but the profile says "10+"']);
+    expect(summaryRuleOf(v[0])).toBe("years_claim");
+    expect(summaryViolations(S("10+ years"), { bulletTexts, years: "10+" })).toEqual([]);
+    expect(summaryViolations(S("10 plus years"), { bulletTexts, years: "10+" })).toEqual([]);
+    expect(summaryViolations(S("12-year"), { bulletTexts, years: "10+" })).toHaveLength(1);
+  });
+
+  it("the repair puts the profile's figure in place of a wrong one", () => {
+    const fixed = repairSummary(S("8 years"), { bulletTexts, years: "10+" });
+    expect(fixed).toContain("10+ years of experience");
+    expect(summaryViolations(fixed, { bulletTexts, years: "10+" })).toEqual([]);
+  });
+
+  it("generation: a paragraph that says 8 years comes out with the profile's 10+", async () => {
+    const { vi } = await import("vitest");
+    const ai = await import("../ai-client");
+    const spy = vi.spyOn(ai, "chatJSON").mockImplementation((async (messages: { content: string }[]) => {
+      if (!Array.isArray(messages)) return null;
+      const prompt = messages[0].content;
+      if (prompt.includes("Extract the TOP 5 requirements")) return { requirements: ["capital programs", "market entry", "AI tools"] };
+      return { summary: S("8 years"), bulletRanking: [] };
+    }) as never);
+    const { generateResumeContent } = await import("../server/services/resume-generation-service");
+    const { fullStructureProfile } = await import("./fixtures/full-structure-profile");
+    const app = { id: "a", slug: "a", company: "Acme", role: "AI Product Manager", jdRaw: "AI product role.", jdParsed: { keyRequirements: ["AI products"] }, contacts: [], interviews: [], reminders: [], resumeVersions: [], emailEvents: [] } as never;
+    const r = await generateResumeContent(fullStructureProfile(), app, undefined, "product");
+    spy.mockRestore();
+    expect(r.data.summary).toContain("10+ years");
+    expect(r.data.summary).not.toMatch(/\b8 years/);
+    expect(r.summaryReport.violations.join(" ")).toMatch(/"8 years" but the profile says "10\+"/);
   });
 });

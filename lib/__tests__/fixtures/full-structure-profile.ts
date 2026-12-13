@@ -11,6 +11,8 @@ export function fullStructureProfile(): Profile {
   return {
     ...base,
     name: "Test Candidate",
+    // The years the person states, used verbatim in the profile paragraph.
+    yearsOfExperience: "10+",
     email: "candidate@example.com",
     phone: "+91 00000 00000",
     location: "Mumbai, India",

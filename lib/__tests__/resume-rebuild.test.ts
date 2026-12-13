@@ -64,6 +64,8 @@ const AI_APP = app("Manager, AI Transformation", AI_REQS, ["AI", "agentic", "tra
 /** Live-shaped profile with a build, education, publications and skills. */
 function profile(): Profile {
   const p = liveShapedProfile();
+  // The years the summaries below state: the profile's field is used verbatim.
+  p.yearsOfExperience = "10+";
   p.projects = [{ id: "p1", name: "Zephyr Ledger", description: "Reconciles invoices against purchase orders and flags exceptions.", stack: "Python", outcomes: "", repoUrl: "" } as Profile["projects"][number]];
   p.skills = { Strategy: "market entry, due diligence, pricing strategy, M&A advisory, financial modelling, market sizing" };
   p.education = [{ id: "ed1", institution: "Manipal Institute of Technology", degree: "B.Tech", field: "Mechanical Engineering", years: "2012 - 2016", gpa: "8.0", achievements: "" } as Profile["education"][number]];
