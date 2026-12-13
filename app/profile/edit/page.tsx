@@ -296,6 +296,11 @@ export default function ProfileEditPage() {
                     </label>
                   </Field>
                 </div>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, fontFamily: "var(--font-mono)", fontSize: "0.75rem", cursor: "pointer" }}>
+                  <input type="checkbox" checked={!exp.excludeFromResume} onChange={e => updateExp(exp.id, "excludeFromResume", !e.target.checked)} />
+                  Show on resume
+                  {!exp.excludeFromResume && !(exp.bullets ?? "").trim() && <span style={{ color: "var(--accent)" }}>(no bullets yet: it will not be rendered until it has one)</span>}
+                </label>
                 <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, fontFamily: "var(--font-mono)", fontSize: "0.75rem", cursor: "pointer" }}>
                   <input type="checkbox" checked={splitsSubLabels(exp, profile)} onChange={e => updateExp(exp.id, "splitSubLabels", e.target.checked)} />
                   Split into Consulting engagements and AI builds

@@ -113,6 +113,11 @@ export function profileHealth(profile: Profile): ProfileHealthReport {
     const key = r.company.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
     if ((companies.get(key) ?? 0) > 1) issues.push({ kind: "duplicate_engagement", message: `Two roles at ${r.company}: "${r.title}" (${r.dates}). Merge them or leave one off the resume.`, fix: r.excludedFromResume ? undefined : { type: "exclude_role", experienceId: r.id }, fixLabel: "LEAVE THIS ROLE OFF RESUMES" });
     if (!r.title.trim() || !r.dates.trim()) issues.push({ kind: "missing_data", message: `${r.company}: ${!r.title.trim() ? "no title" : "no dates"}.` });
+    // A shown role with no bullets is not rendered on any resume.
+    const entry = profile.experience.find(x => x.id === r.id);
+    if (entry && !entry.excludeFromResume && !(entry.bullets ?? "").split("\n").some(b => b.trim())) {
+      issues.push({ kind: "missing_data", message: `${r.company} | ${r.title} (${r.dates}) has no bullets, so resumes leave it out. Add a bullet, or switch off "Show on resume".`, fix: { type: "exclude_role", experienceId: r.id }, fixLabel: "SWITCH OFF SHOW ON RESUME" });
+    }
   }
 
   // Project kinds still to confirm.

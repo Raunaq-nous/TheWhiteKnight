@@ -135,7 +135,8 @@ export function buildResumePlan(content: ResumeContent): ResumePlanNode[] {
     heading(key);
     if (key === "summary") plan.push({ kind: "paragraph", text: content.summary.trim() });
     if (key === "experience") {
-      for (const e of content.experience) {
+      // A role with no bullets is never rendered (assembly reports it in rolesNotRendered).
+      for (const e of content.experience.filter(x => x.bullets.length > 0)) {
         plan.push({ kind: "roleLine", left: roleLeft(e), right: roleRight(e) });
         const groups = roleSubLabelGroups(e);
         if (!groups) {
@@ -271,7 +272,9 @@ export function roomFor(experience: ResumeExperienceEntry[], index: number, cate
   const ai = role.bullets.filter(isAi).length;
   if (category === "ai_build" && rule.ai_build !== undefined && ai + 1 > rule.ai_build) return false;
   if (category !== "ai_build" && rule.consulting_engagement !== undefined && n - ai + 1 > rule.consulting_engagement) return false;
-  if (index > 0 && n + 1 > experience[0].bullets.length) return false;
+  // Never more bullets than the current role (the first role that has any; an empty role is not rendered).
+  const lead = experience.findIndex(e => e.bullets.length > 0);
+  if (lead >= 0 && index > lead && n + 1 > experience[lead].bullets.length) return false;
   return true;
 }
 
@@ -479,7 +482,8 @@ export function assembleResume(input: AssembleInput): AssembleResult {
   content = { ...content, reserve: pending.map(c => ({ sourceBulletId: c.id, company: c.company, text: c.text, category: c.category, score: Math.round(c.score * 1000) / 1000 })) };
 
   content = dropRenderedDuplicates(repairEmDashesInContent(content));
-  const fitted = fitToTwoPages(content, estimateResumeLines);
+  const fittedRaw = fitToTwoPages(content, estimateResumeLines);
+  const fitted = { ...fittedRaw, content: withoutEmptyRoles(fittedRaw.content, profile, pool) };
   return {
     content: fitted.content,
     stats: {
@@ -491,6 +495,27 @@ export function assembleResume(input: AssembleInput): AssembleResult {
       steps: fitted.steps,
       overflow: fitted.overflow,
     },
+  };
+}
+
+/**
+ * A shown role always renders at least one bullet; a role left with none is
+ * not rendered and is reported (rolesNotRendered) with the reason.
+ */
+function withoutEmptyRoles(c: ResumeContent, profile: Profile, pool: Candidate[]): ResumeContent {
+  const empty = c.experience.filter(e => e.bullets.length === 0);
+  if (!empty.length) return { ...c, rolesNotRendered: c.rolesNotRendered ?? null };
+  const reasonFor = (company: string) => {
+    const entry = profile.experience.find(x => x.company === company);
+    const written = (entry?.bullets ?? "").split("\n").some(b => b.trim());
+    if (!written) return "no bullets in the profile";
+    if (!pool.some(x => x.company === company)) return "every bullet was left out (a forbidden term, unchecked, or placed under another employer)";
+    return "no bullet fitted";
+  };
+  return {
+    ...c,
+    experience: c.experience.filter(e => e.bullets.length > 0),
+    rolesNotRendered: [...(c.rolesNotRendered ?? []), ...empty.map(e => ({ company: e.company, role: e.role, reason: reasonFor(e.company) }))],
   };
 }
 

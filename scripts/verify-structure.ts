@@ -61,7 +61,7 @@ export async function runOne(profile: Profile, app: Application, mode: ResumeArc
       return false;
     }
     const labelled = ex.resumeContent.experience.filter(e => roleSubLabelGroups(e)).map(e => e.company);
-    const check = checkResumeStructure(await readDocxParagraphs(ex.docxBuffer), profile, { subLabelCompanies: labelled });
+    const check = checkResumeStructure(await readDocxParagraphs(ex.docxBuffer), profile, { subLabelCompanies: labelled, rolesNotRendered: ex.resumeContent.rolesNotRendered ?? undefined });
     const pdf = await extractPdfText(ex.pdfBuffer);
     const pdfErrors = assertSectionsInOrder(pdf.text, expectedSectionHeadings(ex.resumeContent));
     const errors = [
@@ -77,6 +77,7 @@ export async function runOne(profile: Profile, app: Application, mode: ResumeArc
       const [left, right] = l.split("\t");
       console.log(`    ${left} | ${right ?? ""}  (${check.bulletsPerRole[k]?.bullets ?? "?"} bullets)`);
     }
+    for (const r of ex.resumeContent.rolesNotRendered ?? []) console.log(`    not rendered: ${r.company} | ${r.role} (${r.reason})`);
     console.log(`  sub-labels: ${labelled.join(", ") || "none"}`);
     console.log(`  builds (${check.builds}): ${check.buildNames.join("; ") || "none"}`);
     console.log(`  duplicates (within and across sections): ${check.duplicates.length ? check.duplicates.join("; ") : "none"}`);

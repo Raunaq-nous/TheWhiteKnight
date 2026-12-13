@@ -342,7 +342,8 @@ async function step5Resume(c: Checker): Promise<void> {
 
   // E1 assertions on the generated files: the DOCX paragraphs and the PDF's headings.
   const labelled = exp.resumeContent.experience.filter(e => roleSubLabelGroups(e)).map(e => e.company);
-  const structure = checkResumeStructure(await readDocxParagraphs(exp.docxBuffer), profile, { subLabelCompanies: labelled });
+  const structure = checkResumeStructure(await readDocxParagraphs(exp.docxBuffer), profile, { subLabelCompanies: labelled, rolesNotRendered: exp.resumeContent.rolesNotRendered ?? undefined });
+  c.check("no rendered role without bullets", !structure.errors.some(e => /renders with no bullets/.test(e)), structure.errors.filter(e => /renders with no bullets/.test(e)).join("; "));
   c.check("heading order is exactly Part B", JSON.stringify(structure.headings) === JSON.stringify(RESUME_HEADING_ORDER.filter(h => structure.headings.includes(h))) && structure.headings.length > 0,
     `headings: ${structure.headings.join(" > ")}`, structure.headings.join(" > "));
   c.check("every role has its role line", !structure.errors.some(e => /role line|roles are not newest/.test(e)), structure.errors.filter(e => /role/.test(e)).join("; "), `${structure.roleLines.length} role lines`);

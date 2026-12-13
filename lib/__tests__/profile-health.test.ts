@@ -90,3 +90,15 @@ describe("item 7: profile health check", () => {
     expect(r.issues.filter(i => ["duplicate_engagement", "duplicate_line", "forbidden_term", "missing_data"].includes(i.kind))).toEqual([]);
   });
 });
+
+describe("round 3, item 5: the health check flags a shown role with no bullets", () => {
+  it("flags it, with a one-click switch-off", () => {
+    const p = fullStructureProfile();
+    p.experience = [...p.experience, { id: "del", company: "Delbomblr Inc", role: "Business Consultant", tenure: "Feb 2018 - Jun 2019", location: "Delhi", current: false, bullets: "" }];
+    const issue = profileHealth(p).issues.find(i => i.message.startsWith("Delbomblr Inc | Business Consultant"))!;
+    expect(issue.message).toContain("has no bullets, so resumes leave it out");
+    const fixed = applyHealthFix(p, issue.fix!);
+    expect(fixed.experience.find(e => e.id === "del")!.excludeFromResume).toBe(true);
+    expect(profileHealth(fixed).issues.some(i => i.message.startsWith("Delbomblr Inc | Business Consultant"))).toBe(false);
+  });
+});

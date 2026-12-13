@@ -142,6 +142,8 @@ export const ResumeContentSchema = z.object({
   // Bullets the person unchecked in the resume builder: never put back by
   // the system (a floor is met with another bullet instead).
   excludedBulletIds: z.array(z.string()).nullable().optional(),
+  // Roles left off because they had no bullets to show (never rendered with an empty role line).
+  rolesNotRendered: z.array(z.object({ company: z.string(), role: z.string(), reason: z.string() })).nullable().optional(),
   skillEvidence: z.array(z.object({ skill: z.string(), sourceBulletId: z.string().nullable() })).nullable().optional(),
   requirementCoverage: z.array(z.object({
     requirement: z.string(),

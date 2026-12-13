@@ -49,6 +49,8 @@ export async function readDocxParagraphs(docx: Buffer): Promise<DocxParagraph[]>
 export type StructureCheckOptions = {
   /** Companies that must show both sub-labels; every other role must show none. */
   subLabelCompanies?: string[];
+  /** Roles the assembly left off because they had no bullets (ResumeContent.rolesNotRendered): reported, not expected. */
+  rolesNotRendered?: { company: string; role: string; reason: string }[];
 };
 
 export type StructureCheckResult = {
@@ -121,15 +123,20 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
   // Every role with its role line "Company | Title<TAB>Dates | Location", newest first.
   const expIdx = section("EXPERIENCE");
   const roleLines = expIdx.filter(i => paragraphs[i].text.includes("\t") && !paragraphs[i].isBullet).map(i => texts[i]);
-  const roles = rolesNewestFirst(profile);
-  const roleAt: number[] = [];
-  roles.forEach(r => {
+  // A role with no bullets is never rendered: it is reported (rolesNotRendered), not expected.
+  const notRendered = opts.rolesNotRendered ?? [];
+  for (const r of notRendered) warnings.push(`${r.company} | ${r.role} not rendered: ${r.reason}`);
+  const expectedRoles = rolesNewestFirst(profile).filter(r => !notRendered.some(n => n.company === r.company && n.role === r.role));
+  const found: { r: (typeof expectedRoles)[number]; i: number }[] = [];
+  for (const r of expectedRoles) {
     const i = expIdx.find(k => texts[k].startsWith(`${r.company} | ${r.role}\t`));
     if (i === undefined) errors.push(`role line missing for ${r.company} | ${r.role}`);
-    else roleAt.push(i);
-  });
+    else found.push({ r, i });
+  }
+  const roles = found.map(x => x.r);
+  const roleAt = found.map(x => x.i);
   if (roleAt.some((v, k) => k > 0 && v < roleAt[k - 1])) errors.push("roles are not newest first");
-  if (roleLines.length !== roles.length) errors.push(`${roleLines.length} role lines for ${roles.length} roles`);
+  if (roleLines.length !== expectedRoles.length) errors.push(`${roleLines.length} role lines for ${expectedRoles.length} roles`);
 
   // Sub-labels: both under the named companies, none elsewhere.
   const labelSet = new Set([CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL]);
@@ -153,6 +160,7 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
     return paragraphs.slice(from + 1, to).filter(p => p.isBullet).length;
   });
   perRole.forEach((n, k) => {
+    if (n === 0) errors.push(`${roles[k].company} | ${roles[k].role} renders with no bullets`);
     const max = maximumFor(k).total;
     if (max !== undefined && n > max) errors.push(`${roles[k].company} shows ${n} bullets, over its maximum of ${max}`);
     if (k > 0 && n > perRole[0]) errors.push(`${roles[k].company} shows ${n} bullets, more than the current role (${perRole[0]})`);

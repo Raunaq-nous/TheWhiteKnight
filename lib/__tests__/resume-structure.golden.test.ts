@@ -71,7 +71,7 @@ const REQS = ["capital project delivery", "market entry strategy", "AI tools dep
 
 async function renderAndCheck(content: ResumeContent, p: Profile) {
   const paragraphs = await readDocxParagraphs(await generateResumeDocxBuffer(content));
-  return { paragraphs, check: checkResumeStructure(paragraphs, p, { subLabelCompanies: [CONSULTANCY] }) };
+  return { paragraphs, check: checkResumeStructure(paragraphs, p, { subLabelCompanies: [CONSULTANCY], rolesNotRendered: content.rolesNotRendered ?? undefined }) };
 }
 
 const EMPLOYER_TOOLS = ["Capital Projects Intelligence Toolkit", "Document Intelligence (RAG)", "Aranca Research Copilot"];
@@ -516,5 +516,55 @@ describe("round 3, item 4: no engagement twice, within a section or across secti
     const forced = { ...c, education: [{ ...c.education[0], achievements: [SAT, SAT.replace("co-authoring", "and co-authored")] }] };
     const check = checkResumeStructure(await readDocxParagraphs(await generateResumeDocxBuffer(forced)), p, { subLabelCompanies: [CONSULTANCY] });
     expect(check.duplicates.join("\n")).toMatch(/twice in EDUCATION AND PUBLICATIONS/);
+  });
+});
+
+// ─── Round 3, item 5: roles with no bullets ─────────────────────────────
+
+describe("round 3, item 5: a shown role renders at least one bullet; a role with none is not rendered and is reported", () => {
+  function withEmptyRole() {
+    const p = fullStructureProfile();
+    p.experience = [...p.experience, { id: "del", company: "Delbomblr Inc", role: "Business Consultant", tenure: "Feb 2018 - Jun 2019", location: "Delhi", current: false, bullets: "" }];
+    return p;
+  }
+
+  it("a role with no bullets is not rendered, reported with the reason, and the check passes", async () => {
+    const p = withEmptyRole();
+    const c = assembleResume({ profile: p, summary: SUMMARY }).content;
+    expect(c.experience.map(e => e.company)).not.toContain("Delbomblr Inc");
+    expect(c.rolesNotRendered).toEqual([{ company: "Delbomblr Inc", role: "Business Consultant", reason: "no bullets in the profile" }]);
+    const { paragraphs, check } = await renderAndCheck(c, p);
+    expect(paragraphs.some(x => x.text.startsWith("Delbomblr Inc"))).toBe(false);
+    expect(check.errors).toEqual([]);
+    expect(check.warnings).toContain("Delbomblr Inc | Business Consultant not rendered: no bullets in the profile");
+    // Every rendered role has at least one bullet.
+    expect(check.bulletsPerRole.every(r => r.bullets > 0)).toBe(true);
+  });
+
+  it("even if content carries an empty role, no render path draws its role line", async () => {
+    const c = assembleResume({ profile: fullStructureProfile(), summary: SUMMARY }).content;
+    const withEmpty = { ...c, experience: [...c.experience, { company: "Delbomblr Inc", role: "Business Consultant", tenure: "Feb 2018 - Jun 2019", location: "Delhi", bullets: [] }] };
+    const { resumeContentToMarkdown, buildResumePlan } = await import("../resume-structure");
+    expect(buildResumePlan(withEmpty).some(n => n.kind === "roleLine" && n.left.startsWith("Delbomblr"))).toBe(false);
+    expect(resumeContentToMarkdown(withEmpty)).not.toContain("Delbomblr");
+  });
+
+  it("verify:structure's check fails on any rendered role with no bullets", () => {
+    const p = withEmptyRole();
+    const paras = [
+      { text: "TEST CANDIDATE", isBullet: false, boldText: "" },
+      { text: "EXPERIENCE", isBullet: false, boldText: "" },
+      { text: "Delbomblr Inc | Business Consultant\tFeb 2018 - Jun 2019 | Delhi", isBullet: false, boldText: "Delbomblr Inc" },
+    ];
+    const check = checkResumeStructure(paras, { ...p, experience: [p.experience.at(-1)!] }, {});
+    expect(check.errors).toContain("Delbomblr Inc | Business Consultant renders with no bullets");
+  });
+
+  it("\"Show on resume\" off leaves the role out by choice (not reported as a problem)", () => {
+    const p = withEmptyRole();
+    p.experience = p.experience.map(e => (e.company === "Madcue" ? { ...e, excludeFromResume: true } : e));
+    const c = assembleResume({ profile: p, summary: SUMMARY }).content;
+    expect(c.experience.map(e => e.company)).not.toContain("Madcue");
+    expect((c.rolesNotRendered ?? []).map(r => r.company)).toEqual(["Delbomblr Inc"]);
   });
 });
