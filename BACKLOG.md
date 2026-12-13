@@ -37,10 +37,11 @@ Invariants (never weakened): approval gate for every send/submit, LinkedIn draft
 | P6-3 | Only confirmed side builds render in INDEPENDENT BUILDS | DONE | 81eda57 |
 | P6-4 | No engagement twice, within a section or across sections | DONE | 284c8de |
 | P6-5 | "Show on resume" per role; no role rendered without bullets | DONE | b94acdc |
-| P6-6 | Years of experience verbatim from the profile; other figures fail | DONE | a80581a |
+| P6-6 | Years of experience verbatim from the profile; other figures fail | REVERTED by P7-1 (wrong diagnosis) | a80581a |
 | P6-7 | LinkedIn intake cleaned before extraction; repair:linkedin | DONE | ddcb704 |
 | P6-8 | Sources: Salesforce wd12, Workday verification, The Muse removed, retries, scheduled-only pausing | DONE | 430fbac |
 | P6-9 | Health check: years, em dashes, empty roles, kind evidence | DONE | ff227d0 |
+| P7-1 | Years framework restored: Part 3 table chosen per job, reason shown, per-application override | DONE | fa85613 |
 
 ## P0-1 Resume content and structure
 Status: DONE
@@ -257,3 +258,6 @@ Root causes found:
 - Item 1, "Haus Nous" in a cover letter: drafts had no substitution or gate before review or staging. Now every draft is screened, and approvalRepo.create (the one place anything is staged, MCP tools included) refuses a draft with a term.
 
 Verification: npm test 1272 passed (9 opt-in skipped); RESUME_LIVE_EXPORT=1 real LibreOffice exports (all six modes, the live-shaped profile, the verify:structure path) 89 passed, every PDF 2 A4 pages with the headings in Part B order, no em dash, no forbidden term, "10+ years"; npm run build clean; tsc only the 4 baseline errors in resume-gap-fill.test.ts.
+
+## P7-1 Years-of-experience framework restored
+Status: DONE (fa85613). Round 3 item 6 (a80581a) removed the per-target table on a wrong diagnosis: "8 years" on an AI role is the framework working as designed. The table is back in config and spec Part 3, exactly as before a80581a. The figure is chosen per job by code (override, then a JD stating 6-8 years, then the table row from the career track and archetype, then the profile field, then the legacy 7+), shown with its reason on the job page, and the summary rule checks the paragraph against it. Verification: npm test 1278 passed; real LibreOffice exports 89 passed, consulting-mode PDF "10+ years", AI-mode PDF "8 years"; build clean; tsc baseline only.
