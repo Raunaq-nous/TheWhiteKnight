@@ -1,5 +1,5 @@
 // PROFILE PARAGRAPH RULES. Three sentences, at most 95 words:
-//   1. Identity, years of experience (the profile's field, verbatim) and current role.
+//   1. Identity, years of experience (the figure the Part 3 table chose for this job) and current role.
 //   2. The work, sectors and regions most relevant to the job, listed first.
 //   3. Building and deploying AI tools, and the founded venture.
 // Never "first principles", "approaches every engagement", a banned phrase,
@@ -42,10 +42,10 @@ function jdCopyRun(summary: string, jdText: string): string | null {
   return null;
 }
 
-export type SummaryCheckInput = { bulletTexts: string[]; jdText?: string; /** The profile's years of experience, e.g. "10+": any other years figure fails. */ years?: string };
+export type SummaryCheckInput = { bulletTexts: string[]; jdText?: string; /** The years figure chosen for this job (resolveYearsClaim), e.g. "10+" or "8": any other years figure fails. */ years?: string };
 
-// "10+ years", "8 years", "12-year", "10 plus years"
-const YEARS_PATTERN = /\b(\d{1,2})\s*(\+|plus)?\s*-?\s*(?:years?|yrs?)\b/gi;
+// "10+ years", "8 years", "12-year", "10 plus years", and bands: "6-8 years", "6 to 8 years"
+const YEARS_PATTERN = /\b(\d{1,2})(?:\s*(?:-|\u2013|to)\s*\d{1,2})?\s*(\+|plus)?\s*-?\s*(?:years?|yrs?)\b/gi;
 const normYears = (s: string) => s.toLowerCase().replace(/plus/g, "+").replace(/years?|yrs?/g, "").replace(/[^0-9+]/g, "");
 
 /** Every years-of-experience figure in the text that is not the profile's own value. */
@@ -72,7 +72,7 @@ export function summaryViolations(summary: string, input: SummaryCheckInput): st
   const copied = input.jdText ? jdCopyRun(summary, input.jdText) : null;
   if (copied) out.push(`copies JD wording: "${copied}"`);
   const wrong = wrongYearsClaims(summary, input.years);
-  if (wrong.length) out.push(`states years of experience as "${wrong.join('", "')}" but the profile says "${(input.years ?? "").trim()}"`);
+  if (wrong.length) out.push(`states years of experience as "${wrong.join('", "')}" but the figure chosen for this job is "${(input.years ?? "").trim()}"`);
   return out;
 }
 

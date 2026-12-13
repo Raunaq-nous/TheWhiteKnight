@@ -64,41 +64,67 @@ describe("the generator is told what the checker enforces", () => {
   });
 });
 
-describe("round 3, item 6: years of experience come from the profile, verbatim", () => {
+// The summary rule from round 3, checked against the figure the Part 3 table
+// chose for the job (resolveYearsClaim), not the profile field.
+describe("years of experience: the paragraph states the figure chosen for this job", () => {
   const bulletTexts = ["Cut review effort by 80% across 16 projects."];
   const S = (y: string) => `Strategy consultant with ${y} of experience, currently a Project Leader at Global Strategy Consultancy and Company. Leads capital programs across India. Builds AI tools.`;
 
-  it("fails any other number of years; passes the profile's own figure", () => {
-    const v = summaryViolations(S("8 years"), { bulletTexts, years: "10+" });
-    expect(v).toEqual(['states years of experience as "8 years" but the profile says "10+"']);
+  it("fails any other number of years; passes the chosen figure, including a band", () => {
+    const v = summaryViolations(S("10+ years"), { bulletTexts, years: "8" });
+    expect(v).toEqual(['states years of experience as "10+ years" but the figure chosen for this job is "8"']);
     expect(summaryRuleOf(v[0])).toBe("years_claim");
-    expect(summaryViolations(S("10+ years"), { bulletTexts, years: "10+" })).toEqual([]);
+    expect(summaryViolations(S("8 years"), { bulletTexts, years: "8" })).toEqual([]);
     expect(summaryViolations(S("10 plus years"), { bulletTexts, years: "10+" })).toEqual([]);
     expect(summaryViolations(S("12-year"), { bulletTexts, years: "10+" })).toHaveLength(1);
+    expect(summaryViolations(S("6-8 years"), { bulletTexts, years: "6-8" })).toEqual([]);
+    expect(summaryViolations(S("6 to 8 years"), { bulletTexts, years: "6-8" })).toEqual([]);
+    expect(summaryViolations(S("8 years"), { bulletTexts, years: "6-8" })).toHaveLength(1);
   });
 
-  it("the repair puts the profile's figure in place of a wrong one", () => {
-    const fixed = repairSummary(S("8 years"), { bulletTexts, years: "10+" });
-    expect(fixed).toContain("10+ years of experience");
-    expect(summaryViolations(fixed, { bulletTexts, years: "10+" })).toEqual([]);
+  it("the repair puts the chosen figure in place of a wrong one", () => {
+    const fixed = repairSummary(S("10+ years"), { bulletTexts, years: "8" });
+    expect(fixed).toContain("8 years of experience");
+    expect(summaryViolations(fixed, { bulletTexts, years: "8" })).toEqual([]);
   });
 
-  it("generation: a paragraph that says 8 years comes out with the profile's 10+", async () => {
+  const gen = async (role: string, archetype: "product" | "consulting", modelYears: string, extra: Record<string, unknown> = {}) => {
     const { vi } = await import("vitest");
     const ai = await import("../ai-client");
     const spy = vi.spyOn(ai, "chatJSON").mockImplementation((async (messages: { content: string }[]) => {
       if (!Array.isArray(messages)) return null;
       const prompt = messages[0].content;
       if (prompt.includes("Extract the TOP 5 requirements")) return { requirements: ["capital programs", "market entry", "AI tools"] };
-      return { summary: S("8 years"), bulletRanking: [] };
+      return { summary: S(modelYears), bulletRanking: [] };
     }) as never);
     const { generateResumeContent } = await import("../server/services/resume-generation-service");
     const { fullStructureProfile } = await import("./fixtures/full-structure-profile");
-    const app = { id: "a", slug: "a", company: "Acme", role: "AI Product Manager", jdRaw: "AI product role.", jdParsed: { keyRequirements: ["AI products"] }, contacts: [], interviews: [], reminders: [], resumeVersions: [], emailEvents: [] } as never;
-    const r = await generateResumeContent(fullStructureProfile(), app, undefined, "product");
+    const app = { id: "a", slug: "a", company: "Accenture", role, jdRaw: `${role}.`, jdParsed: { keyRequirements: ["AI products"] }, contacts: [], interviews: [], reminders: [], resumeVersions: [], emailEvents: [], ...extra } as never;
+    const r = await generateResumeContent(fullStructureProfile(), app, undefined, archetype);
     spy.mockRestore();
-    expect(r.data.summary).toContain("10+ years");
-    expect(r.data.summary).not.toMatch(/\b8 years/);
-    expect(r.summaryReport.violations.join(" ")).toMatch(/"8 years" but the profile says "10\+"/);
+    return r;
+  };
+
+  it("an AI deployment job: the table chose 8 years; a paragraph saying 10+ is repaired to 8", async () => {
+    const r = await gen("AI Deployment Lead", "product", "10+ years");
+    expect(r.yearsClaim).toMatchObject({ years: "8", source: "table" });
+    expect(r.data.summary).toContain("8 years of experience");
+    expect(r.summaryReport.violations.join(" ")).toMatch(/"10\+ years" but the figure chosen for this job is "8"/);
+  });
+
+  it("a consulting job: 10+ years", async () => {
+    const r = await gen("Manager, Strategy Consulting", "consulting", "10+ years");
+    expect(r.yearsClaim.years).toBe("10+");
+    expect(r.data.summary).toContain("10+ years of experience");
+    expect(r.summaryReport.violations).toEqual([]);
+  });
+
+  it("a job stating 6-8 years gets that band; a manual override wins", async () => {
+    const band = await gen("AI Deployment Lead", "product", "8 years", { jdRaw: "AI Deployment Lead. 6-8 years of experience required." });
+    expect(band.yearsClaim).toMatchObject({ years: "6-8", source: "jd_band" });
+    expect(band.data.summary).toContain("6-8 years of experience");
+    const over = await gen("AI Deployment Lead", "product", "8 years", { yearsOverride: "10+" });
+    expect(over.yearsClaim).toMatchObject({ years: "10+", source: "override" });
+    expect(over.data.summary).toContain("10+ years of experience");
   });
 });

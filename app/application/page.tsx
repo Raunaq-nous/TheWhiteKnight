@@ -22,6 +22,7 @@ import { extractProfileData } from "../../lib/profile-enrichment";
 import { diffExtractionAgainstProfile, MergeDiffItem } from "../../lib/profile-merge";
 import { ProfileMergeReview } from "../profile-merge-review";
 import { BlockedDraftBox } from "../blocked-draft-box";
+import { YearsClaimBox } from "../years-claim-box";
 import { ResumeGapFillBox } from "../resume-gap-fill-box";
 import { ResumeBuilder } from "../resume-builder";
 import { ResumeAuditResult } from "../../lib/schemas";
@@ -764,6 +765,9 @@ window.addEventListener('load', function() {
               </>
             )}
           </div>
+
+          {/* Years of experience for this job (Part 3 table), with the reason and an override. */}
+          <YearsClaimBox app={app} archetypeChoice={resumeArchetypeChoice === "auto" ? undefined : resumeArchetypeChoice} onChanged={changes => setApp(prev => (prev ? { ...prev, ...changes } : prev))} />
 
           {/* A draft refused for a forbidden term: the term and the draft to edit. */}
           <BlockedDraftBox app={app} onChanged={changes => setApp(prev => (prev ? { ...prev, ...changes } : prev))} />

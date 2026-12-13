@@ -41,9 +41,14 @@ function app(role: string, requirements: string[], extra = ""): Application {
   } as Application;
 }
 
-const SUMMARY = "Strategy consultant with 10+ years of experience, currently a Project Leader at Global Strategy Consultancy and Company. " +
+/** The profile paragraph, stating the years figure the prompt gives (the Part 3 table's choice for the job). */
+const summaryFor = (years: string) => `Strategy consultant with ${years} years of experience, currently a Project Leader at Global Strategy Consultancy and Company. ` +
   "Leads capital program, market entry and diligence work for energy, infrastructure and technology clients across India, the Middle East and the Americas. " +
   "Builds and deploys AI tools for clients and co-founded a creator economy platform.";
+const SUMMARY = summaryFor("10+");
+/** The figure each mode's job gets from the Part 3 table: consulting and venture 10+, AI and product 8; no row: the profile's 10+. */
+const YEARS_BY_MODE: Record<string, string> = { consulting: "10+", vc_investing: "10+", finance_ib: "10+", product: "8", ai_ml_engineering: "8", general: "10+" };
+const yearsInPrompt = (prompt: string) => prompt.match(/"([^"]+)" years of experience \(use exactly this figure\)/)?.[1] ?? "10+";
 
 /** A plausible model: relevance from JD term overlap, every list in its natural order. */
 function mockModel(p: Profile, reqs: string[]) {
@@ -53,11 +58,13 @@ function mockModel(p: Profile, reqs: string[]) {
     if (prompt.includes("Extract the TOP 5 requirements")) return { requirements: reqs };
     if (prompt.includes("Rewrite this resume profile summary")) return { summary: SUMMARY };
     if (prompt.includes("DEFAULT IS FAIL")) return { criteria: [] };
+    // A model that follows the prompt states the figure it is given.
+    const summary = summaryFor(yearsInPrompt(prompt));
     const terms = jdRelevanceTerms({ role: "", jdParsed: { keyRequirements: reqs } } as unknown as Application, reqs);
     const rel = (t: string) => Math.min(100, 30 + 15 * new Set(t.toLowerCase().split(/[^a-z0-9]+/).filter(w => terms.has(w))).size);
     const refs = listProfileBullets(p);
     return {
-      summary: SUMMARY, subFocus: "x",
+      summary, subFocus: "x",
       bulletRanking: refs.filter(r => r.sourceType === "experience").map(r => ({ sourceBulletId: r.id, relevance: rel(r.text) })).sort((a, b) => b.relevance - a.relevance),
       requirementCoverage: reqs.map(r => ({ requirement: r, sourceBulletId: null })),
       buildOrder: refs.filter(r => r.sourceType === "project").map(r => r.id).reverse(),
@@ -96,7 +103,9 @@ describe("E1/E2 golden: the real DOCX in every mode", () => {
       const { paragraphs, check } = await renderAndCheck(r.data, p);
       expectGolden(check, mode);
       const texts = paragraphs.map(x => x.text);
-      expect(texts).toContain(SUMMARY);
+      // The Part 3 table's figure for this job: consulting "10+ years", AI and product "8 years".
+      expect(r.yearsClaim.years, mode).toBe(YEARS_BY_MODE[mode]);
+      expect(texts).toContain(summaryFor(YEARS_BY_MODE[mode]));
       expect(texts.some(t => t.startsWith("Certifications:"))).toBe(true);
       // Header: name, then location | phone | email, then the bold portfolio first with LinkedIn and GitHub.
       expect(texts[1]).toBe("Mumbai, India | +91 00000 00000 | candidate@example.com");
@@ -328,6 +337,10 @@ describe.runIf(process.env.RESUME_LIVE_EXPORT === "1")("real export in every mod
       }
       expect(ex.pageCount).toBeLessThanOrEqual(2);
       expectGolden(check, mode);
+      // The exported PDF states this job's Part 3 figure: consulting "10+ years", AI "8 years".
+      const { extractPdfText } = await import("../server/resume-pdf-pipeline");
+      const pdfText = (await extractPdfText(ex.pdfBuffer)).text.replace(/\s+/g, " ");
+      expect(pdfText, mode).toContain(`with ${YEARS_BY_MODE[mode]} years of experience`);
     });
   }
 });

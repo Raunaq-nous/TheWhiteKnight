@@ -115,6 +115,9 @@ export type Application = {
   // (or the reviewer failed it on confidentiality): the term and the draft,
   // for the person to edit and re-stage (lib/server/draft-confidentiality.ts).
   blockedDraft?: BlockedDraft | null;
+  // The person's years-of-experience figure for THIS application, overriding
+  // the Part 3 table (lib/resume-archetype.ts resolveYearsClaim).
+  yearsOverride?: string | null;
 };
 
 export type BlockedDraft = {

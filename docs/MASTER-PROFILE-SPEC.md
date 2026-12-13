@@ -96,7 +96,14 @@ The most frequently violated facts. Hard-code them.
 
 ## PART 3 — EXPERIENCE CALIBRATION
 
-Years of experience is **one profile field** ("Years of experience" on the profile page), used **verbatim** in the profile paragraph's first sentence for every target. The profile paragraph fails its rules if it states any other number of years, and the deterministic repair puts the field's value in place of a wrong figure. (The earlier per-target table, which put "8 years" on AI and product resumes, was removed: the resume states the person's own figure, e.g. "10+ years".)
+Years of experience is **not a fixed field**. It flexes by target role.
+
+| Claim | Use for | Anchor |
+|---|---|---|
+| **10+ years** | Senior consulting, Accenture/BCG Manager, Chief of Staff, venture roles | Madcue founding, June 2015 |
+| **8 years** | AI and product roles, startup roles | Professional arc |
+| **7+ years** | Legacy default, largely superseded | Tecnova start, July 2019 |
+| **6–8 years** | Only when a JD specifies that exact band | Match the JD's language |
 
 ---
 
@@ -374,7 +381,7 @@ A section with no profile data is omitted (the resume import warns about it); no
 
 Exactly **three sentences, at most 95 words**.
 
-1. **Sentence 1:** identity, years of experience exactly as the profile's field states it (Part 3), and current role.
+1. **Sentence 1:** identity, years of experience per `yearsByArchetype` (Part 3), and current role.
 2. **Sentence 2:** the most relevant work, sectors and regions, the most relevant listed first.
 3. **Sentence 3:** building and deploying AI tools, and the founded venture.
 
@@ -511,6 +518,16 @@ Implement these as configuration files the engine reads, not as prose in a promp
     "Delbomblr Inc": "Delhi",
     "Madcue": "Bangalore"
   },
+  "yearsByArchetype": {
+    "consulting_senior": "10+",
+    "consulting_mbb": "10+",
+    "ai_product": "8",
+    "startup": "8",
+    "vc_investing": "10+",
+    "chief_of_staff": "10+"
+  },
+  "resumeFloors": { "roles": { "Global Strategy Consultancy and Company": { "consulting_engagement": 4, "ai_build": 3 }, "Madcue": { "total": 1 } }, "_default": { "total": 2 }, "builds": 3 },
+  "resumeMaximums": { "byRecency": [ { "total": 12, "consulting_engagement": 7, "ai_build": 5 }, { "total": 9 }, { "total": 4 }, { "total": 4 } ], "older": { "total": 3 }, "builds": 5 },
   "resumeFloors": { "roles": { "Global Strategy Consultancy and Company": { "consulting_engagement": 4, "ai_build": 3 }, "Madcue": { "total": 1 } }, "_default": { "total": 2 }, "builds": 3 },
   "resumeMaximums": { "byRecency": [ { "total": 12, "consulting_engagement": 7, "ai_build": 5 }, { "total": 9 }, { "total": 4 }, { "total": 4 } ], "older": { "total": 3 }, "builds": 5 },
   "toolPlacement": {

@@ -114,6 +114,14 @@
     "Delbomblr Inc": "Delhi",
     "Madcue": "Bangalore"
   },
+  "yearsByArchetype": {
+    "consulting_senior": "10+",
+    "consulting_mbb": "10+",
+    "ai_product": "8",
+    "startup": "8",
+    "vc_investing": "10+",
+    "chief_of_staff": "10+"
+  },
   "toolPlacement": {
     "Workflow and Workforce Modernization Studio": "Global Strategy Consultancy and Company",
     "Portfolio and project intelligence cockpit": "Global Strategy Consultancy and Company",

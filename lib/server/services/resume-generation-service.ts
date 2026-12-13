@@ -22,7 +22,7 @@ import { ResumeModelOutputSchema, type ResumeContent, type ResumeModelOutput } f
 import { evaluateArtifact, resumeChecks, withEvaluatorGate } from "./evaluator";
 import type { ArtifactEvaluation } from "../../evaluation";
 import {
-  detectResumeArchetypeDetailed, resolveConfiguredYearsOfExperience, RESUME_MAX_PAGES, ResumeArchetype, type ArchetypeBasis,
+  detectResumeArchetypeDetailed, resolveConfiguredYearsOfExperience, resolveYearsClaim, RESUME_MAX_PAGES, ResumeArchetype, type ArchetypeBasis, type YearsClaim,
 } from "../../resume-archetype";
 import { describeSummaryReport } from "../../resume-summary";
 import { runFormatGate, FormatGateResult } from "../../resume-format-gate";
@@ -56,6 +56,8 @@ export type GenerateResumeContentResult = {
   /** Why this archetype (emphasis only). */
   archetypeBasis: ArchetypeBasis;
   archetypeNote: string;
+  /** The years figure for this job (Part 3 table, override or JD band) and why: the profile paragraph must state exactly it. */
+  yearsClaim: YearsClaim;
   /** Never silent: the status names every blocking term and item; every profile item left out for a term is listed with it. */
   confidentiality: ConfidentialityReport;
   fill: AssembleResult["stats"] & { aiJd: boolean; technicalJd: boolean; modelRankedIds: number; estimatedPages: number; pageTwoFillPercent: number | null };
@@ -159,7 +161,7 @@ export async function generateResumeContent(
     `builds=${finalContent.projects?.length ?? 0} sectors=${finalContent.sectors?.length ?? 0} skillLines=${finalContent.skills.length} ` +
     `estLines=${lines} (${pages.pages} page(s)) reserve=${assembled.stats.reserve} fitSteps=${assembled.stats.steps.filter(s => s.step !== "add").length} ` +
     `summaryViolations=${summaryReport.violations.length}${summaryReport.violations.length ? ` [${describeSummaryReport(summaryReport)}]` : ""} ` +
-    `confidentiality=${confidentiality.status} excludedForTerms=${confidentiality.excluded.length} emDashRepairs=${confidentiality.emDashRepairs.length}`,
+    `years=${source.yearsOfExperience} (${resolveYearsClaim(profile, app, archetype).reason}) confidentiality=${confidentiality.status} excludedForTerms=${confidentiality.excluded.length} emDashRepairs=${confidentiality.emDashRepairs.length}`,
   );
   for (const x of confidentiality.excluded) console.log(`[CareerOS] resume left out ${x.where}: ${x.label}${x.substitute !== null ? ` (substitute "${x.substitute}")` : " (no substitute: reword or remove)"}`);
   for (const x of confidentiality.emDashRepairs) console.log(`[CareerOS] resume em dash in ${x.where}: replaced with ", " at export`);
@@ -167,7 +169,7 @@ export async function generateResumeContent(
   return {
     data: finalContent, archetype, maxPages: RESUME_MAX_PAGES, formatGate, toolPlacementGate, confidentialityGate,
     jdRequirements: jd.requirements, jdWarning: jd.warning ?? undefined, coverage, summaryReport,
-    archetypeBasis: detection.basis, archetypeNote: detection.note, confidentiality,
+    archetypeBasis: detection.basis, archetypeNote: detection.note, confidentiality, yearsClaim: resolveYearsClaim(profile, app, archetype),
     fill: { ...assembled.stats, estimatedLines: lines, aiJd, technicalJd, modelRankedIds: ranking.size, estimatedPages: pages.pages, pageTwoFillPercent: pages.pageTwoFillPercent },
   };
 }

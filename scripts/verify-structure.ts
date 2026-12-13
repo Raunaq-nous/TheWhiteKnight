@@ -52,6 +52,7 @@ export async function runOne(profile: Profile, app: Application, mode: ResumeArc
   try {
     const gen = await generateResumeContent(profile, app, providerSettings, mode);
     if (!mode) console.log(`  mode: ${gen.archetype} (${gen.archetypeBasis}: ${gen.archetypeNote})`);
+    console.log(`  years: ${gen.yearsClaim.years} (${gen.yearsClaim.reason})`);
     const ex = await runResumeExport({ resumeContent: gen.data, archetype: gen.archetype, profile });
     console.log(`  confidentiality: ${gen.confidentiality.status}; ${gen.confidentiality.excluded.length} profile item(s) left out for a forbidden term; ${gen.confidentiality.emDashRepairs.length} em dash repair(s)`);
     for (const x of gen.confidentiality.excluded.slice(0, 6)) console.log(`    left out ${x.where}: ${x.label}${x.substitute !== null ? ` (substitute "${x.substitute}")` : " (no substitute)"}`);

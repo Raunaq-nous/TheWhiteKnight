@@ -4,7 +4,7 @@ import type { Application } from "../store";
 import {
   detectResumeArchetype, detectResumeArchetypeDetailed, RESUME_SPECS, RESUME_MAX_PAGES, RESUME_ARCHETYPE_LABELS, ResumeArchetype,
   isMbbConsulting, parseYearsOfExperience, resolveMaxPages,
-  resolveTargetArchetypeKey, resolveConfiguredYearsOfExperience, resolveConfiguredMaxPages,
+  resolveTargetArchetypeKey, resolveConfiguredYearsOfExperience, resolveConfiguredMaxPages, resolveYearsClaim, LEGACY_YEARS_DEFAULT,
 } from "../resume-archetype";
 
 function baseProfile(overrides: Partial<Profile> = {}): Profile {
@@ -246,16 +246,47 @@ describe("resolveTargetArchetypeKey — the spec's finer-grained target taxonomy
   });
 });
 
-// Round 3, item 6: the per-target override (yearsByArchetype) put "8 years"
-// on a resume whose owner states "10+". The profile's field is used verbatim.
-describe("resolveConfiguredYearsOfExperience: the profile's own field, verbatim, for every target", () => {
-  it("never overrides the profile's value", () => {
-    const profile = baseProfile({ yearsOfExperience: "10+" });
-    for (const app of [baseApp({ company: "Global Strategy Consultancy" }), baseApp({ role: "Product Manager" }), baseApp({ role: "Founding PM at a startup" }), baseApp({})]) {
-      for (const archetype of ["consulting", "product", "vc_investing", "finance_ib", "general"] as ResumeArchetype[]) {
-        expect(resolveConfiguredYearsOfExperience(profile, app, archetype)).toBe("10+");
-      }
+// The Part 3 table (docs/MASTER-PROFILE-SPEC.md), chosen by code from the
+// job's career track and archetype, never by the model.
+describe("resolveYearsClaim: the per-target years table", () => {
+  const profile = baseProfile({ yearsOfExperience: "10+" });
+
+  it("an AI deployment job gets 8 years", () => {
+    const app = baseApp({ role: "AI Deployment Lead", jdParsed: { keyRequirements: ["deploy AI products into production"] } as Application["jdParsed"] });
+    const archetype = detectResumeArchetype(profile, app);
+    expect(["product", "ai_ml_engineering"]).toContain(archetype);
+    const claim = resolveYearsClaim(profile, app, archetype);
+    expect(claim).toMatchObject({ years: "8", source: "table", targetKey: "ai_product" });
+    expect(claim.reason).toMatch(/AI or product role/);
+  });
+
+  it("a consulting job gets 10+ years", () => {
+    for (const company of ["Accenture", "Global Strategy Consultancy"]) {
+      const app = baseApp({ company, role: "Manager, Strategy Consulting" });
+      expect(resolveYearsClaim(profile, app, "consulting")).toMatchObject({ years: "10+", source: "table" });
     }
+    expect(resolveYearsClaim(profile, baseApp({ role: "Chief of Staff" }), "general").years).toBe("10+");
+    expect(resolveYearsClaim(profile, baseApp({ role: "Venture Capital Associate" }), "vc_investing").years).toBe("10+");
+    expect(resolveYearsClaim(profile, baseApp({ role: "Founding PM at a startup" }), "product").years).toBe("8");
+  });
+
+  it("a job stating 6-8 years gets that band", () => {
+    for (const jdRaw of ["We want 6-8 years of experience in strategy.", "Requires 6 to 8 years in consulting.", "6\u20138 years preferred."]) {
+      expect(resolveYearsClaim(profile, baseApp({ company: "Accenture", jdRaw }), "consulting")).toMatchObject({ years: "6-8", source: "jd_band" });
+    }
+    expect(resolveYearsClaim(profile, baseApp({ company: "Accenture", jdRaw: "6+ years required." }), "consulting").years).toBe("10+");
+  });
+
+  it("a manual override for the application wins over every row", () => {
+    const app = baseApp({ role: "AI Product Manager", yearsOverride: "9", jdRaw: "6-8 years." });
+    expect(resolveYearsClaim(profile, app, "product")).toMatchObject({ years: "9", source: "override" });
+  });
+
+  it("no row matches: the profile's own field, else the legacy 7+", () => {
+    expect(resolveYearsClaim(profile, baseApp({ role: "IB Analyst" }), "finance_ib")).toMatchObject({ years: "10+", source: "profile" });
+    expect(resolveYearsClaim(baseProfile({ yearsOfExperience: "" }), baseApp({ role: "IB Analyst" }), "finance_ib")).toMatchObject({ years: LEGACY_YEARS_DEFAULT, source: "legacy_default" });
+    expect(LEGACY_YEARS_DEFAULT).toBe("7+");
+    expect(resolveConfiguredYearsOfExperience(profile, baseApp({ role: "AI Product Manager" }), "product")).toBe("8");
   });
 });
 

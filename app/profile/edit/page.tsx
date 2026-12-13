@@ -218,7 +218,7 @@ export default function ProfileEditPage() {
               <Field label="FULL NAME">
                 <input style={inputStyle} value={profile.name} onChange={e => set("name", e.target.value)} placeholder="Your full name" />
               </Field>
-              <Field label="YEARS OF EXPERIENCE (used verbatim in the resume's first sentence)">
+              <Field label="YEARS OF EXPERIENCE (used only when no row of the Part 3 years table matches the job)">
                 <input style={inputStyle} value={profile.yearsOfExperience} onChange={e => set("yearsOfExperience", e.target.value)} placeholder="e.g. 10+" />
               </Field>
             </div>

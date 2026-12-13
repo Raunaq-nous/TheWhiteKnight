@@ -174,9 +174,9 @@ export function profileHealth(profile: Profile): ProfileHealthReport {
     if (!profile[field]?.trim()) issues.push({ kind: "missing_data", message: `No ${label} link: the resume header leaves it out.` });
   }
 
-  // Years of experience: used verbatim in the profile paragraph's first sentence.
+  // Years of experience: the fallback when no row of the Part 3 table matches a job.
   if (!(profile.yearsOfExperience ?? "").trim()) {
-    issues.push({ kind: "missing_data", message: 'No years of experience: the profile paragraph states it verbatim (e.g. "10+"). Add it on Edit > Personal.' });
+    issues.push({ kind: "missing_data", message: 'No years of experience: it is used when no row of the Part 3 years table matches a job (otherwise the legacy 7+). Add it on Edit > Personal.' });
   }
 
   // Em dashes: rendered as ", " on resumes (never a reason to leave an item out); fix them at the source.

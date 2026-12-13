@@ -11,6 +11,7 @@ import { Profile, RoleType } from "./profile";
 import type { Application } from "./store";
 import { assessTrackFit, assignmentFromFit } from "./track-fit";
 import { OFF_TRACK } from "./career-tracks";
+import profileRulesConfig from "../config/profile-rules.json";
 // A plain data import (resolveJsonModule) — client-safe, no fs, no
 // server-only. This lets resolveConfiguredYearsOfExperience/
 // resolveConfiguredMaxPages below live here rather than behind a
@@ -246,13 +247,54 @@ export function resolveTargetArchetypeKey(app: Application, archetype: ResumeArc
   return undefined;
 }
 
+type ProfileRulesConfigShape = { yearsByArchetype?: Record<string, string> };
+const CONFIG = profileRulesConfig as ProfileRulesConfigShape;
+
+/** The legacy default (docs/MASTER-PROFILE-SPEC.md Part 3), used only when no row matches and the profile has no years. */
+export const LEGACY_YEARS_DEFAULT = "7+";
+
+// The JD states the 6-8 band exactly: "6-8 years", "6 to 8 years", "6–8 years".
+const SIX_TO_EIGHT = /\b6\s*(?:-|\u2013|\u2014|to)\s*8\s*\+?\s*(?:years?|yrs?)\b/i;
+
+export type YearsClaimSource = "override" | "jd_band" | "table" | "profile" | "legacy_default";
+export type YearsClaim = { years: string; source: YearsClaimSource; reason: string; targetKey?: TargetArchetypeKey };
+
+const TARGET_LABEL: Record<TargetArchetypeKey, string> = {
+  consulting_mbb: "MBB consulting", consulting_senior: "senior consulting (Manager roles at firms like Accenture or BCG)",
+  ai_product: "an AI or product role", startup: "a startup role", vc_investing: "a venture role", chief_of_staff: "a Chief of Staff role",
+};
+
 /**
- * Years of experience: the profile's own field, verbatim, for every target
- * (the per-target yearsByArchetype override was removed: it put "8 years"
- * on a resume whose owner states "10+").
+ * The years-of-experience figure for THIS job (docs/MASTER-PROFILE-SPEC.md
+ * Part 3), chosen by code from the job's career track and archetype, never
+ * by the model:
+ *   1. the person's override for this application;
+ *   2. "6-8" only when the job description states that exact band;
+ *   3. the per-target table (config yearsByArchetype): 10+ for senior
+ *      consulting, Accenture/BCG Manager, Chief of Staff and venture roles
+ *      (counted from Madcue's founding, June 2015); 8 for AI, product and
+ *      startup roles;
+ *   4. no row matches: the profile's own years field, else the legacy 7+.
  */
-export function resolveConfiguredYearsOfExperience(profile: Profile, _app?: Application, _archetype?: ResumeArchetype): string {
-  return (profile.yearsOfExperience ?? "").trim();
+export function resolveYearsClaim(profile: Pick<Profile, "yearsOfExperience">, app: Application, archetype: ResumeArchetype): YearsClaim {
+  const override = (app.yearsOverride ?? "").trim();
+  if (override) return { years: override, source: "override", reason: "your override for this application" };
+  const jdText = [app.jdRaw ?? "", ...(app.jdParsed?.keyRequirements ?? [])].join("\n");
+  if (SIX_TO_EIGHT.test(jdText)) return { years: "6-8", source: "jd_band", reason: "the job description states the 6-8 years band" };
+  const key = resolveTargetArchetypeKey(app, archetype);
+  const configured = key ? CONFIG.yearsByArchetype?.[key] : undefined;
+  if (key && configured) {
+    const track = app.track?.id ? `career track ${app.track.id}, ` : "";
+    return { years: configured, source: "table", reason: `${track}archetype ${archetype}: ${TARGET_LABEL[key]} (Part 3 table)`, targetKey: key };
+  }
+  const own = (profile.yearsOfExperience ?? "").trim();
+  if (own) return { years: own, source: "profile", reason: `no row of the Part 3 table matches archetype ${archetype}: your profile's years field` };
+  return { years: LEGACY_YEARS_DEFAULT, source: "legacy_default", reason: `no row matches archetype ${archetype} and the profile has no years: the legacy default` };
+}
+
+/** The figure resolveYearsClaim chose (kept for its callers). */
+export function resolveConfiguredYearsOfExperience(profile: Profile, app: Application, archetype: ResumeArchetype): string {
+  return resolveYearsClaim(profile, app, archetype).years;
 }
 
 /** The page ceiling: always RESUME_MAX_PAGES (two). */

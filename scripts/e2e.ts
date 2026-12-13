@@ -327,6 +327,7 @@ async function step5Resume(c: Checker): Promise<void> {
   c.check("resume generated", bullets > 0, "the resume has no bullets", `${gen.archetype}, ${gen.data.experience.length} roles, ${bullets} bullets`);
   c.note(`archetype ${gen.archetype} (${gen.archetypeBasis}: ${gen.archetypeNote})`);
   c.note(`summary rules: ${describeSummaryReport(gen.summaryReport)}`);
+  c.note(`years of experience: ${gen.yearsClaim.years} (${gen.yearsClaim.reason})`);
   // Confidentiality, never silent: the status names every term and item; exclusions and em-dash repairs are counted and listed.
   const conf = gen.confidentiality;
   c.check("confidentiality status names its term and item, or is ok", conf.status === "ok" || conf.blocking.every(h => h.label && h.where), conf.status, conf.status);
