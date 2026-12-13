@@ -27,7 +27,7 @@ import {
 import { describeSummaryReport } from "../../resume-summary";
 import { runFormatGate, FormatGateResult } from "../../resume-format-gate";
 import {
-  enforceEmployerLocations, runConfidentialityGate, confidentialityExclusions, describeConfidentialityStatus,
+  enforceEmployerLocations, resumeTextAllowed, confidentialityExclusions, describeConfidentialityStatus, emDashItems,
   type ConfidentialityGateResult, type ConfidentialityHit, type ConfidentialityExclusion,
 } from "../../resume-confidentiality";
 import { assembleResume, resumeContentToMarkdown, estimatePagesFromLines, estimateResumeLines, type AssembleResult } from "../../resume-structure";
@@ -71,7 +71,8 @@ export type ConfidentialityReport = {
 };
 
 export function confidentialityReport(profile: Profile, archetype: ResumeArchetype, hits: ConfidentialityHit[], emDashRepairs: ConfidentialityHit[]): ConfidentialityReport {
-  return { status: describeConfidentialityStatus(hits), blocking: hits, emDashRepairs, excluded: confidentialityExclusions(profile, archetype) };
+  // Em dashes: every profile item with one is rendered with ", " in its place (listed so the profile can be fixed).
+  return { status: describeConfidentialityStatus(hits), blocking: hits, emDashRepairs: [...emDashItems(profile), ...emDashRepairs], excluded: confidentialityExclusions(profile, archetype) };
 }
 
 /** The model's relevance per bullet id, on 0-100. */
@@ -107,7 +108,8 @@ export async function generateResumeContent(
   const technicalJd = isTechnicalJd(app, archetype);
   const jdTerms = jdRelevanceTerms(app, jd.requirements);
   // Confidentiality is a CHECK: a bullet that would fail is never offered or selected; no text is changed.
-  const isTextAllowed = (text: string) => runConfidentialityGate(text, undefined, archetype).ok;
+  // Only a confidential term excludes an item; punctuation (an em dash) is repaired, never a reason to leave it out.
+  const isTextAllowed = (text: string) => resumeTextAllowed(text, archetype);
 
   const model = await chatJSON<ResumeModelOutput>(
     [{ role: "user", content: resumePrompt(source, app, archetype, RESUME_MAX_PAGES, {
@@ -211,7 +213,8 @@ export async function refineResumeContent(
 ): Promise<{ data: ResumeContent; archetype: ResumeArchetype; maxPages: number; confidentialityGate: ConfidentialityGateResult; summaryReport: SummaryReport; confidentiality: ConfidentialityReport }> {
   const archetype = detectResumeArchetypeDetailed(profile, app, resumeArchetype).archetype;
   const source = resumeSourceProfile(profile, app, archetype);
-  const isTextAllowed = (text: string) => runConfidentialityGate(text, undefined, archetype).ok;
+  // Only a confidential term excludes an item; punctuation (an em dash) is repaired, never a reason to leave it out.
+  const isTextAllowed = (text: string) => resumeTextAllowed(text, archetype);
   const model = await chatJSON<ResumeModelOutput>(
     [{ role: "user", content: resumeRefinePrompt(source, app, archetype, current, instruction) + playbookBlock(rulesFor(playbook, { artifact: "resume", archetype, trackId: app.track?.id })) }],
     { temperature: 0.5, maxTokens: 6000, task: "resume_selection" },

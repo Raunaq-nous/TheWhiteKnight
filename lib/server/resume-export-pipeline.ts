@@ -18,7 +18,7 @@ import { runPdfExtractionGate, pdfExtractionFailureMessage, estimatePageTwoFillP
 import { convertDocxToPdf, extractPdfText } from "./resume-pdf-pipeline";
 import {
   enforceEmployerLocations, repairEmDashesInDocx, extractDocxText,
-  runConfidentialityGate, confidentialityGateFailureMessage,
+  runConfidentialityGate, confidentialityGateFailureMessage, resumeTextAllowed,
 } from "../resume-confidentiality";
 import { runToolPlacementGate, toolPlacementGateFailureMessage, violatesToolPlacement } from "../resume-tool-placement";
 import { measureAndFill, FillStep } from "../resume-measure-fill";
@@ -53,7 +53,7 @@ export async function runResumeExport(input: {
   profile?: Profile | null;
 }): Promise<ExportFailure | ExportSuccess> {
   const archetype = input.archetype ?? undefined;
-  const isTextAllowed = (t: string) => runConfidentialityGate(t, undefined, archetype).ok;
+  const isTextAllowed = (t: string) => resumeTextAllowed(t, archetype);
   const structured = input.profile
     ? restructureContent(input.resumeContent, { profile: input.profile, isTextAllowed, violatesPlacement: violatesToolPlacement })
     : input.resumeContent;

@@ -61,3 +61,12 @@ export function substituteTerms(text: string, rules: TermRules = BUNDLED_TERM_RU
   }
   return result;
 }
+
+/**
+ * Punctuation never excludes content: every em dash in rendered text becomes
+ * ", " (the em-dash rule's mandated substitute), taking its surrounding
+ * spaces with it ("a — b" becomes "a, b").
+ */
+export function repairEmDashes(text: string): string {
+  return text.includes(EM_DASH) ? text.replace(/\s*\u2014\s*/g, ", ").replace(/^,\s*/, "").replace(/,\s*$/, "") : text;
+}

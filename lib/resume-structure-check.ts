@@ -14,6 +14,7 @@ import { listProfileBullets } from "./profile-bullets";
 import { RESUME_HEADING_ORDER, rolesNewestFirst, MIN_BUILDS, maximumFor, BUILDS_MAX } from "./resume-structure";
 import { CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL } from "./resume-sublabels";
 import { sameEngagementAcross, effectiveProjectKind } from "./project-kind";
+import { repairEmDashes } from "./confidentiality-rules";
 
 export type DocxParagraph = { text: string; isBullet: boolean; boldText: string };
 
@@ -162,9 +163,10 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
 
   // Text integrity: bullets are exact profile text; nothing ends in an ellipsis; no em dashes.
   const allowed = new Set<string>();
+  // Exact profile text, with the one permitted change: an em dash rendered as ", ".
   for (const b of listProfileBullets(profile)) {
-    if (b.sourceType === "experience") allowed.add(b.text.replace(/\*\*/g, ""));
-    else allowed.add(`${b.sourceId}: ${b.text}`.replace(/\*\*/g, ""));
+    if (b.sourceType === "experience") allowed.add(repairEmDashes(b.text).replace(/\*\*/g, ""));
+    else allowed.add(repairEmDashes(`${b.sourceId}: ${b.text}`).replace(/\*\*/g, ""));
   }
   paragraphs.forEach(p => {
     const t = p.text.trim();

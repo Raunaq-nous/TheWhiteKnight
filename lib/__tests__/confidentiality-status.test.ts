@@ -7,7 +7,7 @@ vi.mock("../ai-client", () => ({ chatJSON: vi.fn(), chat: vi.fn() }));
 
 import { chatJSON } from "../ai-client";
 import {
-  termLabel, describeConfidentialityStatus, resumeConfidentialityHits, confidentialityExclusions, textHits, runConfidentialityGate,
+  termLabel, describeConfidentialityStatus, resumeConfidentialityHits, confidentialityExclusions, textHits, runConfidentialityGate, emDashItems,
 } from "../resume-confidentiality";
 import { generateResumeContent } from "../server/services/resume-generation-service";
 import { fullStructureProfile } from "./fixtures/full-structure-profile";
@@ -58,8 +58,10 @@ describe("exclusions are listed with their term", () => {
     expect(ex).toEqual(expect.arrayContaining([
       expect.objectContaining({ kind: "bullet", label: '"nuclear utility"', substitute: "green energy entity" }),
       expect.objectContaining({ kind: "build", where: 'build "PX Pulse"' }),
-      expect.objectContaining({ kind: "sector", label: "em dash (—)", substitute: ", " }),
     ]));
+    // Round 3, item 2: punctuation never excludes. The em-dash sector is not an exclusion; it is listed as a repair.
+    expect(ex.some(x => x.kind === "sector")).toBe(false);
+    expect(emDashItems(p)).toEqual(expect.arrayContaining([expect.objectContaining({ where: 'sector "Power"', substitute: ", " })]));
   });
 });
 
@@ -88,5 +90,35 @@ describe("generation reports it, never silently", () => {
     expect(logged).toMatch(/confidentiality=ok excludedForTerms=1 emDashRepairs=1/);
     expect(logged).toMatch(/resume left out bullet e_\w+ \(Aranca\): "nuclear utility" \(substitute "green energy entity"\)/);
     expect(logged).not.toMatch(/BLOCKED\s*(—|$)/m);
+  });
+});
+
+describe("round 3, item 2: punctuation never excludes content", () => {
+  beforeEach(() => vi.mocked(chatJSON).mockReset());
+
+  it("a build, a bullet and an education line with em dashes all render, repaired to \", \"; the reviewer sees the repaired text", async () => {
+    const { resumeContentToMarkdown, assembleResume } = await import("../resume-structure");
+    const { resumeTextAllowed } = await import("../resume-confidentiality");
+    const p = fullStructureProfile();
+    p.projects = [
+      { id: "s1", name: "Solar Project Benchmarking Tool", description: "Benchmarks solar projects — capex, yield and schedule.", stack: "", outcomes: "", repoUrl: "", kind: "side_build", kindConfirmed: true },
+      { id: "s2", name: "AI Proposal Builder", description: "Drafts proposals — scope, plan and price.", stack: "", outcomes: "", repoUrl: "", kind: "side_build", kindConfirmed: true },
+      ...p.projects.map(x => ({ ...x, kindConfirmed: true })),
+    ];
+    p.experience[0] = { ...p.experience[0], bullets: `Led a grid study for a utility — covering 14 substations.\n${p.experience[0].bullets}` };
+    p.education = [{ ...p.education[0], achievements: "Led the satellite team — control systems." }];
+    expect(resumeTextAllowed("Benchmarks solar projects — capex, yield and schedule.")).toBe(true);
+    expect(resumeTextAllowed("Advised a nuclear utility — on capital.")).toBe(false);
+
+    const c = assembleResume({ profile: p, summary: "x", isTextAllowed: t => resumeTextAllowed(t) }).content;
+    const names = c.projects!.map(x => x.name);
+    expect(names).toEqual(expect.arrayContaining(["Solar Project Benchmarking Tool", "AI Proposal Builder"]));
+    expect(c.projects!.find(x => x.name === "Solar Project Benchmarking Tool")!.description).toBe("Benchmarks solar projects, capex, yield and schedule.");
+    const all = [...c.experience.flatMap(e => e.bullets.map(b => b.text)), ...(c.reserve ?? []).map(r => r.text)];
+    expect(all).toContain("Led a grid study for a utility, covering 14 substations.");
+    expect(c.education[0].achievements).toEqual(["Led the satellite team, control systems."]);
+    const md = resumeContentToMarkdown(c);
+    expect(md).not.toContain("—");
+    expect(confidentialityExclusions(p).filter(x => x.label.includes("em dash"))).toEqual([]);
   });
 });

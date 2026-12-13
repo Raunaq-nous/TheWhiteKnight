@@ -26,7 +26,7 @@ import type { ResumeContent } from "./resume-schema";
 import type { Profile } from "./profile";
 import { buildResumePlan, planNodeText } from "./resume-structure";
 import { listProfileBullets } from "./profile-bullets";
-import { escapeRegExp, rulePattern, ruleApplies, termLabel as sharedTermLabel } from "./confidentiality-rules";
+import { escapeRegExp, rulePattern, ruleApplies, termLabel as sharedTermLabel, repairEmDashes } from "./confidentiality-rules";
 
 export type ForbiddenTermRule = {
   // The term as reported in a gate failure. Matched literally and
@@ -283,6 +283,7 @@ export type ConfidentialityHit = {
 };
 
 /** Every rule a piece of text breaks, with its substitute. */
+export const textHitsAll = (...a: Parameters<typeof textHits>) => textHits(...a);
 export function textHits(text: string, where: string, config: ProfileRulesConfig = loadProfileRulesConfig(), archetype?: string): ConfidentialityHit[] {
   const hits: ConfidentialityHit[] = [];
   const shown = text.length > 140 ? `${text.slice(0, 137)}...` : text;
@@ -348,6 +349,8 @@ export type ConfidentialityExclusion = ConfidentialityHit & { id: string | null;
  * term and the mandated substitute, so the person can fix the profile.
  */
 export function confidentialityExclusions(profile: Profile, archetype?: string, config: ProfileRulesConfig = loadProfileRulesConfig()): ConfidentialityExclusion[] {
+  // Only confidential terms exclude: the em dash is punctuation, repaired in every rendered item.
+  const textHits = (text: string, where: string, cfg: ProfileRulesConfig, arch?: string) => textHitsAll(text, where, cfg, arch).filter(h => h.term !== EM_DASH);
   const out: ConfidentialityExclusion[] = [];
   for (const b of listProfileBullets(profile)) {
     const kind = b.sourceType === "experience" ? "bullet" : "build";
@@ -365,5 +368,30 @@ export function confidentialityExclusions(profile: Profile, archetype?: string, 
   for (const c of profile.certifications ?? []) {
     for (const h of textHits(c.name ?? "", `certification "${c.name}"`, config, archetype)) out.push({ ...h, id: c.id, kind: "certification" });
   }
+  return out;
+}
+
+/**
+ * Whether a profile item may appear on a resume: only a confidential term
+ * excludes it. Punctuation never does (an em dash is repaired to ", " in
+ * every rendered item), so the check runs on the repaired text.
+ */
+export function resumeTextAllowed(text: string, archetype?: string): boolean {
+  return runConfidentialityGate(repairEmDashes(text), undefined, archetype).ok;
+}
+
+/** Profile items with an em dash: rendered with ", " in its place (never left out), listed so the profile can be fixed. */
+export function emDashItems(profile: Profile): ConfidentialityHit[] {
+  const out: ConfidentialityHit[] = [];
+  const add = (text: string | undefined, where: string) => {
+    if (text && text.includes(EM_DASH)) out.push({ term: EM_DASH, label: termLabel(EM_DASH), where, text: text.length > 140 ? `${text.slice(0, 137)}...` : text, substitute: ", " });
+  };
+  for (const b of listProfileBullets(profile)) add(b.sourceType === "experience" ? b.text : `${b.sourceId}: ${b.text}`, b.sourceType === "experience" ? `bullet ${b.id} (${b.sourceId})` : `build "${b.sourceId}"`);
+  for (const e of profile.experience) { add(e.role, `title (${e.company})`); add(e.tenure, `dates (${e.company})`); }
+  for (const s of profile.sectorExperience ?? []) add(`${s.sector}: ${s.items}`, `sector "${s.sector}"`);
+  for (const [category, raw] of Object.entries(profile.skills ?? {})) add(raw, `skills (${category})`);
+  for (const ed of profile.education ?? []) { add(ed.degree, `degree (${ed.institution})`); for (const a of (ed.achievements ?? "").split("\n")) add(a.trim(), `education line (${ed.institution})`); }
+  for (const p of profile.publications ?? []) add(p.title, `publication "${p.title.slice(0, 50)}"`);
+  for (const c of profile.certifications ?? []) add(c.name, `certification "${c.name}"`);
   return out;
 }

@@ -8,11 +8,13 @@ import { Profile } from "./profile";
 import { namesMatch } from "./profile-merge";
 import { ResumeContent, ResumeBullet, ResumeProject } from "./resume-schema";
 import { ProfileBulletRef, profileBulletIndex } from "./profile-bullets";
+import { repairEmDashes } from "./confidentiality-rules";
 
 /** The exact profile text behind an id, or null when the id is unknown. */
 export function resolveBulletText(id: string | undefined | null, index: Map<string, ProfileBulletRef>, _maxChars?: number): string | null {
   if (!id) return null;
-  return index.get(id)?.text ?? null;
+  const text = index.get(id)?.text;
+  return text == null ? null : repairEmDashes(text);
 }
 
 /** Re-resolves every bullet and build in the content to the profile's exact text; unknown ids are dropped. */
@@ -24,7 +26,7 @@ export function resolveResumeSelections(raw: ResumeContent, profile: Profile, _m
       .map((b): ResumeBullet | null => {
         const ref = index.get(b.sourceBulletId);
         if (!ref || ref.sourceType !== "experience") return null;
-        return { ...b, text: ref.text, category: ref.category ?? null };
+        return { ...b, text: repairEmDashes(ref.text), category: ref.category ?? null };
       })
       .filter((b): b is ResumeBullet => b !== null),
   }));
@@ -33,7 +35,7 @@ export function resolveResumeSelections(raw: ResumeContent, profile: Profile, _m
       const ref = index.get(p.sourceBulletId);
       if (!ref || ref.sourceType !== "project") return null;
       const match = profile.projects?.find(pp => namesMatch(pp.name, ref.sourceId));
-      return { ...p, name: match?.name ?? ref.sourceId, description: ref.text, repoUrl: match?.repoUrl ?? null };
+      return { ...p, name: repairEmDashes(match?.name ?? ref.sourceId), description: repairEmDashes(ref.text), repoUrl: match?.repoUrl ?? null };
     })
     .filter((p): p is ResumeProject => p !== null);
   return { ...raw, experience, projects };

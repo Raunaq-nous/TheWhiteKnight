@@ -48,6 +48,7 @@ import { keywordOverlap } from "./resume-jd";
 import { evidenceFor } from "./resume-skills";
 import { namesMatch } from "./profile-merge";
 import { effectiveProjectKind } from "./project-kind";
+import { repairEmDashes } from "./confidentiality-rules";
 import profileRulesConfig from "../config/profile-rules.json";
 
 export type ResumeLinkT = ResumeLink;
@@ -476,6 +477,7 @@ export function assembleResume(input: AssembleInput): AssembleResult {
   const pending = pool.filter(c => !floorIds.has(c.id));
   content = { ...content, reserve: pending.map(c => ({ sourceBulletId: c.id, company: c.company, text: c.text, category: c.category, score: Math.round(c.score * 1000) / 1000 })) };
 
+  content = repairEmDashesInContent(content);
   const fitted = fitToTwoPages(content, estimateResumeLines);
   return {
     content: fitted.content,
@@ -488,6 +490,29 @@ export function assembleResume(input: AssembleInput): AssembleResult {
       steps: fitted.steps,
       overflow: fitted.overflow,
     },
+  };
+}
+
+/**
+ * Every rendered text with its em dashes replaced by ", ": punctuation never
+ * excludes an item, and the preview, the DOCX and the reviewer all see the
+ * same repaired text.
+ */
+export function repairEmDashesInContent(c: ResumeContent): ResumeContent {
+  const r = repairEmDashes;
+  const opt = (s: string | null | undefined) => (s == null ? s : r(s));
+  return {
+    ...c,
+    name: r(c.name), contactLine: r(c.contactLine), summary: r(c.summary ?? ""),
+    links: c.links?.map(l => ({ ...l, label: r(l.label) })) ?? c.links,
+    experience: c.experience.map(e => ({ ...e, company: r(e.company), role: r(e.role), tenure: r(e.tenure), location: opt(e.location), bullets: e.bullets.map(b => ({ ...b, text: r(b.text) })) })),
+    reserve: c.reserve?.map(x => ({ ...x, text: r(x.text) })) ?? c.reserve,
+    projects: c.projects?.map(p => ({ ...p, name: r(p.name), description: r(p.description) })) ?? c.projects,
+    sectors: c.sectors?.map(s => ({ sector: r(s.sector), items: s.items.map(r) })) ?? c.sectors,
+    skills: c.skills.map(g => ({ ...g, category: r(g.category), items: g.items.map(r) })),
+    certifications: c.certifications?.map(x => ({ ...x, name: r(x.name), issuer: opt(x.issuer) })) ?? c.certifications,
+    education: c.education.map(ed => ({ ...ed, institution: r(ed.institution), degree: r(ed.degree), field: opt(ed.field), years: r(ed.years), achievements: ed.achievements?.map(r) ?? ed.achievements })),
+    publications: c.publications?.map(p => ({ ...p, title: r(p.title), publication: r(p.publication) })) ?? c.publications,
   };
 }
 

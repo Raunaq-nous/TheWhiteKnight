@@ -9,6 +9,7 @@ import "server-only";
 import { chatJSON, type ProviderSettings } from "../../ai-client";
 import { summaryRewritePrompt } from "../../prompts";
 import { normalizeResumeContent, type ResumeContent } from "../../resume-schema";
+import { repairEmDashesInContent } from "../../resume-structure";
 import type { Profile } from "../../profile";
 import type { Application } from "../../store";
 import type { ResumeArchetype } from "../../resume-archetype";
@@ -48,7 +49,7 @@ export async function finalizeResumeContent(content: ResumeContent, ctx: Finaliz
   content: ResumeContent; summaryReport: SummaryReport; confidentialityGate: ConfidentialityGateResult;
   confidentialityHits: ConfidentialityHit[]; emDashRepairs: ConfidentialityHit[];
 }> {
-  let out = applyConfidentialitySubstitutionsToResumeContent(normalizeResumeContent(content), undefined, ctx.archetype);
+  let out = applyConfidentialitySubstitutionsToResumeContent(repairEmDashesInContent(normalizeResumeContent(content)), undefined, ctx.archetype);
   // Which profile bullet evidences each listed skill (every listed skill is evidenced in the profile).
   out = { ...out, skillEvidence: skillEvidence(out.skills, listProfileBullets(ctx.profile).map(b => ({ sourceBulletId: b.id, text: b.text }))) };
 
@@ -73,7 +74,7 @@ export async function finalizeResumeContent(content: ResumeContent, ctx: Finaliz
         ctx.providerSettings,
         SummarySchema,
       );
-      out = applyConfidentialitySubstitutionsToResumeContent(normalizeResumeContent({ ...out, summary: data.summary }), undefined, ctx.archetype);
+      out = applyConfidentialitySubstitutionsToResumeContent(repairEmDashesInContent(normalizeResumeContent({ ...out, summary: data.summary })), undefined, ctx.archetype);
     } catch (e) {
       console.warn(`[CareerOS] summary rewrite failed, repairing deterministically: ${(e as Error).message}`);
     }
