@@ -70,7 +70,7 @@ const BIG_TECH: CompanyTarget[] = [
   { id: "amazon", name: "Amazon (WW Strategy)", region: ["global", "middle-east", "apac", "india"], sector: "big-tech-strategy", ats: "custom", careersUrl: "https://www.amazon.jobs", enabled: true },
   { id: "microsoft", name: "Microsoft", region: ["global", "middle-east", "apac", "india"], sector: "big-tech-strategy", ats: "custom", careersUrl: "https://careers.microsoft.com", enabled: true },
   { id: "apple", name: "Apple", region: ["global", "apac", "india"], sector: "big-tech-strategy", ats: "custom", careersUrl: "https://www.apple.com/careers", enabled: true },
-  { id: "salesforce", name: "Salesforce", region: ["global", "apac", "india"], sector: "big-tech-strategy", ats: "workday", careersUrl: "https://salesforce.wd1.myworkdayjobs.com/External_Career_Site", enabled: true },
+  { id: "salesforce", name: "Salesforce", region: ["global", "apac", "india"], sector: "big-tech-strategy", ats: "workday", careersUrl: "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site", enabled: true },
   { id: "stripe", name: "Stripe", region: ["global", "apac"], sector: "big-tech-strategy", ats: "greenhouse", atsTenant: "stripe", careersUrl: "https://stripe.com/jobs", enabled: true },
   { id: "uber", name: "Uber", region: ["global", "middle-east", "apac", "india"], sector: "big-tech-strategy", ats: "greenhouse", atsTenant: "uber", careersUrl: "https://www.uber.com/careers", enabled: true },
   { id: "airbnb", name: "Airbnb", region: ["global", "apac"], sector: "big-tech-strategy", ats: "greenhouse", atsTenant: "airbnb", careersUrl: "https://careers.airbnb.com", enabled: true },
@@ -218,4 +218,21 @@ export function companyDomain(target: CompanyTarget): string | null {
     const url = new URL(target.careersUrl.startsWith("http") ? target.careersUrl : `https://${target.careersUrl}`);
     return url.hostname.replace(/^www\./, "").replace(/^careers\./, "").replace(/^jobs\./, "");
   } catch { return null; }
+}
+
+// Careers URLs that moved since a target was seeded (probe:sources, Dec 2026:
+// Salesforce's Workday site is now on wd12; wd1 answers 422 to every search).
+// A saved target still holding an old URL is corrected when it is read.
+export const MOVED_CAREERS_URLS: Record<string, string> = {
+  "https://salesforce.wd1.myworkdayjobs.com/External_Career_Site": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site",
+};
+
+/** Targets with any moved careers URL replaced by its current one. */
+export function withMovedCareersUrls(targets: CompanyTarget[]): CompanyTarget[] {
+  return targets.map(t => {
+    const moved = MOVED_CAREERS_URLS[t.careersUrl?.replace(/\/+$/, "") ?? ""];
+    if (!moved) return t;
+    const tenant = t.atsTenant && /\/wd\d+\//.test(t.atsTenant) ? t.atsTenant.replace(/\/wd\d+\//, `/${moved.match(/\.(wd\d+)\./)?.[1] ?? "wd1"}/`) : t.atsTenant;
+    return { ...t, careersUrl: moved, atsTenant: tenant };
+  });
 }

@@ -8,7 +8,6 @@ import { theirStackCollector } from "../server/services/collectors/theirstack";
 import { jobsPipeCollector, JOBSPIPE_BASE } from "../server/services/collectors/jobspipe";
 import { remotiveCollector } from "../server/services/collectors/remotive";
 import { arbeitnowCollector } from "../server/services/collectors/arbeitnow";
-import { theMuseCollector } from "../server/services/collectors/themuse";
 import { remoteOkCollector } from "../server/services/collectors/remoteok";
 import { weWorkRemotelyCollector, parseRssItems } from "../server/services/collectors/weworkremotely";
 import { himalayasCollector } from "../server/services/collectors/himalayas";
@@ -310,7 +309,6 @@ describe("aggregator and remote-board collectors", () => {
   const boards: [string, JobCollector, () => ReturnType<typeof jsonRes> | ReturnType<typeof textRes>][] = [
     ["remotive", remotiveCollector, () => jsonRes(fixtureJson("remotive.json"))],
     ["arbeitnow", arbeitnowCollector, () => jsonRes(fixtureJson("arbeitnow.json"))],
-    ["themuse", theMuseCollector, () => jsonRes(fixtureJson("themuse.json"))],
     ["remoteok", remoteOkCollector, () => jsonRes(fixtureJson("remoteok.json"))],
     ["weworkremotely", weWorkRemotelyCollector, () => textRes(fixtureText("weworkremotely.rss"))],
     ["himalayas", himalayasCollector, () => jsonRes(fixtureJson("himalayas.json"))],
@@ -403,40 +401,6 @@ describe("aggregator and remote-board collectors", () => {
       fetchMock.mockResolvedValue(jsonRes(fixtureJson("arbeitnow.json")));
       const r = await arbeitnowCollector.collect({});
       expect(r.jobs).toHaveLength(3);
-    });
-  });
-
-  describe("theMuseCollector", () => {
-    it("maps results[], joins locations, flags flexible/remote, filters by query", async () => {
-      fetchMock.mockResolvedValue(jsonRes(fixtureJson("themuse.json")));
-      const r = await theMuseCollector.collect({ query: "product", location: "New York, NY" });
-      const u = urlOf();
-      expect(u.origin + u.pathname).toBe("https://www.themuse.com/api/public/jobs");
-      expect(u.searchParams.get("page")).toBe("1"); // pages start at 1; page=0 is a 404
-      expect(u.searchParams.get("descending")).toBe("true");
-      expect(u.searchParams.get("location")).toBe("New York, NY");
-      expect(r.jobs).toHaveLength(1);
-      expect(r.jobs[0]).toMatchObject({
-        title: "Senior Product Manager",
-        company: "Acme Fintech",
-        location: "New York, NY; Flexible / Remote",
-        url: "https://www.themuse.com/jobs/acmefintech/senior-product-manager",
-        publishedDate: "2026-10-19T19:54:16.528000Z",
-        externalId: "14823311",
-        via: "The Muse",
-        remote: true,
-      });
-    });
-  });
-
-  describe("theMuseCollector errors", () => {
-    it("asks for page 1 (page 0 is a 404), and a 404 says which page was not found", async () => {
-      fetchMock.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
-      const r = await theMuseCollector.collect({});
-      expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("page")).toBe("1");
-      expect(r).toEqual({ jobs: [], error: "The Muse HTTP 404 (page 1 not found)" });
-      fetchMock.mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({}) });
-      expect((await theMuseCollector.collect({})).error).toBe("The Muse HTTP 429");
     });
   });
 

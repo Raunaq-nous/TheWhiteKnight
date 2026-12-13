@@ -22,6 +22,8 @@ export type SourceHealthStore = {
   /** One scan run's outcome for a source. Returns true when this failure paused it. */
   record(key: string, label: string, ok: boolean, error?: string): boolean;
   resume(key: string): void;
+  /** Pauses a source now (e.g. a Workday tenant that failed verification), with the reason. */
+  pause(key: string, label: string, reason: string): void;
   all(): Record<string, SourceHealthEntry>;
 };
 
@@ -42,6 +44,12 @@ function makeStore(read: () => Record<string, SourceHealthEntry>, write: (v: Rec
       all[key] = { label, consecutiveFailures: failures, lastError: (error ?? "failed").slice(0, 300), lastFailedAt: now().toISOString(), pausedAt: pausing ? now().toISOString() : prev.pausedAt };
       write(all);
       return pausing;
+    },
+    pause(key, label, reason) {
+      const all = read();
+      const prev = all[key];
+      all[key] = { label, consecutiveFailures: prev?.consecutiveFailures ?? 0, lastError: reason.slice(0, 300), lastFailedAt: now().toISOString(), pausedAt: prev?.pausedAt ?? now().toISOString() };
+      write(all);
     },
     resume(key) {
       const all = read();

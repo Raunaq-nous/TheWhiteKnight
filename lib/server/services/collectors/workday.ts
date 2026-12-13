@@ -175,3 +175,28 @@ export const workdayCollector: JobCollector = {
     }
   },
 };
+
+export type WorkdayVerification = { ok: boolean; board: WorkdayBoard | null; careersUrl: string | null; moved: boolean; reason: string };
+
+/**
+ * Verifies a Workday tenant by loading its PUBLIC careers page
+ * (https://{tenant}.wd{N}.myworkdayjobs.com/{site}). A redirect to another
+ * myworkdayjobs host (e.g. wd1 -> wd12) is adopted as the tenant's current
+ * host and site. Fails when the page does not load or leaves Workday.
+ */
+export async function verifyWorkdayBoard(input: { tenant?: string; careersUrl?: string }, fetchImpl: typeof fetch = fetch, timeoutMs = 15_000): Promise<WorkdayVerification> {
+  const board = parseWorkdayBoard(input);
+  if (!board) return { ok: false, board: null, careersUrl: null, moved: false, reason: "not a Workday careers URL (expected https://{tenant}.wd{N}.myworkdayjobs.com/{site})" };
+  const url = `https://${board.host}/${board.site}`;
+  try {
+    const res = await fetchImpl(url, { method: "GET", redirect: "follow", headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0 (compatible; CareerOS job search)" }, signal: AbortSignal.timeout(timeoutMs) });
+    const finalUrl = res.url || url;
+    if (!res.ok) return { ok: false, board, careersUrl: url, moved: false, reason: `the public careers page answered HTTP ${res.status}` };
+    const landed = parseWorkdayBoard({ careersUrl: finalUrl });
+    if (!landed) return { ok: false, board, careersUrl: url, moved: false, reason: `the careers page redirected away from Workday (${new URL(finalUrl).hostname})` };
+    const moved = landed.host !== board.host || landed.site !== board.site;
+    return { ok: true, board: landed, careersUrl: `https://${landed.host}/${landed.site}`, moved, reason: moved ? `moved to ${landed.host}/${landed.site}` : "verified" };
+  } catch (e) {
+    return { ok: false, board, careersUrl: url, moved: false, reason: `the public careers page did not load (${(e as Error).message})` };
+  }
+}

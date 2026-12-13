@@ -49,6 +49,9 @@ export type JobScanInput = {
   budget?: SourceBudget;
   // Sources that failed 3 runs in a row are paused (skipped) until resumed.
   sourceHealth?: SourceHealthStore;
+  // Only a SCHEDULED scan counts towards pausing a source (manual scans,
+  // e2e dry runs and probe:sources never do). Paused sources are skipped by every scan.
+  countTowardsPause?: boolean;
   // Observed conversion per source: results are ordered by it.
   sourceStats?: SourceConversion[];
   // Active career tracks' preferred source categories (tie-break order).
@@ -173,7 +176,7 @@ export async function scanJobs(input: JobScanInput): Promise<JobScanOutput> {
       return null;
     }
     const r = await run();
-    if (health.record(key, label, !r.error, r.error)) pausedNow.push(label);
+    if (input.countTowardsPause && health.record(key, label, !r.error, r.error)) pausedNow.push(label);
     return r;
   };
   const autopilot = mode === "autopilot";

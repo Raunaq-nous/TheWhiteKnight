@@ -1,5 +1,6 @@
 import "server-only";
 import type { CollectorInput, CollectorResult, JobCollector, JobResult } from "./types";
+import { fetchWithRetry } from "./http";
 
 // Remote OK public API (keyless). Terms: send a descriptive User-Agent, link
 // back to the Remote OK job page and credit Remote OK as the source, so url
@@ -47,10 +48,10 @@ export const remoteOkCollector: JobCollector = {
   name: "remoteok",
   async collect(input: CollectorInput): Promise<CollectorResult> {
     try {
-      const res = await fetch("https://remoteok.com/api", {
+      // 20 seconds, one retry: Remote OK sometimes times out.
+      const res = await fetchWithRetry("https://remoteok.com/api", {
         cache: "no-store",
         headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-        signal: AbortSignal.timeout(20_000),
       });
       if (!res.ok) return { jobs: [], error: `Remote OK HTTP ${res.status}` };
       const data = await res.json();

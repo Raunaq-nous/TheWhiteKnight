@@ -4,14 +4,16 @@
 //   npm run probe:sources [-- <userEmail>]      (default: ADMIN_EMAIL)
 // Workday (Salesforce): the first-page search a scan sends (search text from
 // the profile's latest role, as automation builds it), then the empty-search
-// fallback the collector tries after a 422. The Muse: the request a scan
-// sends. Then each collector's own result line. Read-only: no key is sent,
-// nothing is saved, and source health is not changed.
+// fallback the collector tries after a 422. Remote OK and Jobicy: the
+// request a scan sends. Then each collector's own result line (with its
+// time). Read-only: no key is sent, nothing is saved, and source health is
+// not changed (a probe never counts towards pausing a source).
 import "../lib/server/gateway-store";
 import { profileRepo, settingsRepo } from "../lib/server/repositories";
 import { buildScanParams } from "../lib/server/services/automation-service";
 import { parseWorkdayBoard, workdayRequest, workdaySearchText, workdayCollector } from "../lib/server/services/collectors/workday";
-import { theMuseRequest, theMuseCollector } from "../lib/server/services/collectors/themuse";
+import { remoteOkCollector } from "../lib/server/services/collectors/remoteok";
+import { jobicyCollector } from "../lib/server/services/collectors/jobicy";
 import { DEFAULT_COMPANY_TARGETS } from "../lib/company-targets";
 import { describeNetworkError, installFetchDiagnostics } from "../lib/net-error";
 
@@ -55,9 +57,16 @@ async function main(): Promise<void> {
     console.log(`\nWorkday collector result: ${r.jobs.length} job(s)${r.error ? `; error: ${r.error}` : ""}`);
   }
 
-  await probe("The Muse (what a scan sends)", theMuseRequest({}) as Req);
-  const m = await theMuseCollector.collect({ query });
-  console.log(`\nThe Muse collector result: ${m.jobs.length} job(s)${m.error ? `; error: ${m.error}` : ""}`);
+  // Remote OK and Jobicy: the boards that timed out (20-second timeout, one retry in the collectors).
+  const ua = { "User-Agent": "CareerOS/1.0 (personal job search tool)", Accept: "application/json" };
+  await probe("Remote OK (what a scan sends)", { url: "https://remoteok.com/api", init: { method: "GET", headers: ua } });
+  for (const [name, collector] of [["Remote OK", remoteOkCollector], ["Jobicy", jobicyCollector]] as const) {
+    if (name === "Jobicy") await probe("Jobicy (what a scan sends)", { url: `https://jobicy.com/api/v2/remote-jobs?count=50&tag=${encodeURIComponent(query)}`, init: { method: "GET", headers: ua } });
+    const started = Date.now();
+    const r = await collector.collect({ query });
+    console.log(`\n${name} collector result: ${r.jobs.length} job(s) in ${((Date.now() - started) / 1000).toFixed(1)}s${r.error ? `; error: ${r.error}` : ""}`);
+  }
+  console.log("\nThe Muse: removed (its public API now returns the site's HTML not-found page).");
 }
 
 main().catch(e => { console.error(`probe:sources crashed: ${(e as Error).message}`); process.exit(2); });

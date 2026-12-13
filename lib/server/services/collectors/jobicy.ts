@@ -1,5 +1,6 @@
 import "server-only";
 import type { CollectorInput, CollectorResult, JobCollector, JobResult } from "./types";
+import { fetchWithRetry } from "./http";
 
 // Jobicy remote-jobs API (keyless). Server-side filtering via `tag`; url is
 // the Jobicy job page (their terms require attribution). One GET per call.
@@ -34,10 +35,10 @@ export const jobicyCollector: JobCollector = {
     try {
       const params = new URLSearchParams({ count: String(Math.min(50, Math.max(1, input.numResults ?? 50))) });
       if (input.query?.trim()) params.set("tag", input.query.trim());
-      const res = await fetch(`https://jobicy.com/api/v2/remote-jobs?${params.toString()}`, {
+      // 20 seconds, one retry: Jobicy sometimes times out.
+      const res = await fetchWithRetry(`https://jobicy.com/api/v2/remote-jobs?${params.toString()}`, {
         cache: "no-store",
         headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-        signal: AbortSignal.timeout(20_000),
       });
       if (!res.ok) return { jobs: [], error: `Jobicy HTTP ${res.status}` };
       const data = await res.json();

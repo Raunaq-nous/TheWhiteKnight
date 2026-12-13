@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "../../../../../lib/session";
 import { settingsRepo, skillRepo } from "../../../../../lib/server/repositories";
 import { normaliseIntegrationSettings } from "../../../../../lib/server/services/contact-search-service";
+import { verifyWorkdayTargets } from "../../../../../lib/server/services/workday-targets";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ key:
     const { settings, error } = normaliseIntegrationSettings(value);
     if (error) return NextResponse.json({ error: `Not saved. ${error}` }, { status: 400 });
     value = settings;
+  }
+  if (key === "company_targets" && Array.isArray(value)) {
+    // Each new or changed Workday tenant is verified against its public careers page before it is saved.
+    const { targets, reports } = await verifyWorkdayTargets(value, settingsRepo.getCompanyTargets(session.email));
+    writeKey(session.email, key as SettingsKey, targets);
+    return NextResponse.json({ ok: true, workday: reports });
   }
   writeKey(session.email, key as SettingsKey, value);
   return NextResponse.json({ ok: true });

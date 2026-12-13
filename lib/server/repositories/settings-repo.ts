@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "../db";
-import { DEFAULT_COMPANY_TARGETS } from "../../company-targets";
+import { DEFAULT_COMPANY_TARGETS, withMovedCareersUrls } from "../../company-targets";
 import type { ModelSettings } from "../../model-settings";
 import type { IntegrationSettings } from "../../integration-settings";
 import type { CompanyTarget } from "../../company-targets";
@@ -34,7 +34,8 @@ export const settingsRepo: SettingsRepository = {
   },
 
   getCompanyTargets(userEmail) {
-    return getSingleton<CompanyTarget[]>(userEmail, "company_targets") ?? DEFAULT_COMPANY_TARGETS;
+    // A saved target still holding a careers URL that has since moved is corrected on read.
+    return withMovedCareersUrls(getCompanyTargetsRaw(userEmail));
   },
   saveCompanyTargets(userEmail, targets) {
     setSingleton(userEmail, "company_targets", targets);
@@ -74,6 +75,10 @@ export const settingsRepo: SettingsRepository = {
     setSingleton(userEmail, "buckets", buckets);
   },
 };
+
+function getCompanyTargetsRaw(userEmail: string): CompanyTarget[] {
+  return getSingleton<CompanyTarget[]>(userEmail, "company_targets") ?? DEFAULT_COMPANY_TARGETS;
+}
 
 function getSingleton<T>(userEmail: string, key: string): T | null {
   const row = getDb().prepare(

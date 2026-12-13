@@ -233,6 +233,8 @@ async function autopilotStage(
 
 export type RunAutomationOpts = {
   force?: boolean;
+  // Set by the cron route only: this run's source failures count towards pausing (3 in a row).
+  scheduled?: boolean;
   // Test-only override for the inter-job delay so the suite doesn't have to
   // spend real wall-clock time — real cron/manual-run callers never pass this.
   interJobDelayMs?: number;
@@ -296,6 +298,8 @@ export async function runAutomation(
       // Autopilot: keyless and company-direct first, keyed aggregators only
       // to top up within budget, and never Exa (so no exaApiKey here).
       mode: "autopilot",
+      // Only the scheduled run counts towards pausing a failing source; dry runs and "run now" do not.
+      countTowardsPause: !!opts.scheduled && !opts.dryRun,
       sourceStats: computeSourceConversion(applicationRepo.list(userEmail)),
       adzunaAppId: integration.adzunaAppId,
       adzunaAppKey: integration.adzunaAppKey,

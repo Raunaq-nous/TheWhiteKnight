@@ -15,6 +15,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "ADMIN_EMAIL not configured" }, { status: 500 });
   }
 
-  const run = await runAutomation(userEmail, new Date());
+  const run = await runAutomation(userEmail, new Date(), { scheduled: true });
   return NextResponse.json({ ok: true, run });
 }
