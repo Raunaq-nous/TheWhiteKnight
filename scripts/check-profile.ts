@@ -15,6 +15,7 @@ const TITLES: Record<HealthIssueKind, string> = {
   repeated_phrase: "Repeated phrases",
   missing_data: "Missing data",
   forbidden_term: "Forbidden terms (resumes leave these out until fixed)",
+  em_dash: "Em dashes (rendered as \", \" on resumes; fix at the source)",
 };
 
 function main(): void {

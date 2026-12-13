@@ -8,10 +8,12 @@
 
 import type { Profile, ProjectEntry } from "./profile";
 import { isSameEngagement } from "./resume-fill";
+import { engagementContainment } from "./resume-dedupe";
 import { normalizeName } from "./profile-merge";
 
 export type ProjectKind = "side_build" | "employer_tool";
-export type KindProposal = { kind: ProjectKind; employer: string | null; reason: string };
+/** evidence: the text the proposal rests on (the matching bullet, the employer named, or the closest bullet). */
+export type KindProposal = { kind: ProjectKind; employer: string | null; reason: string; evidence: string };
 
 const STOP = new Set(["the", "a", "an", "and", "of", "for", "to", "in", "on", "with", "ai", "tool", "engine", "platform", "system"]);
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 1);
@@ -56,7 +58,7 @@ export function proposeProjectKind(p: Pick<ProjectEntry, "name" | "description">
   for (const e of profile.experience) {
     for (const bullet of (e.bullets ?? "").split("\n").map(b => b.trim()).filter(Boolean)) {
       if (sameEngagementAcross({ text: p.description ?? "", name: p.name }, { text: bullet })) {
-        return { kind: "employer_tool", employer: e.company, reason: `matches an experience bullet at ${e.company}` };
+        return { kind: "employer_tool", employer: e.company, reason: `matches an experience bullet at ${e.company}`, evidence: `${e.company} bullet: "${short(bullet)}"` };
       }
     }
   }
@@ -64,15 +66,28 @@ export function proposeProjectKind(p: Pick<ProjectEntry, "name" | "description">
   for (const e of profile.experience) {
     const company = normalizeName(e.company);
     if (company && company.length > 2 && lower.includes(` ${company} `)) {
-      return { kind: "employer_tool", employer: e.company, reason: `names ${e.company}` };
+      return { kind: "employer_tool", employer: e.company, reason: `names ${e.company}`, evidence: `the project text names "${e.company}": "${short(text)}"` };
     }
   }
-  return { kind: "side_build", employer: null, reason: "matches no experience bullet and names no employer" };
+  // No match: the closest bullet, so the person can judge (a tool described in different words is still an employer tool).
+  let best: { company: string; bullet: string; overlap: number } | null = null;
+  for (const e of profile.experience) {
+    for (const bullet of (e.bullets ?? "").split("\n").map(b => b.trim()).filter(Boolean)) {
+      const overlap = engagementContainment(p.description ?? "", bullet);
+      if (!best || overlap > best.overlap) best = { company: e.company, bullet, overlap };
+    }
+  }
+  const evidence = best && best.overlap > 0
+    ? `closest bullet (${Math.round(best.overlap * 100)}% word overlap, below the match threshold): ${best.company}, "${short(best.bullet)}"`
+    : "no experience bullet shares its words, and no employer is named";
+  return { kind: "side_build", employer: null, reason: "matches no experience bullet and names no employer", evidence };
 }
 
+const short = (s: string) => (s.length > 90 ? `${s.slice(0, 87)}...` : s);
+
 /** The kind in force: the person's choice, else the proposal. */
-export function effectiveProjectKind(p: ProjectEntry, profile: Pick<Profile, "experience">): { kind: ProjectKind; employer: string | null; confirmed: boolean; reason: string } {
-  if (p.kind) return { kind: p.kind, employer: p.employer ?? null, confirmed: !!p.kindConfirmed, reason: p.kindConfirmed ? "confirmed by you" : "set, not yet confirmed" };
+export function effectiveProjectKind(p: ProjectEntry, profile: Pick<Profile, "experience">): { kind: ProjectKind; employer: string | null; confirmed: boolean; reason: string; evidence: string } {
+  if (p.kind) return { kind: p.kind, employer: p.employer ?? null, confirmed: !!p.kindConfirmed, reason: p.kindConfirmed ? "confirmed by you" : "set, not yet confirmed", evidence: proposeProjectKind(p, profile).evidence };
   const proposal = proposeProjectKind(p, profile);
   return { ...proposal, confirmed: false };
 }

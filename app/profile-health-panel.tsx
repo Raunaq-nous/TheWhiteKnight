@@ -12,6 +12,7 @@ const TITLES: Record<HealthIssueKind, string> = {
   repeated_phrase: "REPEATED PHRASES",
   missing_data: "MISSING DATA",
   forbidden_term: "FORBIDDEN TERMS (LEFT OFF RESUMES UNTIL FIXED)",
+  em_dash: "EM DASHES (RENDERED AS \", \" ON RESUMES)",
 };
 
 /**

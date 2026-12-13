@@ -70,7 +70,9 @@ describe("item 7: profile health check", () => {
     const issues = profileHealth(p).issues.filter(i => i.kind === "forbidden_term");
     const nuclear = issues.find(i => i.message.includes('"nuclear utility"'))!;
     expect(nuclear.message).toContain('proposed: "Advised a green energy entity on capital readiness."');
-    const dash = issues.find(i => i.message.includes("em dash"))!;
+    // Round 3, item 9: em dashes are listed on their own (punctuation, not a forbidden term).
+    expect(issues.some(i => i.message.includes("em dash"))).toBe(false);
+    const dash = profileHealth(p).issues.find(i => i.kind === "em_dash" && i.message.includes("debate team"))!;
     expect(dash.message).toContain('proposed: "Led the debate team, national finalist."');
     const fixed = applyHealthFix(applyHealthFix(p, nuclear.fix!), dash.fix!);
     expect(fixed.experience[1].bullets).toContain("Advised a green energy entity on capital readiness.");
@@ -100,5 +102,35 @@ describe("round 3, item 5: the health check flags a shown role with no bullets",
     const fixed = applyHealthFix(p, issue.fix!);
     expect(fixed.experience.find(e => e.id === "del")!.excludeFromResume).toBe(true);
     expect(profileHealth(fixed).issues.some(i => i.message.startsWith("Delbomblr Inc | Business Consultant"))).toBe(false);
+  });
+});
+
+describe("round 3, item 9: health check additions", () => {
+  it("flags a missing years-of-experience field", () => {
+    const p = { ...fullStructureProfile(), yearsOfExperience: "" };
+    expect(profileHealth(p).issues.some(i => i.kind === "missing_data" && /^No years of experience/.test(i.message))).toBe(true);
+    expect(profileHealth(fullStructureProfile()).issues.some(i => /^No years of experience/.test(i.message))).toBe(false);
+  });
+
+  it("lists every profile item containing an em dash, with the repaired text as a one-click fix", () => {
+    const p = fullStructureProfile();
+    p.projects = [...p.projects, { id: "sb", name: "Solar Project Benchmarking Tool", description: "Benchmarks solar projects \u2014 capex and yield.", stack: "", outcomes: "", repoUrl: "", kind: "side_build", kindConfirmed: true }];
+    p.experience[0] = { ...p.experience[0], role: "Project Leader \u2014 Capital Projects" };
+    const dashes = profileHealth(p).issues.filter(i => i.kind === "em_dash");
+    expect(dashes.map(i => i.message.split(" contains")[0])).toEqual(expect.arrayContaining(['project "Solar Project Benchmarking Tool"', "title (Global Strategy Consultancy and Company)"]));
+    const fix = dashes.find(i => i.message.startsWith('project "Solar'))!;
+    expect(applyHealthFix(p, fix.fix!).projects.find(x => x.id === "sb")!.description).toBe("Benchmarks solar projects, capex and yield.");
+  });
+
+  it("lists every unconfirmed project kind with the evidence behind its proposal", () => {
+    const p = fullStructureProfile();
+    const issues = profileHealth(p).issues.filter(i => i.kind === "project_kind");
+    const tool = issues.find(i => i.message.includes('"Capital Projects Intelligence Toolkit"'))!;
+    expect(tool.message).toMatch(/Evidence: Global Strategy Consultancy and Company bullet: "Built the Capital Projects Intelligence Toolkit/);
+    // A side-build proposal shows the closest bullet, so a tool described in other words can be corrected.
+    const small = { ...fullStructureProfile(), experience: [{ id: "x", company: "Global Strategy Consultancy and Company", role: "Project Leader", tenure: "2025 - Present", location: "", current: true, bullets: "Built a capital spend dashboard for a regional utility board." }],
+      projects: [{ id: "st", name: "Spend Tracker", description: "Tracks household spend each month with simple charts.", stack: "", outcomes: "", repoUrl: "" }] };
+    const st = profileHealth(small).issues.find(i => i.kind === "project_kind")!;
+    expect(st.message).toMatch(/proposed side build.*Evidence: closest bullet \(\d+% word overlap, below the match threshold\): Global Strategy Consultancy and Company, "Built a capital spend dashboard/);
   });
 });

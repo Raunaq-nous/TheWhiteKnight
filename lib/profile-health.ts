@@ -13,7 +13,7 @@
 import type { Profile, ExperienceEntry } from "./profile";
 import { unconfirmedProjectKinds, effectiveProjectKind, sameEngagementAcross, isConfirmedSideBuild } from "./project-kind";
 import { isSameEngagement } from "./resume-fill";
-import { findTerms, substituteTerms } from "./confidentiality-rules";
+import { findTerms, substituteTerms, repairEmDashes, EM_DASH } from "./confidentiality-rules";
 import { rolesNewestFirst } from "./resume-structure";
 
 export type HealthFix =
@@ -31,7 +31,7 @@ export type TextTarget =
   | { field: "certification_name"; certificationId: string }
   | { field: "headline" };
 
-export type HealthIssueKind = "project_kind" | "duplicate_engagement" | "duplicate_line" | "repeated_phrase" | "missing_data" | "forbidden_term";
+export type HealthIssueKind = "project_kind" | "duplicate_engagement" | "duplicate_line" | "repeated_phrase" | "missing_data" | "forbidden_term" | "em_dash";
 
 export type HealthIssue = { kind: HealthIssueKind; message: string; fix?: HealthFix; fixLabel?: string };
 
@@ -124,7 +124,7 @@ export function profileHealth(profile: Profile): ProfileHealthReport {
   for (const { project, proposal } of unconfirmedProjectKinds(profile)) {
     issues.push({
       kind: "project_kind",
-      message: `Project "${project.name}": proposed ${proposal.kind === "employer_tool" ? `employer tool (${proposal.employer})` : "side build"}, because it ${proposal.reason}. Confirm or change it.`,
+      message: `Project "${project.name}": proposed ${proposal.kind === "employer_tool" ? `employer tool (${proposal.employer})` : "side build"}, because it ${proposal.reason}. Evidence: ${proposal.evidence}. Confirm or change it (only confirmed side builds appear in INDEPENDENT BUILDS).`,
       fix: { type: "confirm_project_kind", projectId: project.id, kind: proposal.kind, employer: proposal.employer },
       fixLabel: `CONFIRM AS ${proposal.kind === "employer_tool" ? "EMPLOYER TOOL" : "SIDE BUILD"}`,
     });
@@ -174,9 +174,32 @@ export function profileHealth(profile: Profile): ProfileHealthReport {
     if (!profile[field]?.trim()) issues.push({ kind: "missing_data", message: `No ${label} link: the resume header leaves it out.` });
   }
 
-  // Forbidden terms, with the proposed substitute.
+  // Years of experience: used verbatim in the profile paragraph's first sentence.
+  if (!(profile.yearsOfExperience ?? "").trim()) {
+    issues.push({ kind: "missing_data", message: 'No years of experience: the profile paragraph states it verbatim (e.g. "10+"). Add it on Edit > Personal.' });
+  }
+
+  // Em dashes: rendered as ", " on resumes (never a reason to leave an item out); fix them at the source.
+  const dashed: { where: string; text: string; target?: TextTarget }[] = [
+    ...all.filter(it => it.text.includes(EM_DASH)),
+    ...profile.experience.flatMap(e => [
+      ...(e.role?.includes(EM_DASH) ? [{ where: `title (${e.company})`, text: e.role }] : []),
+      ...(e.tenure?.includes(EM_DASH) ? [{ where: `dates (${e.company})`, text: e.tenure }] : []),
+    ]),
+    ...Object.entries(profile.skills ?? {}).filter(([, v]) => v.includes(EM_DASH)).map(([k, v]) => ({ where: `skills (${k})`, text: v })),
+  ];
+  for (const d of dashed) {
+    issues.push({
+      kind: "em_dash",
+      message: `${d.where} contains an em dash: "${short(d.text)}". Resumes render it as ", "; proposed: "${short(repairEmDashes(d.text), 120)}".`,
+      fix: d.target ? { type: "replace_text", target: d.target, from: d.text, to: repairEmDashes(d.text) } : undefined,
+      fixLabel: d.target ? "REPLACE THE EM DASH" : undefined,
+    });
+  }
+
+  // Forbidden terms, with the proposed substitute (the em dash is punctuation, listed above).
   for (const it of all) {
-    for (const f of findTerms(it.text)) {
+    for (const f of findTerms(it.text).filter(f => f.term !== EM_DASH)) {
       issues.push({
         kind: "forbidden_term",
         message: `${it.where} contains ${f.label}${f.substitute !== null ? `; proposed: "${short(substituteTerms(it.text), 120)}"` : "; it has no substitute, so reword or remove it"}. Resumes leave it out until it is fixed.`,
