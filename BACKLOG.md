@@ -32,15 +32,15 @@ Invariants (never weakened): approval gate for every send/submit, LinkedIn draft
 | P5-9 | Reviewer judges Version A and Version B separately | DONE | 6ba9922 |
 | P5-10 | verify:structure without a slug | DONE | 9f1a71d |
 | P5-11 | probe:sources; a source pauses after 3 failed runs | DONE | 88bae37 |
-| P6-1 | Drafts get the confidentiality substitution and gate; a term blocks staging | DONE | 112f119 |
-| P6-2 | Punctuation never excludes content (em dashes repaired everywhere) | DONE | f87aef3 |
-| P6-3 | Only confirmed side builds render in INDEPENDENT BUILDS | DONE | 3a847ec |
-| P6-4 | No engagement twice, within a section or across sections | DONE | b8882c9 |
-| P6-5 | "Show on resume" per role; no role rendered without bullets | DONE | 8ecc084 |
-| P6-6 | Years of experience verbatim from the profile; other figures fail | DONE | 8c5b11c |
-| P6-7 | LinkedIn intake cleaned before extraction; repair:linkedin | DONE | 2874350 |
-| P6-8 | Sources: Salesforce wd12, Workday verification, The Muse removed, retries, scheduled-only pausing | DONE | 8309882 |
-| P6-9 | Health check: years, em dashes, empty roles, kind evidence | DONE | 5832061 |
+| P6-1 | Drafts get the confidentiality substitution and gate; a term blocks staging | DONE | 09b69bd |
+| P6-2 | Punctuation never excludes content (em dashes repaired everywhere) | DONE | d807a9e |
+| P6-3 | Only confirmed side builds render in INDEPENDENT BUILDS | DONE | 81eda57 |
+| P6-4 | No engagement twice, within a section or across sections | DONE | 284c8de |
+| P6-5 | "Show on resume" per role; no role rendered without bullets | DONE | b94acdc |
+| P6-6 | Years of experience verbatim from the profile; other figures fail | DONE | a80581a |
+| P6-7 | LinkedIn intake cleaned before extraction; repair:linkedin | DONE | ddcb704 |
+| P6-8 | Sources: Salesforce wd12, Workday verification, The Muse removed, retries, scheduled-only pausing | DONE | 430fbac |
+| P6-9 | Health check: years, em dashes, empty roles, kind evidence | DONE | ff227d0 |
 
 ## P0-1 Resume content and structure
 Status: DONE
