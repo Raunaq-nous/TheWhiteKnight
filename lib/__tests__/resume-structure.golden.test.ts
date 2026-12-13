@@ -478,3 +478,43 @@ describe("round 3, item 3: INDEPENDENT BUILDS renders only projects confirmed as
     expect(profileHealth(p).issues.some(i => /^Only 2 project\(s\) confirmed as side builds/.test(i.message))).toBe(true);
   });
 });
+
+// ─── Round 3, item 4: duplicates within a section ───────────────────────
+
+describe("round 3, item 4: no engagement twice, within a section or across sections", () => {
+  const SCHED_A = { id: "k1", name: "Knowledge Graph-linked Schedule Optimization Platform", description: "Optimises construction schedules with a knowledge graph of past projects.", stack: "", outcomes: "", repoUrl: "", kind: "side_build" as const, kindConfirmed: true };
+  const SCHED_B = { id: "k2", name: "Scheduling Platform", description: "Builds project schedules from activity lists.", stack: "", outcomes: "", repoUrl: "", kind: "side_build" as const, kindConfirmed: true };
+
+  it("two builds for one tool under different names: only the more relevant one renders", async () => {
+    const { sameBuildName } = await import("../project-kind");
+    expect(sameBuildName(SCHED_A.name, SCHED_B.name)).toBe(true);
+    expect(sameBuildName("Ledger Lens", "Grid Planner")).toBe(false);
+    const p = fullStructureProfile();
+    p.projects = [...p.projects, SCHED_A, SCHED_B] as typeof p.projects;
+    const c = assembleResume({ profile: p, summary: SUMMARY, orders: { builds: [SCHED_B.name, SCHED_A.name] } }).content;
+    const names = c.projects!.map(x => x.name);
+    expect(names.filter(n => /Schedul/.test(n))).toEqual(["Scheduling Platform"]);
+    const check = checkResumeStructure(await readDocxParagraphs(await generateResumeDocxBuffer(c)), p, { subLabelCompanies: [CONSULTANCY] });
+    expect(check.duplicates).toEqual([]);
+  });
+
+  it("the check catches both builds when forced onto the page (within-section case)", async () => {
+    const p = fullStructureProfile();
+    p.projects = [...p.projects, SCHED_A, SCHED_B] as typeof p.projects;
+    const c = assembleResume({ profile: p, summary: SUMMARY }).content;
+    const forced = { ...c, projects: [...c.projects!.filter(x => !/Schedul/.test(x.name)), { sourceBulletId: "k1", name: SCHED_A.name, description: SCHED_A.description }, { sourceBulletId: "k2", name: SCHED_B.name, description: SCHED_B.description }] };
+    const check = checkResumeStructure(await readDocxParagraphs(await generateResumeDocxBuffer(forced)), p, { subLabelCompanies: [CONSULTANCY] });
+    expect(check.duplicates.join("\n")).toMatch(/same engagement twice in INDEPENDENT BUILDS: .*Schedul/);
+  });
+
+  it("a duplicate education line within an entry is dropped, and the check catches it when forced", async () => {
+    const p = fullStructureProfile();
+    const SAT = "Worked on the control system of a satellite during a student project, co-authoring published research papers.";
+    p.education = [{ ...p.education[0], achievements: `${SAT}\n${SAT.replace("co-authoring", "and co-authored")}` }];
+    const c = assembleResume({ profile: p, summary: SUMMARY }).content;
+    expect(c.education[0].achievements).toHaveLength(1);
+    const forced = { ...c, education: [{ ...c.education[0], achievements: [SAT, SAT.replace("co-authoring", "and co-authored")] }] };
+    const check = checkResumeStructure(await readDocxParagraphs(await generateResumeDocxBuffer(forced)), p, { subLabelCompanies: [CONSULTANCY] });
+    expect(check.duplicates.join("\n")).toMatch(/twice in EDUCATION AND PUBLICATIONS/);
+  });
+});

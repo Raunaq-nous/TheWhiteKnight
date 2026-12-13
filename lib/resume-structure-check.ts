@@ -69,14 +69,20 @@ export type StructureCheckResult = {
 
 type SectionItem = { section: string; text: string; name?: string };
 
-/** Every pair of items in DIFFERENT sections that describe the same engagement (isSameEngagement, or a build named inside a bullet). */
+/**
+ * Every pair of rendered items that describe the same engagement, WITHIN a
+ * section as well as across sections (experience bullets, builds, education
+ * and publication lines): isSameEngagement, a build named inside a bullet,
+ * or one tool under two build names.
+ */
 export function crossSectionDuplicates(items: SectionItem[]): string[] {
   const out: string[] = [];
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
       const a = items[i], b = items[j];
-      if (a.section === b.section) continue;
-      if (sameEngagementAcross(a, b)) out.push(`same engagement in ${a.section} and ${b.section}: "${(a.name ?? a.text).slice(0, 70)}" / "${(b.name ?? b.text).slice(0, 70)}"`);
+      if (!sameEngagementAcross(a, b)) continue;
+      const where = a.section === b.section ? `twice in ${a.section}` : `in ${a.section} and ${b.section}`;
+      out.push(`same engagement ${where}: "${(a.name ?? a.text).slice(0, 70)}" / "${(b.name ?? b.text).slice(0, 70)}"`);
     }
   }
   return out;

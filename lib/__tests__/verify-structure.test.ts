@@ -42,7 +42,7 @@ describe("verify:structure without a slug", () => {
     expect(out).toMatch(/role lines \(5\):\n {4}Global Strategy Consultancy and Company \| Project Leader \| Jun 2025 - Present/);
     expect(out).toMatch(/builds \(\d\): /);
     expect(out).not.toMatch(/builds.*Capital Projects Intelligence Toolkit/);
-    expect(out).toMatch(/cross-section duplicates: none/);
+    expect(out).toMatch(/duplicates \(within and across sections\): none/);
     expect(out).toMatch(/confidentiality: ok; \d+ profile item\(s\) left out/);
     expect(out).toMatch(/\n {2}PASS$/);
     expect(ok).toBe(true);

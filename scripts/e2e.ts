@@ -352,7 +352,7 @@ async function step5Resume(c: Checker): Promise<void> {
   c.check("the PROFILE paragraph", !structure.errors.some(e => /^PROFILE has/.test(e)), structure.errors.find(e => /^PROFILE has/.test(e)));
   c.check("every bullet is exact profile text, none ends in an ellipsis", !structure.errors.some(e => /not exact profile text|ellipsis/.test(e)),
     structure.errors.filter(e => /not exact profile text|ellipsis/.test(e)).slice(0, 3).join("; "));
-  c.check("no engagement appears in more than one section (experience, builds, education)", structure.duplicates.length === 0,
+  c.check("no engagement appears twice, within a section or across sections (experience, builds, education)", structure.duplicates.length === 0,
     structure.duplicates.slice(0, 3).join("; "), `builds: ${structure.buildNames.join(", ") || "none"}`);
   for (const w of structure.warnings) c.note(`data warning (not a failure): ${w}`);
   const missingSections = structure.errors.find(e => /missing section/.test(e));

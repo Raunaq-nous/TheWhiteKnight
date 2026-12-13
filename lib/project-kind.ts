@@ -23,11 +23,30 @@ export function nameAppearsIn(name: string, text: string): boolean {
   return ` ${words(text).join(" ")} `.includes(` ${n.join(" ")} `);
 }
 
-/** Two items describe the same engagement: isSameEngagement on the text, or a build's name inside the other text. */
+// A crude stem: "scheduling", "schedule" and "scheduler" all become "schedul".
+const stem = (w: string) => w.replace(/(ing|ers|er|es|ed|ion|ions|s|e)$/, "");
+/** The distinctive word stems of a build name ("Scheduling Platform" -> {schedul}). */
+export function nameStems(name: string): Set<string> {
+  return new Set(words(name).filter(w => !STOP.has(w)).map(stem).filter(w => w.length > 2));
+}
+
+/** Two build names for the same tool: every distinctive stem of the shorter name is in the longer one. */
+export function sameBuildName(a: string, b: string): boolean {
+  const [x, y] = [nameStems(a), nameStems(b)].sort((p, q) => p.size - q.size);
+  return x.size > 0 && [...x].every(w => y.has(w));
+}
+
+/**
+ * Two items describe the same engagement: isSameEngagement on the text, a
+ * build's name inside the other text, or (two builds) the same tool under
+ * two names, e.g. "Scheduling Platform" and "Knowledge Graph-linked
+ * Schedule Optimization Platform".
+ */
 export function sameEngagementAcross(a: { text: string; name?: string }, b: { text: string; name?: string }): boolean {
   if (isSameEngagement(a.text, b.text)) return true;
   if (a.name && nameAppearsIn(a.name, b.text)) return true;
   if (b.name && nameAppearsIn(b.name, a.text)) return true;
+  if (a.name && b.name && sameBuildName(a.name, b.name)) return true;
   return false;
 }
 

@@ -47,7 +47,7 @@ import { hasOutcomeClause } from "./resume-outcome";
 import { keywordOverlap } from "./resume-jd";
 import { evidenceFor } from "./resume-skills";
 import { namesMatch } from "./profile-merge";
-import { isConfirmedSideBuild } from "./project-kind";
+import { isConfirmedSideBuild, sameEngagementAcross } from "./project-kind";
 import { repairEmDashes } from "./confidentiality-rules";
 import profileRulesConfig from "../config/profile-rules.json";
 
@@ -478,7 +478,7 @@ export function assembleResume(input: AssembleInput): AssembleResult {
   const pending = pool.filter(c => !floorIds.has(c.id));
   content = { ...content, reserve: pending.map(c => ({ sourceBulletId: c.id, company: c.company, text: c.text, category: c.category, score: Math.round(c.score * 1000) / 1000 })) };
 
-  content = repairEmDashesInContent(content);
+  content = dropRenderedDuplicates(repairEmDashesInContent(content));
   const fitted = fitToTwoPages(content, estimateResumeLines);
   return {
     content: fitted.content,
@@ -492,6 +492,51 @@ export function assembleResume(input: AssembleInput): AssembleResult {
       overflow: fitted.overflow,
     },
   };
+}
+
+/**
+ * No engagement renders twice, within a section or across sections: of each
+ * pair (sameEngagementAcross) the more relevant item is kept.
+ *   - Builds (already in relevance order): a later duplicate of an earlier
+ *     build is dropped.
+ *   - A build that duplicates an experience bullet: the bullet is kept when
+ *     it is a floor bullet or scores at least as high; otherwise the bullet
+ *     goes back to the reserve and the build stays.
+ *   - Education and publication lines: a later duplicate of an earlier line,
+ *     or of a bullet or build, is dropped.
+ */
+export function dropRenderedDuplicates(c: ResumeContent): ResumeContent {
+  const bulletItems = () => c.experience.flatMap((e, ei) => e.bullets.map(b => ({ ei, b, item: { text: b.text } })));
+  // Builds against builds.
+  const builds: ResumeProject[] = [];
+  for (const p of c.projects ?? []) {
+    if (!builds.some(k => sameEngagementAcross({ text: k.description, name: k.name }, { text: p.description, name: p.name }))) builds.push(p);
+  }
+  // Builds against experience bullets.
+  let experience = c.experience;
+  const reserve = [...(c.reserve ?? [])];
+  const keptBuilds = builds.filter(p => {
+    const clash = bulletItems().find(x => sameEngagementAcross({ text: p.description, name: p.name }, x.item));
+    if (!clash) return true;
+    if (clash.b.floor || (clash.b.score ?? 0) >= (p.score ?? 0)) return false;
+    experience = experience.map((e, i) => (i === clash.ei ? { ...e, bullets: e.bullets.filter(b => b.sourceBulletId !== clash.b.sourceBulletId) } : e));
+    reserve.push({ sourceBulletId: clash.b.sourceBulletId, company: c.experience[clash.ei].company, text: clash.b.text, category: clash.b.category ?? null, score: clash.b.score ?? 0 });
+    return true;
+  });
+  // Education and publication lines.
+  const shownTexts: { text: string; name?: string }[] = [
+    ...experience.flatMap(e => e.bullets.map(b => ({ text: b.text }))),
+    ...keptBuilds.map(p => ({ text: p.description, name: p.name })),
+  ];
+  const seenLines: { text: string }[] = [];
+  const keepLine = (text: string) => {
+    if ([...shownTexts, ...seenLines].some(x => sameEngagementAcross(x, { text }))) return false;
+    seenLines.push({ text });
+    return true;
+  };
+  const education = c.education.map(ed => ({ ...ed, achievements: ed.achievements ? ed.achievements.filter(keepLine) : ed.achievements }));
+  const publications = c.publications ? c.publications.filter(p => keepLine([p.title, p.publication].filter(Boolean).join(", "))) : c.publications;
+  return { ...c, experience: reorder(experience), projects: keptBuilds, education, publications, reserve: reserve.sort((a, b) => b.score - a.score) };
 }
 
 /**
@@ -563,7 +608,8 @@ export function addNextFromReserve(content: ResumeContent, skip: Set<string> = n
     !skip.has(r.sourceBulletId) && !excluded.has(r.sourceBulletId)
     && content.experience.some(e => e.company === r.company)
     && roomFor(content.experience, content.experience.findIndex(e => e.company === r.company), r.category)
-    && !shown.some(b => b.sourceBulletId === r.sourceBulletId || isSameEngagement(b.text, r.text)));
+    && !shown.some(b => b.sourceBulletId === r.sourceBulletId || isSameEngagement(b.text, r.text))
+    && !(content.projects ?? []).some(p => sameEngagementAcross({ text: p.description, name: p.name }, { text: r.text })));
   if (!next) return null;
   const experience = content.experience.map(e => (e.company === next.company
     ? { ...e, bullets: [...e.bullets, { sourceBulletId: next.sourceBulletId, text: next.text, priority: e.bullets.length + 1, category: next.category ?? null, floor: false, score: next.score }] }
