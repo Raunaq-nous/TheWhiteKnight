@@ -47,7 +47,7 @@ import { hasOutcomeClause } from "./resume-outcome";
 import { keywordOverlap } from "./resume-jd";
 import { evidenceFor } from "./resume-skills";
 import { namesMatch } from "./profile-merge";
-import { effectiveProjectKind } from "./project-kind";
+import { isConfirmedSideBuild } from "./project-kind";
 import { repairEmDashes } from "./confidentiality-rules";
 import profileRulesConfig from "../config/profile-rules.json";
 
@@ -361,7 +361,8 @@ const splitItems = (s: string) => [...new Set((s ?? "").split(/[,;\n]/).map(x =>
 function buildsFromProfile(input: AssembleInput): ResumeProject[] {
   const refs = listProfileBullets(input.profile).filter(r => r.sourceType === "project");
   // INDEPENDENT BUILDS shows side builds only; an employer tool is already an experience bullet.
-  const projects = (input.profile.projects ?? []).filter(p => effectiveProjectKind(p, input.profile).kind === "side_build").flatMap(p => {
+  // Only projects the person confirmed as side builds: an unconfirmed proposal never renders here.
+  const projects = (input.profile.projects ?? []).filter(isConfirmedSideBuild).flatMap(p => {
     const ref = refs.find(r => r.sourceId === p.name && r.text === (p.description ?? "").trim());
     if (!ref) return [];
     if (input.excludedIds?.has(ref.id)) return [];

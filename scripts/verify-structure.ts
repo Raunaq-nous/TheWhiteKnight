@@ -80,6 +80,8 @@ export async function runOne(profile: Profile, app: Application, mode: ResumeArc
     console.log(`  sub-labels: ${labelled.join(", ") || "none"}`);
     console.log(`  builds (${check.builds}): ${check.buildNames.join("; ") || "none"}`);
     console.log(`  cross-section duplicates: ${check.duplicates.length ? check.duplicates.join("; ") : "none"}`);
+    // Data warnings: profile data to fix (e.g. fewer than 3 confirmed side builds); never a structure FAIL.
+    console.log(`  data warnings: ${check.warnings.length ? check.warnings.join("; ") : "none"}`);
     console.log(`  ${errors.length ? `FAIL ${errors.slice(0, 6).join("; ")}` : "PASS"}`);
     return errors.length === 0;
   } catch (e) {

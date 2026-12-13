@@ -20,13 +20,13 @@ export function fullStructureProfile(): Profile {
     // Only the Global Strategy Consultancy-shaped role carries AI-build tags, as in the current profile.
     experience: base.experience.map((e, i) => (i === 0 ? e : { ...e, bulletTags: undefined })),
     projects: [
-      { id: "p1", name: "Ledger Lens", description: "A reconciliation assistant that matches invoices to purchase orders and flags exceptions for review.", stack: "Python", outcomes: "", repoUrl: "" },
-      { id: "p2", name: "Grid Planner", description: "A scheduling tool that sequences maintenance windows for distributed solar assets.", stack: "TypeScript", outcomes: "", repoUrl: "" },
-      { id: "p3", name: "Deal Room Notes", description: "A note-taking agent that turns diligence interviews into tagged, searchable findings.", stack: "Python", outcomes: "", repoUrl: "" },
-      { id: "p4", name: "Tariff Watch", description: "A tracker that compares published utility tariffs across regions and alerts on changes.", stack: "Python", outcomes: "", repoUrl: "" },
-      { id: "p5", name: "Pitch Parser", description: "A parser that extracts market sizing assumptions from investor decks into a comparison table.", stack: "TypeScript", outcomes: "", repoUrl: "" },
+      { id: "p1", name: "Ledger Lens", description: "A reconciliation assistant that matches invoices to purchase orders and flags exceptions for review.", stack: "Python", outcomes: "", repoUrl: "" , kind: "side_build", kindConfirmed: true },
+      { id: "p2", name: "Grid Planner", description: "A scheduling tool that sequences maintenance windows for distributed solar assets.", stack: "TypeScript", outcomes: "", repoUrl: "" , kind: "side_build", kindConfirmed: true },
+      { id: "p3", name: "Deal Room Notes", description: "A note-taking agent that turns diligence interviews into tagged, searchable findings.", stack: "Python", outcomes: "", repoUrl: "" , kind: "side_build", kindConfirmed: true },
+      { id: "p4", name: "Tariff Watch", description: "A tracker that compares published utility tariffs across regions and alerts on changes.", stack: "Python", outcomes: "", repoUrl: "" , kind: "side_build", kindConfirmed: true },
+      { id: "p5", name: "Pitch Parser", description: "A parser that extracts market sizing assumptions from investor decks into a comparison table.", stack: "TypeScript", outcomes: "", repoUrl: "" , kind: "side_build", kindConfirmed: true },
       // Employer tools mixed into projects, as in the live profile, with no kind set:
-      // each must be proposed as an employer tool and kept out of INDEPENDENT BUILDS.
+      // each is proposed as an employer tool; unconfirmed, it never renders in INDEPENDENT BUILDS.
       { id: "t1", name: "Capital Projects Intelligence Toolkit", description: "Knowledge system with AI agents for benchmarking and risk analysis.", stack: "", outcomes: "", repoUrl: "" },
       { id: "t2", name: "Document Intelligence (RAG)", description: "Agentic retrieval and knowledge graphs for source-cited natural language search across contract and regulatory libraries.", stack: "", outcomes: "", repoUrl: "" },
       { id: "t3", name: "Aranca Research Copilot", description: "Drafts first-pass research notes for analysts.", stack: "", outcomes: "", repoUrl: "" },

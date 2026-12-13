@@ -354,6 +354,7 @@ async function step5Resume(c: Checker): Promise<void> {
     structure.errors.filter(e => /not exact profile text|ellipsis/.test(e)).slice(0, 3).join("; "));
   c.check("no engagement appears in more than one section (experience, builds, education)", structure.duplicates.length === 0,
     structure.duplicates.slice(0, 3).join("; "), `builds: ${structure.buildNames.join(", ") || "none"}`);
+  for (const w of structure.warnings) c.note(`data warning (not a failure): ${w}`);
   const missingSections = structure.errors.find(e => /missing section/.test(e));
   if (missingSections) c.note(missingSections);
 

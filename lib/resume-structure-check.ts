@@ -13,7 +13,7 @@ import type { Profile } from "./profile";
 import { listProfileBullets } from "./profile-bullets";
 import { RESUME_HEADING_ORDER, rolesNewestFirst, MIN_BUILDS, maximumFor, BUILDS_MAX } from "./resume-structure";
 import { CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL } from "./resume-sublabels";
-import { sameEngagementAcross, effectiveProjectKind } from "./project-kind";
+import { sameEngagementAcross, isConfirmedSideBuild } from "./project-kind";
 import { repairEmDashes } from "./confidentiality-rules";
 
 export type DocxParagraph = { text: string; isBullet: boolean; boldText: string };
@@ -63,6 +63,8 @@ export type StructureCheckResult = {
   buildNames: string[];
   /** The same engagement in two sections (experience bullets, builds, education lines). */
   duplicates: string[];
+  /** Data warnings (profile data to fix), never a structure failure. */
+  warnings: string[];
 };
 
 type SectionItem = { section: string; text: string; name?: string };
@@ -85,6 +87,8 @@ const EM_DASH = /—/;
 /** Asserts the Part B structure on rendered paragraphs, against the profile they were built from. */
 export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profile, opts: StructureCheckOptions = {}): StructureCheckResult {
   const errors: string[] = [];
+  // Data warnings: something in the profile to fix, not a structure failure.
+  const warnings: string[] = [];
   const texts = paragraphs.map(p => p.text.trim());
   const headingSet = new Set(RESUME_HEADING_ORDER);
   const headingIdx = texts.map((t, i) => (headingSet.has(t) ? i : -1)).filter(i => i >= 0);
@@ -152,8 +156,10 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
   const buildIdx = section("INDEPENDENT BUILDS").filter(i => paragraphs[i].isBullet);
   const builds = buildIdx.length;
   const buildNames = buildIdx.map(i => texts[i].split(":")[0]);
-  const profileBuilds = (profile.projects ?? []).filter(p => p.description?.trim() && effectiveProjectKind(p, profile).kind === "side_build").length;
+  // Builds come only from projects confirmed as side builds; fewer than 3 confirmed is a DATA warning, not a structure failure.
+  const profileBuilds = (profile.projects ?? []).filter(p => p.description?.trim() && isConfirmedSideBuild(p)).length;
   if (builds < Math.min(MIN_BUILDS, profileBuilds)) errors.push(`${builds} builds (at least ${Math.min(MIN_BUILDS, profileBuilds)} expected)`);
+  if (profileBuilds < MIN_BUILDS) warnings.push(`only ${profileBuilds} project(s) confirmed as side builds (3 wanted): confirm kinds on the profile page`);
   if (builds > BUILDS_MAX) errors.push(`${builds} builds (at most ${BUILDS_MAX})`);
 
   // Certifications line.
@@ -185,7 +191,7 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
   const duplicates = crossSectionDuplicates(items);
   errors.push(...duplicates);
 
-  return { ok: errors.length === 0, errors, headings, roleLines, bulletsPerRole: roles.map((r, k) => ({ company: r.company, bullets: perRole[k] })), builds, buildNames, duplicates };
+  return { ok: errors.length === 0, errors, headings, roleLines, bulletsPerRole: roles.map((r, k) => ({ company: r.company, bullets: perRole[k] })), builds, buildNames, duplicates, warnings };
 }
 
 function sectionHasProfileData(heading: string, p: Profile): boolean {

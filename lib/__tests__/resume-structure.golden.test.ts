@@ -445,3 +445,36 @@ describe("item 1: per-role maximums restore the taper", () => {
     expect(r.warning === null || r.warning === UNDERFILL_WARNING).toBe(true);
   });
 });
+
+// ─── Round 3, item 3: only confirmed side builds render ─────────────────
+
+describe("round 3, item 3: INDEPENDENT BUILDS renders only projects confirmed as side builds", () => {
+  it("Global Strategy Consultancy tools proposed as side builds but unconfirmed never render; confirmed side builds do", async () => {
+    const p = fullStructureProfile();
+    // As in the live run: Global Strategy Consultancy tools whose wording matched no bullet, so the proposal said "side build".
+    p.projects = [
+      ...p.projects,
+      { id: "b1", name: "Multi-agent Workplan Generator", description: "Generates workplans with multiple agents.", stack: "", outcomes: "", repoUrl: "" },
+      { id: "b2", name: "Portfolio Tracker", description: "Tracks a portfolio of capital projects.", stack: "", outcomes: "", repoUrl: "" },
+    ] as typeof p.projects;
+    const { proposeProjectKind } = await import("../project-kind");
+    expect(proposeProjectKind(p.projects.find(x => x.id === "b2")!, p).kind).toBe("side_build");
+    const names = assembleResume({ profile: p, summary: SUMMARY }).content.projects!.map(x => x.name);
+    expect(names).not.toContain("Multi-agent Workplan Generator");
+    expect(names).not.toContain("Portfolio Tracker");
+    expect(names.every(n => ["Ledger Lens", "Grid Planner", "Deal Room Notes", "Tariff Watch", "Pitch Parser"].includes(n))).toBe(true);
+  });
+
+  it("fewer than 3 confirmed: the confirmed ones render, the check reports a data warning (not a structure failure), and the health check warns", async () => {
+    const p = fullStructureProfile();
+    p.projects = p.projects.map(x => (["p1", "p2"].includes(x.id) ? x : { ...x, kindConfirmed: false }));
+    const c = assembleResume({ profile: p, summary: SUMMARY }).content;
+    expect(c.projects!.map(x => x.name)).toEqual(expect.arrayContaining(["Ledger Lens", "Grid Planner"]));
+    expect(c.projects).toHaveLength(2);
+    const check = checkResumeStructure(await readDocxParagraphs(await generateResumeDocxBuffer(c)), p, { subLabelCompanies: [CONSULTANCY] });
+    expect(check.errors.filter(e => /builds/.test(e))).toEqual([]);
+    expect(check.warnings).toEqual([expect.stringMatching(/^only 2 project\(s\) confirmed as side builds/)]);
+    const { profileHealth } = await import("../profile-health");
+    expect(profileHealth(p).issues.some(i => /^Only 2 project\(s\) confirmed as side builds/.test(i.message))).toBe(true);
+  });
+});

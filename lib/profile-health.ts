@@ -11,7 +11,7 @@
 // forbidden terms with the proposed substitute.
 
 import type { Profile, ExperienceEntry } from "./profile";
-import { unconfirmedProjectKinds, effectiveProjectKind, sameEngagementAcross } from "./project-kind";
+import { unconfirmedProjectKinds, effectiveProjectKind, sameEngagementAcross, isConfirmedSideBuild } from "./project-kind";
 import { isSameEngagement } from "./resume-fill";
 import { findTerms, substituteTerms } from "./confidentiality-rules";
 import { rolesNewestFirst } from "./resume-structure";
@@ -158,6 +158,10 @@ export function profileHealth(profile: Profile): ProfileHealthReport {
   for (const r of repeatedPhrases(all.filter(x => x.section !== "sectors" && x.section !== "certifications"))) {
     issues.push({ kind: "repeated_phrase", message: `"${r.phrase}" appears in ${r.where.length} places: ${r.where.join("; ")}.` });
   }
+
+  // INDEPENDENT BUILDS renders only confirmed side builds.
+  const confirmedBuilds = (profile.projects ?? []).filter(p => p.description?.trim() && isConfirmedSideBuild(p)).length;
+  if (confirmedBuilds < 3) issues.push({ kind: "missing_data", message: `Only ${confirmedBuilds} project(s) confirmed as side builds: INDEPENDENT BUILDS shows only confirmed side builds (3 wanted). Confirm project kinds below or on Edit > Projects.` });
 
   // Missing sector data or links.
   if (!(profile.sectorExperience ?? []).some(s => s.sector?.trim())) issues.push({ kind: "missing_data", message: "No sector experience: resumes leave out SECTOR EXPERIENCE. Add it on the Skills tab or import your latest resume." });

@@ -62,3 +62,8 @@ export function effectiveProjectKind(p: ProjectEntry, profile: Pick<Profile, "ex
 export function unconfirmedProjectKinds(profile: Pick<Profile, "experience" | "projects">): { project: ProjectEntry; proposal: ReturnType<typeof effectiveProjectKind> }[] {
   return (profile.projects ?? []).filter(p => !p.kindConfirmed).map(project => ({ project, proposal: effectiveProjectKind(project, profile) }));
 }
+
+/** Only a project the person CONFIRMED as a side build renders in INDEPENDENT BUILDS; a proposal never does. */
+export function isConfirmedSideBuild(p: ProjectEntry): boolean {
+  return p.kind === "side_build" && p.kindConfirmed === true;
+}
