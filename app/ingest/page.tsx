@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { hasLinkedInChrome, cleanLinkedInField } from "../../lib/linkedin-intake";
 import Link from "next/link";
 import { Header, Footer } from "../components";
 import { saveApplication, generateSlug, generateId } from "../../lib/store";
@@ -318,6 +319,9 @@ export default function IngestPage() {
   };
 
   const handleSave = () => {
+    // LinkedIn interface text left in the company or role needs the person's confirmation before saving.
+    const flagged = [["company", company], ["role", role]].filter(([, v]) => hasLinkedInChrome(v));
+    if (flagged.length && !window.confirm(`The ${flagged.map(f => f[0]).join(" and ")} still contain LinkedIn page text (${flagged.map(f => `"${f[1]}"`).join(", ")}). Save anyway?`)) return;
     if (!scoreResult) return;
     const unscored = !!scoreResult.unscored;
 
@@ -437,11 +441,13 @@ export default function IngestPage() {
             <div>
               <label className="label" style={{ display: "block", marginBottom: 8 }}>COMPANY</label>
               <input type="text" className="input" value={company} onChange={e => setCompany(e.target.value)} placeholder="e.g. Anthropic" style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }} />
+              <LinkedInFieldFlag value={company} onUse={setCompany} />
             </div>
 
             <div>
               <label className="label" style={{ display: "block", marginBottom: 8 }}>ROLE TITLE</label>
               <input type="text" className="input" value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. AI Product Manager" style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }} />
+              <LinkedInFieldFlag value={role} onUse={setRole} />
             </div>
 
             <div className="ingest-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
@@ -657,6 +663,18 @@ export default function IngestPage() {
         </div>
       </main>
       <Footer />
+    </div>
+  );
+}
+
+/** Flags a company or role that still contains LinkedIn page text, with the cleaned value to use. */
+function LinkedInFieldFlag({ value, onUse }: { value: string; onUse: (v: string) => void }) {
+  if (!hasLinkedInChrome(value)) return null;
+  const cleaned = cleanLinkedInField(value).value;
+  return (
+    <div style={{ marginTop: 4, fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--accent)", display: "flex", gap: 8, alignItems: "center" }}>
+      <span>Contains LinkedIn page text. Please confirm.</span>
+      {cleaned && cleaned !== value && <button className="btn" style={{ fontSize: "0.625rem", padding: "2px 8px" }} onClick={() => onUse(cleaned)}>USE &quot;{cleaned}&quot;</button>}
     </div>
   );
 }

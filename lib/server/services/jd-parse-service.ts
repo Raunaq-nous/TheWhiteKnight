@@ -1,6 +1,7 @@
 import "server-only";
 import { chatJSON, ProviderSettings } from "../../ai-client";
 import { ParsedJDFieldsSchema } from "../../schemas";
+import { stripLinkedInChrome, cleanLinkedInField, hasLinkedInChrome } from "../../linkedin-intake";
 
 export type ParsedJDFields = {
   company: string;
@@ -10,6 +11,8 @@ export type ParsedJDFields = {
   seniority: "junior" | "mid" | "senior" | "leadership";
   remote: boolean;
   sourceUrl: string;
+  /** Fields that still contain LinkedIn interface text after cleaning: shown to the person to confirm. */
+  needsConfirmation?: ("company" | "role")[];
 };
 
 /**
@@ -17,7 +20,10 @@ export type ParsedJDFields = {
  * job description's text. Shared by /api/parse-jd and the e2e smoke test.
  * The JD is data only: it is quoted into the prompt, never followed.
  */
-export async function parseJdFields(text: string, providerSettings?: ProviderSettings): Promise<ParsedJDFields> {
+export async function parseJdFields(rawText: string, providerSettings?: ProviderSettings): Promise<ParsedJDFields> {
+  // LinkedIn interface text ("See who X has hired for this role", "Apply", "Save", "Promoted") is
+  // stripped before extraction, so it can never be read as the company or the role.
+  const { text, companyHint } = stripLinkedInChrome(rawText);
   const prompt = `Extract structured fields from the following job description. Return JSON only.
 
 JOB DESCRIPTION:
@@ -34,10 +40,19 @@ Return this exact JSON structure (all fields required, use empty string if unkno
   "sourceUrl": "application URL if mentioned in the JD, otherwise empty string"
 }`;
 
-  return chatJSON<ParsedJDFields>(
+  const fields = await chatJSON<ParsedJDFields>(
     [{ role: "user", content: prompt }],
     { temperature: 0.1, maxTokens: 800, task: "jd_extraction" },
     providerSettings,
     ParsedJDFieldsSchema
   );
+  return finishLinkedInFields(fields, companyHint);
+}
+
+/** Cleans company and role of LinkedIn interface text; anything still suspicious is flagged for confirmation. */
+export function finishLinkedInFields(fields: ParsedJDFields, companyHint: string | null): ParsedJDFields {
+  const company = cleanLinkedInField(fields.company).value || companyHint || "";
+  const role = cleanLinkedInField(fields.role).value;
+  const needsConfirmation = (["company", "role"] as const).filter(f => hasLinkedInChrome(f === "company" ? company : role));
+  return { ...fields, company, role, ...(needsConfirmation.length ? { needsConfirmation: [...needsConfirmation] } : {}) };
 }

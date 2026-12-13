@@ -18,6 +18,7 @@
     "verify:structure": "tsx scripts/verify-structure.ts",
     "check:profile": "tsx scripts/check-profile.ts",
     "probe:sources": "tsx scripts/probe-sources.ts",
+    "repair:linkedin": "tsx scripts/repair-linkedin-intake.ts",
     "remove:profile-bullets": "tsx scripts/remove-profile-bullets.ts",
     "tag:imported-bullets": "tsx scripts/tag-imported-bullets.ts",
     "check:models": "tsx scripts/check-models.ts",

@@ -1,3 +1,4 @@
+import { cleanLinkedInField } from "./linkedin-intake";
 // JOB-ALERT EMAILS. Parses alert emails from LinkedIn, Naukri, iimjobs,
 // Instahyre, Cutshort, Wellfound, Bayt, GulfTalent and Naukrigulf into
 // {title, company, location, portal URL}. Pure and deterministic: email
@@ -102,6 +103,11 @@ function companyAndLocation(lines: string[]): { company: string; location?: stri
 
 /** The jobs in one alert email. Non-alert senders return []. */
 export function parseAlertEmail(email: AlertEmail): AlertJob[] {
+  // LinkedIn interface text never becomes a company or a title.
+  return parseAlertEmailRaw(email).map(j => ({ ...j, title: cleanLinkedInField(j.title).value, company: cleanLinkedInField(j.company).value }));
+}
+
+function parseAlertEmailRaw(email: AlertEmail): AlertJob[] {
   const portal = portalForSender(email.from);
   if (!portal) return [];
   const out: AlertJob[] = [];
