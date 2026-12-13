@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID, createHash } from "crypto";
 import { getDb } from "../db";
 import type { ApprovalRepository, Approval, ApprovalAction, ApprovalStatus } from "./types";
+import { stagingBlock } from "../draft-confidentiality";
 
 const EXPIRY_HOURS = 72;
 
@@ -46,6 +47,11 @@ function isExpired(row: { expires_at: string | null }): boolean {
 
 export const approvalRepo: ApprovalRepository = {
   create(userEmail, action) {
+    // The one place anything is staged (the gate, automation, follow-ups, the
+    // MCP tools): a draft that still contains a forbidden term, or that the
+    // reviewer failed on confidentiality, is never stored.
+    const blocked = stagingBlock(action);
+    if (blocked) throw blocked;
     const id = randomUUID();
     const now = new Date().toISOString();
     const digest = computeDigest(action);

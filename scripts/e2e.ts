@@ -34,6 +34,7 @@ import { getDb } from "../lib/server/db";
 import { profileRepo, applicationRepo, settingsRepo, approvalRepo } from "../lib/server/repositories";
 import { deleteApprovalRecord } from "../lib/server/repositories/approval-repo";
 import { queueApproval } from "../lib/server/approval-gate";
+import { StagingBlockedError } from "../lib/server/draft-confidentiality";
 import { emailSendAttempts } from "../lib/server/channels/email-channel";
 import { probeModels } from "../lib/server/services/model-health";
 import { checkProviderKeys, requiredSettings } from "../lib/server/services/key-health";
@@ -394,23 +395,27 @@ async function step6Drafts(c: Checker): Promise<void> {
   const outreachNote = `${outreach.text.length} characters, reviewer ${outreach.evaluation.verdict}`;
   c.check("outreach draft drafted", outreach.text.trim().length > 100, outreachNote, outreachNote);
 
-  const coverId = queueApproval(ACCOUNT, {
-    kind: "auto_staged_job", applicationId: testApp.id,
-    payload: { company: testApp.company, role: testApp.role, score: testApp.score, recommendation: "e2e", draftAction: "cover-letter", draft: letter, evaluation: letter.evaluation, e2e: true },
-  });
-  const outreachId = queueApproval(ACCOUNT, {
-    kind: "follow_up_draft", applicationId: testApp.id,
-    payload: { note: "E2E smoke test outreach draft", draft: outreach, evaluation: outreach.evaluation, e2e: true },
-  });
-  stagedApprovalIds.push(coverId, outreachId);
+  // Confidentiality on drafts: substituted before review; a term that survives is never staged.
+  c.check("cover letter has no forbidden term after substitution", letter.confidentiality.ok, `still contains ${letter.confidentiality.labels.join(", ")}`, letter.confidentiality.substituted ? "terms were substituted" : "clean");
+  c.check("outreach draft has no forbidden term after substitution", outreach.confidentiality.ok, `still contains ${outreach.confidentiality.labels.join(", ")}`, outreach.confidentiality.substituted ? "terms were substituted" : "clean");
+  const stage = (kind: string, payload: Record<string, unknown>): string | null => {
+    try { return queueApproval(ACCOUNT, { kind, applicationId: testApp!.id, payload }); }
+    catch (e) {
+      if (e instanceof StagingBlockedError) { c.note(`not staged (as designed): ${e.message}`); return null; }
+      throw e;
+    }
+  };
+  const coverId = stage("auto_staged_job", { company: testApp.company, role: testApp.role, score: testApp.score, recommendation: "e2e", draftAction: "cover-letter", draft: letter, evaluation: letter.evaluation, e2e: true });
+  const outreachId = stage("follow_up_draft", { note: "E2E smoke test outreach draft", draft: outreach, evaluation: outreach.evaluation, e2e: true });
+  for (const id of [coverId, outreachId]) if (id) stagedApprovalIds.push(id);
 
   const pending = approvalRepo.list(ACCOUNT, "pending").map(a => a.id);
-  c.check("cover letter is staged for approval", pending.includes(coverId) && approvalRepo.get(ACCOUNT, coverId)?.status === "pending");
-  c.check("outreach draft is staged for approval", pending.includes(outreachId) && approvalRepo.get(ACCOUNT, outreachId)?.status === "pending");
+  c.check("cover letter is staged for approval", !!coverId && pending.includes(coverId) && approvalRepo.get(ACCOUNT, coverId)?.status === "pending", coverId ? undefined : "refused at staging: a forbidden term or a confidentiality FAIL (see the note)");
+  c.check("outreach draft is staged for approval", !!outreachId && pending.includes(outreachId) && approvalRepo.get(ACCOUNT, outreachId)?.status === "pending", outreachId ? undefined : "refused at staging: a forbidden term or a confidentiality FAIL (see the note)");
   c.check("nothing was sent: no send attempted", emailSendAttempts() === sendsBefore, `${emailSendAttempts() - sendsBefore} send attempt(s) were made`);
   const appAfter = applicationRepo.getById(ACCOUNT, testApp.id);
   c.check("nothing was sent: no email event recorded", (appAfter?.emailEvents?.length ?? 0) === (appBefore.emailEvents?.length ?? 0));
-  c.check("nothing was sent: no approval was approved or consumed", [coverId, outreachId].every(id => approvalRepo.get(ACCOUNT, id)?.status === "pending"));
+  c.check("nothing was sent: no approval was approved or consumed", [coverId, outreachId].every(id => !id || approvalRepo.get(ACCOUNT, id)?.status === "pending"));
   reportReviewer(c, "cover letter", letter.evaluation, STRICT);
   reportReviewer(c, "outreach draft", outreach.evaluation, STRICT);
 }

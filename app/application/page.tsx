@@ -21,6 +21,7 @@ import { ResumeExportView } from "../resume-document";
 import { extractProfileData } from "../../lib/profile-enrichment";
 import { diffExtractionAgainstProfile, MergeDiffItem } from "../../lib/profile-merge";
 import { ProfileMergeReview } from "../profile-merge-review";
+import { BlockedDraftBox } from "../blocked-draft-box";
 import { ResumeGapFillBox } from "../resume-gap-fill-box";
 import { ResumeBuilder } from "../resume-builder";
 import { ResumeAuditResult } from "../../lib/schemas";
@@ -763,6 +764,9 @@ window.addEventListener('load', function() {
               </>
             )}
           </div>
+
+          {/* A draft refused for a forbidden term: the term and the draft to edit. */}
+          <BlockedDraftBox app={app} onChanged={changes => setApp(prev => (prev ? { ...prev, ...changes } : prev))} />
 
           {/* Next action */}
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>

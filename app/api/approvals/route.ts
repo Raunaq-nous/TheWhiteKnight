@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "../../../lib/session";
 import { approvalRepo } from "../../../lib/server/repositories/approval-repo";
 import { queueApproval } from "../../../lib/server/approval-gate";
+import { StagingBlockedError } from "../../../lib/server/draft-confidentiality";
 import type { ApprovalStatus } from "../../../lib/server/repositories/types";
 
 export const runtime = "nodejs";
@@ -30,11 +31,18 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const approvalId = queueApproval(session.email, {
-    kind: body.kind,
-    applicationId: body.applicationId,
-    payload: body.payload,
-  });
+  let approvalId: string;
+  try {
+    approvalId = queueApproval(session.email, {
+      kind: body.kind,
+      applicationId: body.applicationId,
+      payload: body.payload,
+    });
+  } catch (e) {
+    // A draft with a forbidden term is never staged: say which term, and hand the draft back to edit.
+    if (e instanceof StagingBlockedError) return NextResponse.json({ error: e.message, terms: e.terms, draft: e.draft }, { status: 422 });
+    throw e;
+  }
 
   return NextResponse.json({ ok: true, approvalId });
 }

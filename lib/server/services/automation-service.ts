@@ -3,6 +3,7 @@ import type { ArtifactEvaluation } from "../../evaluation";
 import { randomUUID } from "crypto";
 import { applicationRepo, profileRepo, settingsRepo, notificationRepo } from "../repositories";
 import { queueApproval } from "../approval-gate";
+import { StagingBlockedError, recordBlockedDraft } from "../draft-confidentiality";
 import { scanJobs, JobResult } from "./scan-service";
 import { runRulesPreFilter } from "./rules-prefilter";
 import { fetchJdText } from "./jd-fetch-service";
@@ -203,20 +204,24 @@ async function autopilotStage(
     error = `Draft failed for ${app.company} - ${app.role}: ${e.message}`;
   }
 
-  queueApproval(userEmail, {
-    kind: "auto_staged_job",
-    applicationId: app.id,
-    payload: {
-      company: app.company,
-      role: app.role,
-      score: scoreResult.global,
-      recommendation: scoreResult.recommendation,
-      draftAction: "cover-letter",
-      draft,
-      // The fresh-context evaluator's verdict travels with the staged draft.
-      evaluation: (draft as { evaluation?: unknown } | null)?.evaluation ?? null,
-    },
-  });
+  const payload = {
+    company: app.company,
+    role: app.role,
+    score: scoreResult.global,
+    recommendation: scoreResult.recommendation,
+    draftAction: "cover-letter",
+    draft,
+    // The fresh-context evaluator's verdict travels with the staged draft.
+    evaluation: (draft as { evaluation?: unknown } | null)?.evaluation ?? null,
+  };
+  try {
+    queueApproval(userEmail, { kind: "auto_staged_job", applicationId: app.id, payload });
+  } catch (e) {
+    if (!(e instanceof StagingBlockedError)) throw e;
+    // Never staged: the term and the draft are kept on the application to edit and re-stage.
+    await recordBlockedDraft(userEmail, app.id, "cover letter", "auto_staged_job", payload, e);
+    return { staged: false, error: `${app.company} - ${app.role}: ${e.message}` };
+  }
   const evaluation = (draft as { evaluation?: ArtifactEvaluation } | null)?.evaluation;
   if (evaluation) {
     applicationRepo.update(userEmail, app.id, { evaluations: { ...(app.evaluations ?? {}), "cover-letter": evaluation } });

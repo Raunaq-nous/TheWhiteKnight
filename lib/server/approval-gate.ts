@@ -16,6 +16,7 @@ export function requireApproval(
   userEmail: string,
   action: ApprovalAction,
 ): ApprovalResult {
+  // approvalRepo.create refuses a draft that still contains a forbidden term (StagingBlockedError).
   const approvalId = approvalRepo.create(userEmail, action);
   notifyOperator(userEmail, approvalId, action).catch(() => {});
   return { staged: true, approvalId };
@@ -23,6 +24,7 @@ export function requireApproval(
 
 /** Stage an action without attempting execution. Thin wrapper for MCP tool use. */
 export function queueApproval(userEmail: string, action: ApprovalAction): string {
+  // approvalRepo.create refuses a draft that still contains a forbidden term (StagingBlockedError).
   const id = approvalRepo.create(userEmail, action);
   notifyOperator(userEmail, id, action).catch(() => {});
   return id;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { chatJSON, ProviderSettings } from "../../../lib/ai-client";
+import { screenDraft } from "../../../lib/server/draft-confidentiality";
 import { FormQAResultSchema } from "../../../lib/schemas";
 import { errorResponse } from "../../../lib/server/route-error";
 
@@ -93,7 +94,9 @@ Output JSON only:
       FormQAResultSchema
     );
 
-    return NextResponse.json({ qa: data.qa ?? [] });
+    // Every answer gets the same confidentiality substitution and gate as the resume.
+    const screened = (data.qa ?? []).map(x => { const sc = screenDraft(x.answer ?? ""); return { ...x, answer: sc.text, ...(sc.ok ? {} : { blockedTerms: sc.labels }) }; });
+    return NextResponse.json({ qa: screened, confidentiality: { ok: screened.every(x => !("blockedTerms" in x)), terms: [...new Set(screened.flatMap(x => ("blockedTerms" in x ? x.blockedTerms as string[] : [])))] } });
   } catch (e: any) {
     return errorResponse(e, "/api/generate-form-answers", "Answer generation failed");
   }

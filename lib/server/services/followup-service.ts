@@ -4,6 +4,7 @@ import { applicationRepo } from "../repositories/application-repo";
 import { profileRepo } from "../repositories/profile-repo";
 import { settingsRepo } from "../repositories/settings-repo";
 import { queueApproval } from "../approval-gate";
+import { StagingBlockedError, recordBlockedDraft } from "../draft-confidentiality";
 import { generateDraft } from "./draft-service";
 import { playbookForGeneration } from "./playbook-service";
 
@@ -63,17 +64,25 @@ export async function runDueFollowUps(
       continue;
     }
 
-    // Stage the draft for human review — never execute.
-    queueApproval(userEmail, {
-      kind: "follow_up_draft",
-      applicationId,
-      payload: {
-        sourceApprovalId: fu.id,
-        note: (fu.action.payload?.note as string) ?? "",
-        draft,
-        evaluation: (draft as { evaluation?: unknown } | null)?.evaluation ?? null,
-      },
-    });
+    // Stage the draft for human review — never execute. A draft that still
+    // contains a forbidden term is never staged: it is kept on the
+    // application, with the term, to edit and re-stage.
+    const payload = {
+      sourceApprovalId: fu.id,
+      note: (fu.action.payload?.note as string) ?? "",
+      draft,
+      evaluation: (draft as { evaluation?: unknown } | null)?.evaluation ?? null,
+    };
+    try {
+      queueApproval(userEmail, { kind: "follow_up_draft", applicationId, payload });
+    } catch (e) {
+      if (!(e instanceof StagingBlockedError)) throw e;
+      await recordBlockedDraft(userEmail, applicationId, "follow-up", "follow_up_draft", payload, e);
+      // The draft now waits on the application for the person's edit: not regenerated every run.
+      markApprovalConsumed(fu.id);
+      skipped++;
+      continue;
+    }
 
     // Mark the original follow_up consumed so this run is never re-processed.
     markApprovalConsumed(fu.id);

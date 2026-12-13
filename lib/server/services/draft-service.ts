@@ -3,6 +3,7 @@ import { chat, chatJSON, ProviderSettings } from "../../ai-client";
 import { SkillGapResultSchema } from "../../schemas";
 import { generateEvaluatedResume } from "./resume-generation-service";
 import { evaluateArtifact, draftChecks, withEvaluatorGate } from "./evaluator";
+import { screenDraft, type DraftScreen } from "../draft-confidentiality";
 import { EVALUATED_DRAFT_KINDS, splitVersions, combineVersionEvaluations, type ArtifactEvaluation, type EvaluatedKind } from "../../evaluation";
 import {
   GenerationAction,
@@ -89,15 +90,18 @@ export async function evaluateDraft(kind: EvaluatedKind, text: string, requireme
   return { kind, evaluatedAt: new Date().toISOString(), ...combineVersionEvaluations(parts) };
 }
 
-export async function generateEvaluatedDraft(input: DraftInput): Promise<{ text: string; evaluation: ArtifactEvaluation }> {
+export async function generateEvaluatedDraft(input: DraftInput): Promise<{ text: string; evaluation: ArtifactEvaluation; confidentiality: DraftScreen }> {
   const kind = input.action as EvaluatedKind;
   const { prompt, temperature, maxTokens } = draftPromptFor(input);
   const requirements: string[] = (input.app?.jdParsed?.keyRequirements ?? []).slice(0, 5);
   const { artifact, evaluation } = await withEvaluatorGate({
-    generate: async findings => chat([{ role: "user", content: prompt + evaluatorFindingsBlock(findings) }], { temperature, maxTokens }, input.providerSettings),
+    // The same confidentiality substitution and gate as the resume, BEFORE the reviewer sees the draft.
+    generate: async findings => screenDraft(await chat([{ role: "user", content: prompt + evaluatorFindingsBlock(findings) }], { temperature, maxTokens }, input.providerSettings)).text,
     evaluate: text => evaluateDraft(kind, text, requirements, input.providerSettings),
   });
-  return { text: artifact, evaluation };
+  const confidentiality = screenDraft(artifact);
+  if (!confidentiality.ok) console.warn(`[CareerOS] ${kind} draft still contains ${confidentiality.labels.join(", ")} after substitution; it will not be staged until edited.`);
+  return { text: confidentiality.text, evaluation, confidentiality };
 }
 
 export async function generateDraft(input: DraftInput): Promise<unknown> {

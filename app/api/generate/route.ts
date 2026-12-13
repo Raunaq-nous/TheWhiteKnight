@@ -6,6 +6,7 @@ import { ResumeContentSchema, ResumeContent } from "../../../lib/resume-schema";
 import type { ResumeArchetype } from "../../../lib/resume-archetype";
 import { generateEvaluatedResume, refineResumeContent } from "../../../lib/server/services/resume-generation-service";
 import { generateEvaluatedDraft, draftPlaybookRules } from "../../../lib/server/services/draft-service";
+import { screenDraft } from "../../../lib/server/draft-confidentiality";
 import { playbookForGeneration } from "../../../lib/server/services/playbook-service";
 import { getSession } from "../../../lib/session";
 import { EVALUATED_DRAFT_KINDS } from "../../../lib/evaluation";
@@ -99,8 +100,8 @@ export async function POST(req: NextRequest) {
 
     // Cover letters and outreach drafts go behind the evaluator gate.
     if ((EVALUATED_DRAFT_KINDS as string[]).includes(action)) {
-      const { text, evaluation } = await generateEvaluatedDraft({ action, profile, app, target, providerSettings, playbook });
-      return NextResponse.json({ content: text, evaluation });
+      const { text, evaluation, confidentiality } = await generateEvaluatedDraft({ action, profile, app, target, providerSettings, playbook });
+      return NextResponse.json({ content: text, evaluation, confidentiality: { ok: confidentiality.ok, terms: confidentiality.labels } });
     }
 
     let prompt = "";
@@ -143,12 +144,14 @@ export async function POST(req: NextRequest) {
     else return NextResponse.json({ error: `Unknown action: ${action}` }, { status: 400 });
     prompt += playbookBlock(draftPlaybookRules({ action, app, playbook, refineFor: req.headers.get("x-refine-for") || undefined }));
 
-    const content = await chat(
+    const raw = await chat(
       [{ role: "user", content: prompt }],
       { temperature, maxTokens },
       providerSettings
     );
-    return NextResponse.json({ content });
+    // Every draft gets the same confidentiality substitution and gate as the resume.
+    const screened = screenDraft(raw);
+    return NextResponse.json({ content: screened.text, confidentiality: { ok: screened.ok, terms: screened.labels } });
   } catch (e: any) {
     return errorResponse(e, "/api/generate", "Generation failed");
   }

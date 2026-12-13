@@ -17,6 +17,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { applicationRepo, settingsRepo, notificationRepo, approvalRepo } from "../lib/server/repositories/index.js";
 import { requireApproval } from "../lib/server/approval-gate.js";
+import { StagingBlockedError } from "../lib/server/draft-confidentiality.js";
 import { scoreJob } from "../lib/server/services/scoring-service.js";
 import { generateDraft } from "../lib/server/services/draft-service.js";
 import { playbookForGeneration } from "../lib/server/services/playbook-service.js";
@@ -218,7 +219,14 @@ server.registerTool(
     },
   },
   async ({ kind, applicationId, payload }) => {
-    const approvalId = approvalRepo.create(getUserEmail(), { kind, applicationId, payload });
+    let approvalId: string;
+    try {
+      approvalId = approvalRepo.create(getUserEmail(), { kind, applicationId, payload });
+    } catch (e) {
+      // A draft with a forbidden term is never staged: the agent gets the term back, not a staged action.
+      if (e instanceof StagingBlockedError) return { content: [{ type: "text", text: JSON.stringify({ staged: false, error: e.message, terms: e.terms }) }], isError: true };
+      throw e;
+    }
     notificationRepo.add(getUserEmail(), {
       type: "approval_pending",
       title: `Action awaiting approval: ${kind}`,

@@ -4,8 +4,9 @@ import { FormQAResultSchema } from "../../schemas";
 import { applicationRepo } from "../repositories/application-repo";
 import { profileRepo } from "../repositories/profile-repo";
 import { settingsRepo } from "../repositories/settings-repo";
+import { screenDraft } from "../draft-confidentiality";
 
-export type FormAnswer = { question: string; answer: string };
+export type FormAnswer = { question: string; answer: string; blockedTerms?: string[] };
 
 export type StagedFormEntry = {
   screenshotRef: string;
@@ -100,7 +101,12 @@ Output JSON only:
     FormQAResultSchema,
   );
 
-  return data.qa ?? [];
+  // Every answer gets the same confidentiality substitution and gate as the resume; a term that
+  // survives substitution is named on the answer so the agent never fills it in unseen.
+  return (data.qa ?? []).map(x => {
+    const sc = screenDraft(x.answer ?? "");
+    return sc.ok ? { ...x, answer: sc.text } : { ...x, answer: sc.text, blockedTerms: sc.labels };
+  });
 }
 
 /**

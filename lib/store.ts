@@ -111,6 +111,20 @@ export type Application = {
   // The fresh-context evaluator's latest verdict per artifact kind (resume,
   // cover letter, outreach drafts), with its findings (lib/evaluation.ts).
   evaluations?: Partial<Record<EvaluatedKind, ArtifactEvaluation>>;
+  // A draft that was NOT staged because it still contained a forbidden term
+  // (or the reviewer failed it on confidentiality): the term and the draft,
+  // for the person to edit and re-stage (lib/server/draft-confidentiality.ts).
+  blockedDraft?: BlockedDraft | null;
+};
+
+export type BlockedDraft = {
+  kind: string;
+  stageKind: string;
+  terms: string[];
+  reason: string;
+  text: string;
+  payload: Record<string, unknown>;
+  at: string;
 };
 
 export type ResumeExportMeasurement = {

@@ -1,3 +1,4 @@
+import { showToast } from "./toast";
 // Client-side wrapper. All AI calls go through /api/generate so the API key stays server-side.
 import { Profile } from "./profile";
 import type { ArtifactEvaluation } from "./evaluation";
@@ -27,7 +28,11 @@ async function callGenerate<T = any>(action: GenerationAction, profile: Profile,
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || `Request failed: ${res.status}`);
   }
-  return res.json() as Promise<T>;
+  const data = await res.json();
+  // A draft that still contains a forbidden term after substitution: say which, so it is edited before use.
+  const conf = (data as { confidentiality?: { ok?: boolean; terms?: string[] } }).confidentiality;
+  if (conf && conf.ok === false && conf.terms?.length) showToast(`This draft contains ${conf.terms.join(", ")}. Edit it before sending; it cannot be staged as is.`, "error");
+  return data as T;
 }
 
 /** The generation's confidentiality report as the client receives it (lib/server/services/resume-generation-service.ts). */
