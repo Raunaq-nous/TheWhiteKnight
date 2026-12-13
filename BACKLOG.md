@@ -32,6 +32,15 @@ Invariants (never weakened): approval gate for every send/submit, LinkedIn draft
 | P5-9 | Reviewer judges Version A and Version B separately | DONE | 6ba9922 |
 | P5-10 | verify:structure without a slug | DONE | 9f1a71d |
 | P5-11 | probe:sources; a source pauses after 3 failed runs | DONE | 88bae37 |
+| P6-1 | Drafts get the confidentiality substitution and gate; a term blocks staging | DONE | 112f119 |
+| P6-2 | Punctuation never excludes content (em dashes repaired everywhere) | DONE | f87aef3 |
+| P6-3 | Only confirmed side builds render in INDEPENDENT BUILDS | DONE | 3a847ec |
+| P6-4 | No engagement twice, within a section or across sections | DONE | b8882c9 |
+| P6-5 | "Show on resume" per role; no role rendered without bullets | DONE | 8ecc084 |
+| P6-6 | Years of experience verbatim from the profile; other figures fail | DONE | 8c5b11c |
+| P6-7 | LinkedIn intake cleaned before extraction; repair:linkedin | DONE | 2874350 |
+| P6-8 | Sources: Salesforce wd12, Workday verification, The Muse removed, retries, scheduled-only pausing | DONE | 8309882 |
+| P6-9 | Health check: years, em dashes, empty roles, kind evidence | DONE | 5832061 |
 
 ## P0-1 Resume content and structure
 Status: DONE
@@ -238,3 +247,13 @@ Status: DONE in code (items 1-11; commits in the table). Live checks are the ser
 - Workday (Salesforce) 422 and The Muse 404: not fixed blind. npm run probe:sources prints the exact requests and responses; until fixed, each pauses after 3 failed runs instead of logging the same error every scan.
 
 Verification: npm test 1238 passed (9 opt-in skipped); RESUME_LIVE_EXPORT=1 real LibreOffice exports in all six modes plus the live-shaped profile and the verify:structure run path, 80 passed, every PDF 2 A4 pages with the Part B headings in order (pdftotext), no em dashes, no employer tool as a build; npm run build clean; tsc only the 4 baseline errors in resume-gap-fill.test.ts.
+
+## P6 Fixes from the live runs at 0390e89
+Status: DONE in code (commits in the table). Live checks: SERVER-CHECKS.md section P6.
+
+Root causes found:
+- Item 6, "8 years": config yearsByArchetype overrode the profile's years with "8" for AI/product and startup targets. Removed; the profile field is used verbatim.
+- Item 2, builds left out for an em dash: the resume's "may this item appear" check used the full gate, in which the em dash is a forbidden term. It now runs on the repaired text, and every rendered item is repaired.
+- Item 1, "Haus Nous" in a cover letter: drafts had no substitution or gate before review or staging. Now every draft is screened, and approvalRepo.create (the one place anything is staged, MCP tools included) refuses a draft with a term.
+
+Verification: npm test 1272 passed (9 opt-in skipped); RESUME_LIVE_EXPORT=1 real LibreOffice exports (all six modes, the live-shaped profile, the verify:structure path) 89 passed, every PDF 2 A4 pages with the headings in Part B order, no em dash, no forbidden term, "10+ years"; npm run build clean; tsc only the 4 baseline errors in resume-gap-fill.test.ts.

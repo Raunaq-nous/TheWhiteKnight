@@ -197,3 +197,38 @@ Sources:
 su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run probe:sources'
 ```
 Expect the exact request and the first 500 characters of the response for Workday (Salesforce) (the scan's search, then the empty-search fallback) and The Muse, then each collector's result line. Paste the output for the next fix. Paused sources show on Settings > Job sources with a RESUME button.
+
+## P6 Fixes from the live runs at 0390e89
+Deploy:
+```
+su - careeros -c 'cd /home/careeros/app && git fetch origin claude/analyze-repo-structure-pXSLI && git reset --hard origin/claude/analyze-repo-structure-pXSLI && git log -1 --format="deployed %h %s" && rm -rf .next && npm install && npm run build && (pm2 delete careeros; pm2 start npm --name careeros -- start) && pm2 save'
+```
+Profile check (read-only):
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run check:profile -- raunaq1509@gmail.com'
+```
+Expect: every project with its proposed kind AND the evidence (confirm the side builds on Edit > Projects: only confirmed side builds render), Delbomblr Inc flagged as a role with no bullets, items with em dashes, and the years field if empty.
+
+Verify:
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run verify:structure -- raunaq1509@gmail.com'
+```
+Expect per run: "10+ years" in the profile paragraph (from your profile field), builds only from confirmed side builds ("data warnings" if fewer than 3 are confirmed: not a failure), "duplicates (within and across sections): none", no role line without bullets (Delbomblr listed as "not rendered"), confidentiality ok, PASS.
+
+Test:
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run e2e 2>&1 | grep -v "^\[CareerOS AI\]"'
+```
+Expect step 6: "cover letter has no forbidden term after substitution" PASS (or a refusal naming the term: never a staged draft with one).
+
+Sources:
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run probe:sources'
+```
+Expect Workday (Salesforce) on salesforce.wd12.myworkdayjobs.com, and Remote OK and Jobicy each with their time. The Muse is gone. A probe never counts towards pausing.
+
+One-off LinkedIn repair (lists first; applies only the numbers you approve):
+```
+su - careeros -c 'cd /home/careeros/app && npm run repair:linkedin -- raunaq1509@gmail.com'
+su - careeros -c 'cd /home/careeros/app && npm run repair:linkedin -- raunaq1509@gmail.com --apply 1'
+```
