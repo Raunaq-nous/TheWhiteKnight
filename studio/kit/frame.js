@@ -1,0 +1,6 @@
+// The strip along the top and the wrapper for inner pages, shared by every tool. Each tool dresses them in its own shell.css.
+import { html, Icon, Body, useState, useEffect } from './tool.js';
+export const Top = ({ tool, c, cases = tool.cases, step, home, sub = () => '' }) => { const [menu, setMenu] = useState(false); useEffect(() => { setMenu(false); }, [c.id, step]); const L = (id, t) => html`<a class=${`lnk ${(step || '') === id ? 'on' : ''}`} href=${`#/${c.id}${id ? '/' + id : ''}`}>${t}</a>`;
+  return html`<header class="top"><a class="brand" href="#/"><${tool.Mark}/>${tool.name}</a><div class="who"><button aria-expanded=${menu} onClick=${() => setMenu(!menu)}>${c.title}<${Icon} n="down" s=${15}/></button>${menu && html`<div class="menu rise">${cases.map((x) => html`<a href=${`#/${x.id}`} class=${x.id === c.id ? 'on' : ''}>${x.title}<small>${sub(x)}</small></a>`)}</div>`}</div><span class="sp"></span>${L('', home)}${tool.steps.map((x) => L(x.id, x.label))}${L('system', 'How it works')}<a class="lnk" href=${tool.classic.href}>${tool.classic.label}</a></header>`; };
+export const Leaf = ({ scroll = 0, children, ...p }) => html`<main class="leaf"><div style=${scroll ? { transform: `translateY(${-scroll}px)` } : null}><${Body} ...${p}/>${children}</div></main>`;
+export const scroll = () => scrollTo(0, 0);

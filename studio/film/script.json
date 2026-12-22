@@ -1,0 +1,9 @@
+{"voice":{"bf_emma":0.55,"am_michael":0.45},"speed":0.97,"scenes":[
+{"id":"shore","lead":0.9,"tail":0.7,"lines":[["Noor has taught maths for eight years. Now she wants to do something else.",0.94,0.4],["But every job looks so far away.",0.92]]},
+{"id":"title","lead":0.4,"tail":0.7,"lines":[["This is Next Move.",0.9]]},
+{"id":"near","lead":0.3,"tail":0.6,"lines":[["It puts every job on the water. The nearer the stone, the more of it she can already do.",0.94]]},
+{"id":"one","lead":0.3,"tail":0.8,"lines":[["And one is close. They want somebody to write a course.",0.95,0.3],["She wrote one. Five schools use it.",0.92]]},
+{"id":"miss","lead":0.4,"tail":0.8,"lines":[["One thing is missing. She has never filmed a lesson. So the letter says that too.",0.95,0.3],["Nothing is made up. And nothing is sent until she says yes.",0.93]]},
+{"id":"monday","lead":0.4,"tail":0.8,"lines":[["Still not sure? Try a Monday first.",0.93]]},
+{"id":"jump","lead":0.4,"tail":2.4,"lines":[["Then jump.",0.88]]},
+{"id":"end","lead":0.5,"tail":2.4,"lines":[["Next Move. Find the one worth the jump.",0.91]]}]}
