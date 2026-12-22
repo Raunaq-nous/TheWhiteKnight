@@ -1,0 +1,6 @@
+import { CASES } from './data/people.js'; import * as J from './jump.js';
+let bad = 0; const ok = (v, t) => { console.log(v ? 'PASS' : 'FAIL', t); if (!v) bad++; };
+for (const c of CASES) { console.log('  ', c.jobs.map((j) => `${j.t} ${J.fit(j)}`).join(', ')); const b = J.best(c); ok(b === 0, 'the first job is the one to go for'); ok(J.best(c, 5) === -1, 'with no reach there is nothing to jump to'); ok(c.jobs.every((j) => j.needs.every((n) => !n[2] || c.facts[n[2]])), 'every match points at a real fact'); ok(c.jobs.every((j) => J.cv(c, j).length === Object.keys(c.facts).length && J.cv(c, j).every((l) => l.text === c.facts[l.k][0])), 'a new order, never a new claim');
+  for (const j of c.jobs) if (j.needs.some((n) => n[2] && !n[3])) console.log('     ', J.words(c, j).letter.join(' ')); ok(c.jobs.every((j) => !j.needs.some((n) => n[2] && !n[3]) || !/undefined|\u2014/.test(JSON.stringify(J.words(c, j)))), 'the words are whole'); }
+const c = CASES[0], h = J.hear(c, 'Second round with Harbour Learning on Tuesday'); ok(h.i === 0 && h.st === 2 && h.when === 'Tuesday', 'it hears a second round'); ok(J.hear(c, 'City Museum said no, sorry').st === 4 && J.hear(c, 'City Museum said no').i === 1, 'it hears a no'); ok(J.hear(c, 'It rained').i === -1, 'it does not guess');
+process.exit(bad ? 1 : 0);

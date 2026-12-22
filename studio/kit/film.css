@@ -1,0 +1,10 @@
+body{overflow:hidden;background:var(--field)}
+#film{position:relative;width:1600px;height:900px;overflow:hidden;background:var(--field)}
+#film *{animation:none!important;transition:none!important}
+.sc{position:absolute;inset:0;overflow:hidden}
+.cam{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;will-change:transform}
+.ctr{position:absolute;inset:0;display:grid;place-items:center}
+.paper{position:absolute;inset:0;background:var(--paper)}
+.title{position:absolute;inset:0;text-align:center}
+.cur{position:absolute;left:0;top:0;z-index:50;filter:drop-shadow(0 3px 5px rgb(0 0 0/.22))}
+.held .app{height:100%}.held .canvas{padding:30px 48px}.solo .pic{margin-top:0}.solo .sec,.solo .facts,.solo .card:not(.keep){display:none}
