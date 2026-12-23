@@ -27,6 +27,7 @@ import { engagementContainment } from "../lib/resume-dedupe";
 import { bulletId } from "../lib/profile-bullets";
 import { runConfidentialityGate } from "../lib/resume-confidentiality";
 import { EXPERIENCE_CANDIDATES } from "./import-master-profile";
+import { ruleEmployerName } from "../lib/employer-alias";
 import profileRulesConfig from "../config/profile-rules.json";
 import type { Profile } from "../lib/profile";
 
@@ -48,8 +49,9 @@ export function sameEmployer(a: string, b: string): boolean {
   return namesMatch(a, b);
 }
 
-function importedTextsFor(company: string): string[] {
-  return EXPERIENCE_CANDIDATES.filter(c => sameEmployer(c.company, company)).flatMap(c => c.bullets);
+function importedTextsFor(company: string, roles: Profile["experience"]): string[] {
+  const named = ruleEmployerName(company, roles);
+  return EXPERIENCE_CANDIDATES.filter(c => sameEmployer(c.company, named)).flatMap(c => c.bullets);
 }
 
 /** Groups of 2+ experience entries that are the same employer under different spellings. */
@@ -62,10 +64,10 @@ export function duplicateEmployerEntries(profile: Profile): string[][] {
   return groups.filter(g => g.length > 1);
 }
 
-function toolViolations(text: string, company: string): AuditedBullet["toolViolations"] {
+function toolViolations(text: string, company: string, roles: Profile["experience"]): AuditedBullet["toolViolations"] {
   const out: AuditedBullet["toolViolations"] = [];
   for (const [tool, owner] of Object.entries(TOOL_PLACEMENT)) {
-    if (text.toLowerCase().includes(tool.toLowerCase()) && !sameEmployer(owner, company)) {
+    if (text.toLowerCase().includes(tool.toLowerCase()) && !sameEmployer(owner, ruleEmployerName(company, roles))) {
       out.push({ tool, belongsTo: owner });
     }
   }
@@ -73,8 +75,8 @@ function toolViolations(text: string, company: string): AuditedBullet["toolViola
 }
 
 /** Imported = recorded by the import/merge (importedBullets) OR identical to this employer's master-spec text. */
-export function isImportedBullet(entry: Profile["experience"][number], text: string): boolean {
-  return (entry.importedBullets ?? []).includes(text) || importedTextsFor(entry.company).includes(text);
+export function isImportedBullet(entry: Profile["experience"][number], text: string, roles: Profile["experience"] = [entry]): boolean {
+  return (entry.importedBullets ?? []).includes(text) || importedTextsFor(entry.company, roles).includes(text);
 }
 
 export function auditProfile(profile: Profile): AuditedBullet[] {
@@ -84,9 +86,9 @@ export function auditProfile(profile: Profile): AuditedBullet[] {
     // Superseded is judged ONLY against imported bullets actually present in
     // this live entry. Comparing against master-spec candidates flagged a
     // bullet's only copy as "superseded" by text that isn't in the profile.
-    const presentImported = texts.filter(t => isImportedBullet(e, t));
+    const presentImported = texts.filter(t => isImportedBullet(e, t, profile.experience));
     for (const text of texts) {
-      const origin = isImportedBullet(e, text) ? "imported" : "legacy";
+      const origin = isImportedBullet(e, text, profile.experience) ? "imported" : "legacy";
       let best: AuditedBullet["bestImportedMatch"] = null;
       if (origin === "legacy") {
         for (const cand of presentImported) {
@@ -99,7 +101,7 @@ export function auditProfile(profile: Profile): AuditedBullet[] {
         company: e.company,
         text,
         origin,
-        toolViolations: toolViolations(text, e.company),
+        toolViolations: toolViolations(text, e.company, profile.experience),
         forbiddenTerms: runConfidentialityGate(text).blockedTerms,
         bestImportedMatch: best,
         superseded: origin === "legacy" && !!best && best.containment >= SUPERSEDED_THRESHOLD,

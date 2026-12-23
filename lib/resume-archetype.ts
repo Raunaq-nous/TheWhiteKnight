@@ -125,7 +125,7 @@ const AI_ML_PHRASE = /\b(machine learning|ml engineer|software engineer|backend 
 const KEYWORD_RULES: { archetype: ResumeArchetype; pattern: RegExp; titlePattern?: RegExp }[] = [
   { archetype: "vc_investing", pattern: /\b(venture capital|vc associate|vc analyst|growth equity|investment associate|portfolio (?:company|management)|fund (?:manager|associate)|\bvc\b)\b/i },
   { archetype: "finance_ib", pattern: /\b(investment bank(?:ing)?|m&a|mergers (?:and|&) acquisitions|corporate finance|equity research|ib analyst|\bib\b)\b/i },
-  { archetype: "consulting", pattern: /\b(strategy consult(?:ing|ants?)?|management consult(?:ing|ants?)?|consulting services|mckinsey|consultancy(?:\s*&\s*company)?|bcg|boston consulting)\b/i },
+  { archetype: "consulting", pattern: /\b(strategy consult(?:ing|ants?)?|management consult(?:ing|ants?)?|consulting services|mckinsey|global strategy consultancy|bcg|boston consulting)\b/i },
   { archetype: "product", pattern: /\b(product manager|product management|\bpm\b(?!\s*\/))/i },
   { archetype: "ai_ml_engineering", pattern: AI_ML_PHRASE, titlePattern: AI_ML_TITLE },
 ];
@@ -168,11 +168,11 @@ export function detectResumeArchetype(profile: Profile, app: Application, overri
 // "management consult" phrasing). Those generic phrases describe general
 // consulting (Accenture, Big 4, MNC advisory), not MBB specifically, and
 // per the research basis for this page-count rule, consulting defaults to
-// general — only an actual McKinsey/Global Strategy Consultancy/BCG match should invoke the
+// general — only an actual McKinsey/BCG match should invoke the
 // MBB one-page convention.
-const MBB_PATTERN = /\b(mckinsey|consultancy(?:\s*&\s*company)?|bcg|boston consulting)\b/i;
+const MBB_PATTERN = /\b(mckinsey|global strategy consultancy|bcg|boston consulting)\b/i;
 
-/** Is this application's target specifically an MBB firm (McKinsey/Global Strategy Consultancy/BCG)? */
+/** Is this application's target specifically an MBB firm (McKinsey/BCG)? */
 export function isMbbConsulting(app: Application): boolean {
   const haystack = [
     app.role ?? "",

@@ -49,6 +49,7 @@ import { evidenceFor } from "./resume-skills";
 import { namesMatch } from "./profile-merge";
 import { isConfirmedSideBuild, sameEngagementAcross } from "./project-kind";
 import { repairEmDashes } from "./confidentiality-rules";
+import { ruleEmployerName } from "./employer-alias";
 import profileRulesConfig from "../config/profile-rules.json";
 
 export type ResumeLinkT = ResumeLink;
@@ -237,8 +238,9 @@ type FloorsConfig = { roles?: Record<string, FloorRule>; _default?: FloorRule; b
 const FLOORS: FloorsConfig = (profileRulesConfig as { resumeFloors?: FloorsConfig }).resumeFloors ?? {};
 
 /** The floor for a role (config resumeFloors, matched by company name), else the default of 2. */
-export function floorFor(company: string): FloorRule {
-  const hit = Object.entries(FLOORS.roles ?? {}).find(([name]) => namesMatch(name, company));
+export function floorFor(company: string, roles?: { company: string; tenure?: string | null; current?: boolean }[]): FloorRule {
+  const named = ruleEmployerName(company, roles);
+  const hit = Object.entries(FLOORS.roles ?? {}).find(([name]) => namesMatch(name, named));
   return hit ? hit[1] : (FLOORS._default ?? { total: 2 });
 }
 export const BUILDS_FLOOR = FLOORS.builds ?? MIN_BUILDS;
@@ -419,8 +421,8 @@ function reorder(experience: ResumeExperienceEntry[]): ResumeExperienceEntry[] {
 }
 
 /** The floor bullets for one role: per category when the floor names categories, else the top N. */
-function pickFloor(role: ExperienceEntry, mine: Candidate[], chosen: Candidate[]): Candidate[] {
-  const rule = floorFor(role.company);
+function pickFloor(role: ExperienceEntry, mine: Candidate[], chosen: Candidate[], roles: ExperienceEntry[]): Candidate[] {
+  const rule = floorFor(role.company, roles);
   const out: Candidate[] = [];
   const ok = (c: Candidate) => !out.includes(c) && ![...chosen, ...out].some(x => isSameEngagement(x.text, c.text));
   const take = (pool: Candidate[], n: number) => { for (const c of pool) { if (out.filter(x => pool.includes(x)).length >= n) break; if (ok(c)) out.push(c); } };
@@ -457,7 +459,7 @@ export function assembleResume(input: AssembleInput): AssembleResult {
   const chosen: Candidate[] = [];
   const floorIds = new Set<string>();
   for (const role of roles) {
-    for (const c of pickFloor(role, pool.filter(x => x.company === role.company), chosen)) { chosen.push(c); floorIds.add(c.id); }
+    for (const c of pickFloor(role, pool.filter(x => x.company === role.company), chosen, profile.experience)) { chosen.push(c); floorIds.add(c.id); }
   }
 
   const header = headerFromProfile(profile);

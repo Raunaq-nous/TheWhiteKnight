@@ -62,8 +62,8 @@ describe("bulletId", () => {
   });
 
   it("is insensitive to leading/trailing whitespace and case in the source id", () => {
-    const a = bulletId("experience", "Global Strategy Consultancy", "Delivered results");
-    const b = bulletId("experience", "  consultancy & company  ", "Delivered results");
+    const a = bulletId("experience", "Global Strategy Consultancy & Company", "Delivered results");
+    const b = bulletId("experience", "  global strategy consultancy & company  ", "Delivered results");
     expect(a).toBe(b);
   });
 });

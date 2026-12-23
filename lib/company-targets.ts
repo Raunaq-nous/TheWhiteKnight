@@ -23,7 +23,6 @@ export type CompanyTarget = {
 const CONSULTING_GLOBAL: CompanyTarget[] = [
   { id: "mckinsey", name: "McKinsey & Company", region: ["global", "middle-east", "apac", "india"], sector: "consulting", ats: "workday", careersUrl: "https://www.mckinsey.com/careers", enabled: true },
   { id: "bcg", name: "Boston Consulting Group", region: ["global", "middle-east", "apac", "india"], sector: "consulting", ats: "custom", careersUrl: "https://careers.bcg.com", enabled: true },
-  { id: "consultancy", name: "Global Strategy Consultancy", region: ["global", "middle-east", "apac", "india"], sector: "consulting", ats: "workday", careersUrl: "https://www.consultancy.com/careers", enabled: true },
   { id: "kearney", name: "Kearney", region: ["global", "middle-east", "apac", "india"], sector: "consulting", ats: "workday", careersUrl: "https://www.kearney.com/careers", enabled: true },
   { id: "oliver-wyman", name: "Oliver Wyman", region: ["global", "middle-east", "apac"], sector: "consulting", ats: "workday", careersUrl: "https://www.oliverwyman.com/careers.html", enabled: true },
   { id: "strategy-and", name: "Strategy& (PwC)", region: ["global", "middle-east", "apac", "india"], sector: "consulting", ats: "workday", careersUrl: "https://www.strategyand.pwc.com/careers", enabled: true },

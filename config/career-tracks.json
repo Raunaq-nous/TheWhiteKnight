@@ -46,7 +46,7 @@
       "evaluationFormats": [
         "case interview",
         "behavioural rounds",
-        "AI-enabled case components (McKinsey Lilli, BCG live-case LLM access, Global Strategy Consultancy AI component)",
+        "AI-enabled case components (McKinsey Lilli, BCG live-case LLM access)",
         "technical screen for AI units"
       ],
       "sourcing": {
@@ -62,7 +62,6 @@
         "companies": [
           "McKinsey",
           "Boston Consulting Group",
-          "Global Strategy Consultancy and Company",
           "Accenture",
           "Deloitte",
           "PwC",

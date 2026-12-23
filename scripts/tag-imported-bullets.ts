@@ -28,7 +28,7 @@ export function planTagging(profile: Profile, ids: string[], forced?: BulletCate
   const items: TagPlan["items"] = [];
   const found = new Set<string>();
   for (const e of profile.experience) {
-    const spec = specTagsFor(e.company) ?? {};
+    const spec = specTagsFor(e.company, profile.experience) ?? {};
     for (const text of splitBullets(e.bullets)) {
       const id = bulletId("experience", e.company, text);
       if (!ids.includes(id)) continue;

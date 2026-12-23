@@ -46,7 +46,7 @@ describe("runToolPlacementGate", () => {
   it("matches the employer loosely — '&' vs 'and', case-insensitive", () => {
     const content = baseContent({
       experience: [{
-        company: "CONSULTANCY & COMPANY", role: "Project Leader", tenure: "2025 - Present", location: "",
+        company: "GLOBAL STRATEGY CONSULTANCY & COMPANY", role: "Project Leader", tenure: "2025 - Present", location: "",
         bullets: [{ sourceBulletId: "b1", text: "Deployed a Portfolio and project intelligence cockpit for a client.", priority: 1 }],
       }],
     });

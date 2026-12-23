@@ -132,7 +132,7 @@ export async function generateResumeContent(
     summary: model.summary ?? "",
     orders: { builds: model.buildOrder, sectors: model.sectorOrder, skills: model.skillOrder },
     isTextAllowed,
-    violatesPlacement: violatesToolPlacement,
+    violatesPlacement: (text, company) => violatesToolPlacement(text, company, profile.experience),
     boost: aiJd ? (text: string) => (isAiLeadBullet(text) ? 15 : 0) : undefined,
   });
   const withModelFields: ResumeContent = {
@@ -232,7 +232,7 @@ export async function refineResumeContent(
     summary: model.summary ?? current.summary ?? "",
     orders: { builds: model.buildOrder, sectors: model.sectorOrder, skills: model.skillOrder },
     isTextAllowed,
-    violatesPlacement: violatesToolPlacement,
+    violatesPlacement: (text, company) => violatesToolPlacement(text, company, profile.experience),
     boost: aiJd ? (text: string) => (isAiLeadBullet(text) ? 15 : 0) : undefined,
     excludedIds: new Set(current.excludedBulletIds ?? []),
   });

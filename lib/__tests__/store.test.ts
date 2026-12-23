@@ -7,9 +7,9 @@ describe("generateSlug", () => {
   });
 
   it("collapses consecutive special characters to a single hyphen", () => {
-    // "Global Strategy Consultancy" — the " & " (space+ampersand+space) is one run of non-alphanumeric chars,
+    // "Brand & Company" — the " & " (space+ampersand+space) is one run of non-alphanumeric chars,
     // so the + quantifier collapses it to a single hyphen.
-    expect(generateSlug("Global Strategy Consultancy", "Associate Consultant"))
+    expect(generateSlug("Brand & Company", "Associate Consultant"))
       .toBe("brand-company-associate-consultant");
   });
 

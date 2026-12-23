@@ -39,6 +39,7 @@ import {
   CandidateExperience, CandidateEducation, CandidatePublication, CandidateCertification, CandidateSkillGroup,
 } from "../lib/profile-merge";
 import type { Profile, BulletCategory } from "../lib/profile";
+import { currentEmployerIn, ruleEmployerName, CURRENT_EMPLOYER_LABEL } from "../lib/employer-alias";
 
 // ---------------------------------------------------------------------------
 // PART 4 — CAREER ARC, transcribed verbatim from docs/MASTER-PROFILE-SPEC.md.
@@ -229,8 +230,9 @@ export function buildExtraction(): ExtractedProfileData {
 
 /** Applies bulletTags for a freshly-added experience entry (the diff engine's applyMergeDiffItem has no concept of tags — this is the one piece of glue this script itself owns). */
 /** The master-spec tags for an employer, matched by name ("Global Strategy Consultancy" finds "Global Strategy Consultancy and Company"). */
-export function specTagsFor(company: string): Record<string, BulletCategory> | undefined {
-  const key = Object.keys(BULLET_TAGS_BY_COMPANY).find(k => namesMatch(k, company));
+export function specTagsFor(company: string, roles?: Profile["experience"]): Record<string, BulletCategory> | undefined {
+  const named = ruleEmployerName(company, roles);
+  const key = Object.keys(BULLET_TAGS_BY_COMPANY).find(k => namesMatch(k, named));
   return key ? BULLET_TAGS_BY_COMPANY[key] : undefined;
 }
 
@@ -241,7 +243,7 @@ export function applyBulletTags(profile: Profile): Profile {
       // Matched by name, not exact string: after the "&"/"and" matcher fix an
       // import can enrich "Global Strategy Consultancy" with "Global Strategy Consultancy and Company" bullets,
       // and an exact lookup would silently tag none of them.
-      const tags = specTagsFor(e.company);
+      const tags = specTagsFor(e.company, profile.experience);
       if (!tags) return e;
       // Only tag bullets that are ACTUALLY present in this entry's text —
       // never invents a tag for text that isn't there.
@@ -267,7 +269,10 @@ function main() {
   }
 
   const existing = profileRepo.get(userEmail) ?? getSeedProfile();
-  const extraction = buildExtraction();
+  // The candidates name the current employer by its neutral label; use the profile's own name so the import enriches that role.
+  const current = currentEmployerIn(existing.experience);
+  const built = buildExtraction();
+  const extraction = { ...built, experience: (built.experience ?? []).map(e => (current && e.company === CURRENT_EMPLOYER_LABEL ? { ...e, company: current } : e)) };
   const diff = diffExtractionAgainstProfile(extraction, existing);
 
   console.log(`\n=== Master profile import — ${apply ? "APPLYING" : "DRY RUN"} for ${userEmail} ===\n`);

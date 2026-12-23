@@ -25,6 +25,7 @@ import { join } from "node:path";
 import type { ResumeContent } from "./resume-schema";
 import type { Profile } from "./profile";
 import { buildResumePlan, planNodeText } from "./resume-structure";
+import { ruleEmployerName } from "./employer-alias";
 import { listProfileBullets } from "./profile-bullets";
 import { escapeRegExp, rulePattern, ruleApplies, termLabel as sharedTermLabel, repairEmDashes } from "./confidentiality-rules";
 
@@ -200,13 +201,13 @@ function buildNormalizedLocationMap(employerLocations: Record<string, string>): 
  * not in the config is left untouched (this is a hard-coded correction
  * list, not a validator).
  */
-export function enforceEmployerLocations<T extends { company: string; location?: string | null }>(
+export function enforceEmployerLocations<T extends { company: string; location?: string | null; tenure?: string | null; current?: boolean }>(
   entries: T[],
   config: ProfileRulesConfig = loadProfileRulesConfig(),
 ): T[] {
   const locationMap = buildNormalizedLocationMap(config.employerLocations);
   return entries.map(e => {
-    const canonical = locationMap.get(normalizeCompanyName(e.company));
+    const canonical = locationMap.get(normalizeCompanyName(e.company)) ?? locationMap.get(normalizeCompanyName(ruleEmployerName(e.company, entries)));
     return canonical ? { ...e, location: canonical } : e;
   });
 }

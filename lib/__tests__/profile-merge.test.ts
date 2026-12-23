@@ -32,7 +32,7 @@ function baseProfile(overrides: Partial<Profile> = {}): Profile {
 
 describe("normalizeName / namesMatch", () => {
   it("strips corporate suffixes and punctuation", () => {
-    expect(normalizeName("Global Strategy Consultancy")).toBe("consultancy");
+    expect(normalizeName("Global Strategy Consultancy, Co.")).toBe("global strategy consultancy");
     expect(normalizeName("Acme Inc.")).toBe("acme");
   });
 

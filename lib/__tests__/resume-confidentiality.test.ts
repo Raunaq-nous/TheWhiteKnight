@@ -203,7 +203,7 @@ describe("enforceEmployerLocations", () => {
   });
 
   it("matches regardless of '&' vs 'and' and case", () => {
-    const entries = [{ company: "CONSULTANCY & COMPANY", location: "Mumbai" }];
+    const entries = [{ company: "GLOBAL STRATEGY CONSULTANCY & COMPANY", location: "Mumbai" }];
     const result = enforceEmployerLocations(entries, testConfig());
     expect(result[0].location).toBe("Gurgaon");
   });

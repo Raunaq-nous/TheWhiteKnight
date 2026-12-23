@@ -15,7 +15,7 @@ function messy(): Profile {
     experience: [
       ...p.experience.map((e, i) => (i === 1 ? { ...e, bullets: `${e.bullets}\nShaped high-stakes investment decisions for a port operator board.\nAdvised a nuclear utility on capital readiness.` } : e)),
       // An unexpected sixth role: a second entry for an employer already in the profile.
-      { id: "dup", company: "Global Strategy Consultancy", role: "Consultant", tenure: "2024 - 2025", location: "Gurugram", current: false, bullets: "" },
+      { id: "dup", company: "Global Strategy Consultancy & Company", role: "Consultant", tenure: "2024 - 2025", location: "Gurugram", current: false, bullets: "" },
     ],
     education: [{ ...p.education[0], achievements: `${SAT}\n${SAT.replace("co-authoring", "and co-authored")}\nLed the debate team — national finalist.` }],
     sectorExperience: [],
@@ -28,7 +28,7 @@ describe("item 7: profile health check", () => {
     const r = profileHealth(messy());
     expect(r.roles.map(x => `${x.company} | ${x.title} | ${x.dates}`)).toEqual([
       "Global Strategy Consultancy and Company | Project Leader | Jun 2025 - Present",
-      "Global Strategy Consultancy | Consultant | 2024 - 2025",
+      "Global Strategy Consultancy & Company | Consultant | 2024 - 2025",
       "Aranca | Engagement Lead, Growth Advisory | Mar 2022 - Jun 2025",
       "Evalueserve | Business Analyst, Insights and Intelligence | Oct 2020 - Nov 2021",
       "Tecnova India | Strategy Analyst | Jul 2019 - Oct 2020",

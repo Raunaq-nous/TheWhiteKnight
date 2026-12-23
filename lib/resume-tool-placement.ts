@@ -19,6 +19,7 @@
 
 import type { ResumeContent } from "./resume-schema";
 import type { TargetArchetypeKey } from "./resume-archetype";
+import { ruleEmployerName } from "./employer-alias";
 import profileRulesConfig from "../config/profile-rules.json";
 
 type ToolPlacementConfigShape = {
@@ -36,6 +37,9 @@ function normalizeCompanyName(name: string): string {
     .trim();
 }
 
+
+/** The roles that say which employer is the current one: the full profile where it is at hand, else the resume itself. */
+export type PlacementRoles = { company: string; tenure?: string | null; current?: boolean }[];
 
 export type ToolPlacementViolation = {
   tool: string;
@@ -58,7 +62,7 @@ export type ToolPlacementGateResult = {
  * — see suppressSideBuilds above; toolPlacement names professional
  * employer-attributed builds).
  */
-export function runToolPlacementGate(content: ResumeContent): ToolPlacementGateResult {
+export function runToolPlacementGate(content: ResumeContent, roles: PlacementRoles = content.experience): ToolPlacementGateResult {
   const toolPlacement = CONFIG.toolPlacement ?? {};
   const violations: ToolPlacementViolation[] = [];
 
@@ -69,7 +73,7 @@ export function runToolPlacementGate(content: ResumeContent): ToolPlacementGateR
     for (const e of content.experience) {
       const hasTool = e.bullets.some(b => toolPattern.test(b.text));
       if (!hasTool) continue;
-      if (normalizeCompanyName(e.company) !== expectedNormalized) {
+      if (normalizeCompanyName(e.company) !== expectedNormalized && normalizeCompanyName(ruleEmployerName(e.company, roles)) !== expectedNormalized) {
         violations.push({ tool, expectedEmployer, foundUnder: e.company });
       }
     }
@@ -79,8 +83,8 @@ export function runToolPlacementGate(content: ResumeContent): ToolPlacementGateR
 }
 
 /** True when `text` names a build that config.toolPlacement assigns to an employer other than `company`. */
-export function violatesToolPlacement(text: string, company: string): boolean {
-  return !runToolPlacementGate({ experience: [{ company, role: "", tenure: "", bullets: [{ sourceBulletId: "", text, priority: 1 }] }] } as unknown as ResumeContent).ok;
+export function violatesToolPlacement(text: string, company: string, roles?: PlacementRoles): boolean {
+  return !runToolPlacementGate({ experience: [{ company, role: "", tenure: "", bullets: [{ sourceBulletId: "", text, priority: 1 }] }] } as unknown as ResumeContent, roles).ok;
 }
 
 export function toolPlacementGateFailureMessage(result: ToolPlacementGateResult): string {

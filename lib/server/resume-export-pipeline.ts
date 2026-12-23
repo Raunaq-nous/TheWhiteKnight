@@ -55,7 +55,7 @@ export async function runResumeExport(input: {
   const archetype = input.archetype ?? undefined;
   const isTextAllowed = (t: string) => resumeTextAllowed(t, archetype);
   const structured = input.profile
-    ? restructureContent(input.resumeContent, { profile: input.profile, isTextAllowed, violatesPlacement: violatesToolPlacement })
+    ? restructureContent(input.resumeContent, { profile: input.profile, isTextAllowed, violatesPlacement: (text, company) => violatesToolPlacement(text, company, input.profile?.experience) })
     : input.resumeContent;
 
   // Only a HARD failure blocks export: warnings travel with a successful one.
