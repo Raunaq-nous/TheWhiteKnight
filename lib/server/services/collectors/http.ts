@@ -1,4 +1,10 @@
 import "server-only";
+
+/** A company board that did not answer with postings. 404 = the company has no board at that name (it moved); never reported as "0 jobs". */
+export function boardError(ats: string, tenant: string, status: number | undefined): string {
+  return status === 404 ? `no ${ats} board called "${tenant}" (it may have moved)` : `${ats} answered HTTP ${status ?? "error"} for "${tenant}"`;
+}
+
 // A GET with a timeout and ONE retry: for keyless boards that sometimes time
 // out (Remote OK, Jobicy). Retries after a network error or timeout, or a
 // 5xx/429 answer; a 4xx is returned at once.

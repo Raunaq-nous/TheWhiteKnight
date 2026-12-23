@@ -1,0 +1,96 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { AI_ROLE_FAMILY_LABEL, type AiRoleFamily } from "../lib/ai-roles";
+import { JOB_SITES, JOB_SITE_ACCESS_LABEL } from "../lib/job-sites";
+import { getModelSettings } from "../lib/model-settings";
+
+type Role = { url: string; title: string; company: string; location?: string; publishedDate?: string; family: AiRoleFamily; fit: number; inPlace: boolean; inPipeline: boolean };
+type Board = { company: string; board: string; postings: number; matched: number; error?: string };
+type Search = { ranAt: string; roles: Role[]; boards: Board[] };
+type Result = { url: string; company: string; title: string; saved: boolean; score?: number; recommendation?: string; reason?: string };
+
+const MAX_PICK = 10;
+const mono = { fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--text-tertiary)" } as const;
+const box = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 } as const;
+
+/** AI deployment, strategy and transformation roles from every target company's own board; chosen ones are scored and added to the pipeline. */
+export function AiRolesPanel() {
+  const [search, setSearch] = useState<Search | null>(null);
+  const [busy, setBusy] = useState<"" | "find" | "save">("");
+  const [error, setError] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [results, setResults] = useState<Result[]>([]);
+  const [everywhere, setEverywhere] = useState(false);
+  const [limit, setLimit] = useState(30);
+
+  useEffect(() => { fetch("/api/jobs/ai-roles").then(r => r.json()).then(d => setSearch(d.search ?? null)).catch(() => {}); }, []);
+
+  const post = async (body: object, kind: "find" | "save") => {
+    setBusy(kind); setError("");
+    try {
+      const res = await fetch("/api/jobs/ai-roles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "The search failed");
+      setSearch(data.search);
+      if (data.results) { setResults(data.results); setPicked(new Set()); }
+    } catch (e) { setError((e as Error).message); } finally { setBusy(""); }
+  };
+  const save = () => {
+    const s = getModelSettings();
+    void post({ action: "save", urls: [...picked], providerSettings: s.provider !== "together" ? { provider: s.provider, model: s.model, apiKey: s.apiKey } : undefined }, "save");
+  };
+  const toggle = (url: string) => setPicked(prev => {
+    const next = new Set(prev);
+    if (next.has(url)) next.delete(url); else if (next.size < MAX_PICK) next.add(url);
+    return next;
+  });
+
+  const roles = useMemo(() => (search?.roles ?? []).filter(r => everywhere || r.inPlace), [search, everywhere]);
+  const failed = (search?.boards ?? []).filter(b => b.error);
+
+  return (
+    <>
+      <section style={box}>
+        <div className="label" style={{ marginBottom: 8 }}>AI ROLES AT YOUR TARGET COMPANIES</div>
+        <p style={{ fontSize: "0.8125rem", color: "var(--text-secondary)", marginBottom: 12 }}>
+          Reads each company&apos;s own job board for AI deployment, strategy and transformation roles. Choose up to {MAX_PICK} to score and add to your pipeline.
+        </p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <button className="btn btn-primary" onClick={() => post({ action: "find" }, "find")} disabled={!!busy}>{busy === "find" ? "READING BOARDS..." : search ? "SEARCH AGAIN" : "FIND ROLES"}</button>
+          {picked.size > 0 && <button className="btn" onClick={save} disabled={!!busy}>{busy === "save" ? "SCORING..." : `SCORE AND ADD ${picked.size}`}</button>}
+          {search && <label style={{ ...mono, display: "flex", gap: 6, alignItems: "center" }}><input type="checkbox" checked={everywhere} onChange={e => setEverywhere(e.target.checked)} /> Show roles outside my locations</label>}
+        </div>
+        {error && <div role="alert" style={{ ...mono, color: "var(--error)", marginTop: 10 }}>{error}</div>}
+        {results.length > 0 && <div role="status" style={{ marginTop: 12 }}>{results.map(r => (
+          <div key={r.url} style={{ ...mono, color: r.saved ? "var(--success)" : "var(--error)" }}>{r.company}: {r.title}. {r.saved ? (r.score !== undefined ? `Added, ${r.score}/10, ${r.recommendation}.` : `Added; ${r.reason}.`) : `Not added: ${r.reason}.`}</div>
+        ))}</div>}
+        {search && <div style={{ ...mono, margin: "12px 0" }}>{search.boards.length} boards read {new Date(search.ranAt).toLocaleString()}. {search.roles.filter(r => r.inPlace).length} roles in your locations, {search.roles.length} in all.</div>}
+        {roles.slice(0, limit).map(r => (
+          <label key={r.url} style={{ display: "flex", gap: 10, padding: "10px 0", borderTop: "1px solid var(--border-light)", alignItems: "flex-start", cursor: r.inPipeline ? "default" : "pointer" }}>
+            <input type="checkbox" checked={picked.has(r.url)} disabled={r.inPipeline || !!busy} onChange={() => toggle(r.url)} style={{ marginTop: 3 }} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ fontSize: "0.8125rem", color: "var(--text-primary)" }}><strong>{r.company}</strong> {r.title}</span>
+              <span style={{ ...mono, display: "block", marginTop: 2 }}>{r.location ?? "Location not stated"} · {AI_ROLE_FAMILY_LABEL[r.family]}{r.publishedDate ? ` · ${new Date(r.publishedDate).toLocaleDateString()}` : ""}{r.inPipeline ? " · in your pipeline" : ""}</span>
+            </span>
+            <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ ...mono, color: "var(--accent)" }}>OPEN</a>
+          </label>
+        ))}
+        {roles.length > limit && <button className="btn" style={{ marginTop: 10 }} onClick={() => setLimit(limit + 50)}>SHOW MORE ({roles.length - limit})</button>}
+        {failed.length > 0 && <details style={{ ...mono, marginTop: 12 }}><summary>{failed.length} boards could not be read</summary>{failed.map(b => <div key={b.board}>{b.company}: {b.error}</div>)}</details>}
+      </section>
+      <section style={box}>
+        <div className="label" style={{ marginBottom: 8 }}>OTHER JOB SITES, AND HOW TO APPLY</div>
+        {JOB_SITES.map(s => (
+          <div key={s.name} style={{ padding: "10px 0", borderTop: "1px solid var(--border-light)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+              <a href={s.url} target={s.url.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" style={{ fontSize: "0.8125rem", color: "var(--accent)" }}>{s.name}</a>
+              <span style={mono}>{JOB_SITE_ACCESS_LABEL[s.access].toUpperCase()}</span>
+            </div>
+            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)", marginTop: 4, lineHeight: 1.5 }}>{s.why} <strong>How to apply:</strong> {s.apply}</div>
+          </div>
+        ))}
+      </section>
+    </>
+  );
+}

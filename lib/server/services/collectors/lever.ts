@@ -1,11 +1,12 @@
 import "server-only";
+import { boardError, fetchWithRetry } from "./http";
 import type { CollectorInput, CollectorResult, JobCollector } from "./types";
 
 // Public Lever job-board API. No key required.
 async function fetchLever(tenant: string, companyName: string): Promise<CollectorResult> {
   try {
-    const res = await fetch(`https://api.lever.co/v0/postings/${tenant}?mode=json`, { cache: "no-store" });
-    if (!res.ok) return { jobs: [] };
+    const res = await fetchWithRetry(`https://api.lever.co/v0/postings/${encodeURIComponent(tenant)}?mode=json`, { cache: "no-store" }, { timeoutMs: 45_000 });
+    if (!res.ok) return { jobs: [], error: boardError("Lever", tenant, res.status) };
     const data = await res.json();
     return {
       jobs: (data ?? []).map((j: any) => ({

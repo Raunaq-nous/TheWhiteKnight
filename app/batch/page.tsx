@@ -1,5 +1,6 @@
 "use client";
 
+import { AiRolesPanel } from "../ai-roles-panel";
 import { useState, useEffect, useMemo } from "react";
 import type { JobSource } from "../../lib/job-sources";
 import Link from "next/link";
@@ -149,6 +150,7 @@ export default function BatchPage() {
           <button className="btn" onClick={() => setTab("paste")} style={{ borderColor: tab === "paste" ? "var(--accent)" : "var(--border)", color: tab === "paste" ? "var(--accent)" : "var(--text-secondary)" }}>PASTE LIST</button>
         </div>
 
+        {tab === "scan" && <AiRolesPanel />}
         {tab === "scan" && (
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
             <div className="label" style={{ marginBottom: 12 }}>SCAN PORTALS FOR JOBS</div>

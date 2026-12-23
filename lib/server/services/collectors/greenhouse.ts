@@ -1,4 +1,5 @@
 import "server-only";
+import { boardError, fetchWithRetry } from "./http";
 import type { CollectorInput, CollectorResult, JobCollector } from "./types";
 
 // Public Greenhouse ATS job-board API. No key required.
@@ -7,8 +8,8 @@ async function fetchGreenhouse(tenant: string, companyName: string): Promise<Col
     // content=true is required by Greenhouse's public API for the full job
     // description to be included at all — without it, `content` is always
     // absent. Purely additive: does not change which jobs are returned.
-    const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${tenant}/jobs?content=true`, { cache: "no-store" });
-    if (!res.ok) return { jobs: [] };
+    const res = await fetchWithRetry(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(tenant)}/jobs?content=true`, { cache: "no-store" }, { timeoutMs: 45_000 });
+    if (!res.ok) return { jobs: [], error: boardError("Greenhouse", tenant, res.status) };
     const data = await res.json();
     return {
       jobs: (data.jobs ?? []).map((j: any) => ({

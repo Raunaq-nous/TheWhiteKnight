@@ -1,0 +1,173 @@
+import "server-only";
+// FIND AI ROLES: reads the public board of every enabled target company,
+// keeps the postings whose title is AI deployment, strategy or
+// transformation work (lib/ai-roles.ts, no model call), and marks which are
+// in a place the profile is open to. Chosen ones are then scored with the
+// app's scorer and saved to the pipeline as "sourced". Nothing is applied to
+// or sent.
+
+import { randomUUID } from "crypto";
+import { matchAiRole, type AiRoleFamily } from "../../ai-roles";
+import type { CompanyTarget } from "../../company-targets";
+import { htmlToText } from "../../jd-fetch";
+import type { Profile } from "../../profile";
+import type { Application } from "../../store";
+import type { ProviderSettings } from "../../ai-client";
+import { applicationRepo, profileRepo, settingsRepo } from "../repositories";
+import { getUserSingleton, setUserSingleton } from "../user-singletons";
+import { ATS_COLLECTORS, hackerNewsCollector, type JobCollector, type JobResult } from "./collectors";
+import type { JobSource } from "../../job-sources";
+import { isDuplicateJob } from "./automation-service";
+import { scoreJob } from "./scoring-service";
+import { annotateApplication } from "./track-service";
+import { fetchJdText } from "./jd-fetch-service";
+
+const KEY = "ai_role_search";
+const CONCURRENCY = 6;
+const MAX_KEPT = 250;
+const JD_CHARS = 14_000;
+export const MAX_SAVE = 10;
+
+export type FoundRole = {
+  url: string; title: string; company: string; location?: string; source: JobSource; publishedDate?: string;
+  family: AiRoleFamily; fit: number;
+  /** True when the posting's location is one the profile is open to (or remote / not stated). */
+  inPlace: boolean;
+};
+export type BoardReport = { company: string; board: string; postings: number; matched: number; error?: string };
+export type AiRoleSearch = { ranAt: string; roles: FoundRole[]; boards: BoardReport[] };
+type Saved = AiRoleSearch & { jd: Record<string, string> };
+
+/** In a place the profile is open to. "Remote" alone counts; "Remote - US" counts only for someone open to the US. */
+export function isInPlace(location: string | undefined, profile: Pick<Profile, "location" | "locationsOpenTo">): boolean {
+  const open = `${profile.location ?? ""},${profile.locationsOpenTo ?? ""}`.toLowerCase().split(/[,/|;]+/).map(x => x.trim()).filter(x => x.length > 2 || x === "uk" || x === "us");
+  const loc = (location ?? "").toLowerCase();
+  const bare = loc.replace(/\b(remote|hybrid|on-?site|friendly|only|anywhere|worldwide|global)\b/g, " ").replace(/[^a-z]+/g, " ").trim();
+  if (!bare || !open.length || open.some(o => /^(remote )?(anywhere|worldwide|global)$|open to relocat/.test(o))) return true;
+  return open.some(o => new RegExp(`(^|[^a-z])${o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(loc));
+}
+
+const isAiCompany = (c: CompanyTarget) => c.sector === "ai-emerging";
+
+export async function findAiRoles(
+  input: { targets: CompanyTarget[]; profile: Profile; now?: Date },
+  collectors: Partial<Record<string, JobCollector>> = ATS_COLLECTORS,
+  hn: JobCollector | null = hackerNewsCollector,
+): Promise<{ search: AiRoleSearch; jobs: Map<string, JobResult> }> {
+  const now = input.now ?? new Date();
+  const boards: BoardReport[] = [];
+  const found = new Map<string, { job: JobResult; family: AiRoleFamily; fit: number }>();
+  const take = (jobs: JobResult[], company: string | undefined, aiCompany: boolean): number => {
+    let n = 0;
+    for (const job of jobs) {
+      const m = matchAiRole(job.title, { aiCompany });
+      if (!m || !job.url || found.has(job.url)) continue;
+      found.set(job.url, { job: { ...job, company: job.company ?? company }, ...m });
+      n++;
+    }
+    return n;
+  };
+
+  const queue: (() => Promise<void>)[] = input.targets.filter(c => c.enabled && collectors[c.ats]).flatMap(c => {
+    const tenant = c.atsTenant ?? (c.ats === "smartrecruiters" ? c.id : undefined);
+    // Workday needs a real Workday address; a marketing careers page is not a board.
+    const careersUrl = c.ats === "workday" && /myworkdayjobs\.com/.test(c.careersUrl) ? c.careersUrl : undefined;
+    if (!tenant && !careersUrl) return [];
+    return [async () => {
+      const r = await collectors[c.ats]!.collect({ tenant, careersUrl, companyName: c.name, query: "AI" });
+      boards.push({ company: c.name, board: `${c.ats}${tenant ? `:${tenant}` : ""}`, postings: r.jobs.length, matched: take(r.jobs, c.name, isAiCompany(c)), ...(r.error ? { error: r.error } : {}) });
+    }];
+  });
+  if (hn) queue.push(async () => {
+    const r = await hn.collect({});
+    // The thread is mostly startups, but not all AI: the title must say so itself.
+    boards.push({ company: "Hacker News: Who is hiring", board: "hackernews", postings: r.jobs.length, matched: take(r.jobs, undefined, false), ...(r.error ? { error: r.error } : {}) });
+  });
+  await Promise.all(Array.from({ length: CONCURRENCY }, async () => { for (let f = queue.shift(); f; f = queue.shift()) await f(); }));
+
+  const inPlace = new Set([...found.values()].filter(f => isInPlace(f.job.location, input.profile)).map(f => f.job.url));
+  const age = (d?: string) => (d ? now.getTime() - new Date(d).getTime() : Number.MAX_SAFE_INTEGER) || Number.MAX_SAFE_INTEGER;
+  const sorted = [...found.values()].sort((a, b) =>
+    Number(inPlace.has(b.job.url)) - Number(inPlace.has(a.job.url)) || b.fit - a.fit || age(a.job.publishedDate) - age(b.job.publishedDate));
+  // One company with many near-identical openings must not fill the list: past six, its others follow everyone else's.
+  const seen = new Map<string, number>();
+  const rank = new Map(sorted.map(f => { const n = (seen.get(f.job.company ?? "") ?? 0) + 1; seen.set(f.job.company ?? "", n); return [f.job.url, n > 6 ? 1 : 0] as const; }));
+  const kept = sorted
+    .sort((a, b) => Number(inPlace.has(b.job.url)) - Number(inPlace.has(a.job.url)) || rank.get(a.job.url)! - rank.get(b.job.url)!)
+    .slice(0, MAX_KEPT);
+  return {
+    search: {
+      ranAt: now.toISOString(),
+      roles: kept.map(({ job, family, fit }) => ({ url: job.url, title: job.title, company: job.company ?? "Unknown", location: job.location, source: job.source, publishedDate: job.publishedDate, family, fit, inPlace: inPlace.has(job.url) })),
+      boards: boards.sort((a, b) => b.matched - a.matched || a.company.localeCompare(b.company)),
+    },
+    jobs: new Map(kept.map(f => [f.job.url, f.job])),
+  };
+}
+
+/** Runs the search for a person and remembers the result (with each posting's text) for saving. */
+export async function runAiRoleSearch(userEmail: string): Promise<AiRoleSearch> {
+  const profile = profileRepo.get(userEmail);
+  if (!profile) throw new Error("Add your profile first");
+  const { search, jobs } = await findAiRoles({ targets: settingsRepo.getCompanyTargets(userEmail), profile });
+  const jd = Object.fromEntries([...jobs].map(([url, j]) => [url, j.descriptionHtml ? htmlToText(j.descriptionHtml).slice(0, JD_CHARS) : ""]));
+  setUserSingleton(userEmail, KEY, { ...search, jd } satisfies Saved);
+  return search;
+}
+
+export type AiRoleSearchView = AiRoleSearch & { roles: (FoundRole & { inPipeline: boolean })[] };
+
+export function withPipeline(userEmail: string, s: AiRoleSearch): AiRoleSearchView {
+  const apps = applicationRepo.list(userEmail);
+  return { ranAt: s.ranAt, boards: s.boards, roles: s.roles.map(r => ({ ...r, inPipeline: isDuplicateJob(apps, r) })) };
+}
+
+export function lastAiRoleSearch(userEmail: string): AiRoleSearchView | null {
+  const s = getUserSingleton<Saved>(userEmail, KEY);
+  return s ? withPipeline(userEmail, s) : null;
+}
+
+export type SaveResult = { url: string; company: string; title: string; saved: boolean; score?: number; recommendation?: string; reason?: string };
+
+/** Scores the chosen roles one by one and saves them. Only roles from the last search can be saved (a URL from the browser is a key, never fetched blindly). */
+export async function saveAiRoles(userEmail: string, urls: string[], providerSettings?: ProviderSettings): Promise<SaveResult[]> {
+  const s = getUserSingleton<Saved>(userEmail, KEY);
+  const profile = profileRepo.get(userEmail);
+  if (!s || !profile) throw new Error("Run the search first");
+  const buckets = settingsRepo.getBuckets(userEmail).map(b => ({ id: b.id, name: b.name, description: b.description }));
+  const out: SaveResult[] = [];
+  for (const url of [...new Set(urls)].slice(0, MAX_SAVE)) {
+    const role = s.roles.find(r => r.url === url);
+    if (!role) { out.push({ url, company: "", title: "", saved: false, reason: "not in the last search" }); continue; }
+    const base = { url, company: role.company, title: role.title };
+    if (isDuplicateJob(applicationRepo.list(userEmail), role)) { out.push({ ...base, saved: false, reason: "already in your pipeline" }); continue; }
+    let jdRaw = s.jd[url] ?? "";
+    if (jdRaw.length < 200) {
+      const fetched = await fetchJdText(url, { mode: "automated" }).catch(() => null);
+      if (fetched?.ok && fetched.text.trim()) jdRaw = fetched.text;
+    }
+    if (jdRaw.length < 200) { out.push({ ...base, saved: false, reason: "no job description could be read; open the posting and paste it" }); continue; }
+    const remote = /remote/i.test(role.location ?? "");
+    let score: Awaited<ReturnType<typeof scoreJob>> | null = null;
+    let why = "";
+    try {
+      score = await scoreJob({ jdText: jdRaw, company: role.company, role: role.title, location: role.location ?? "", seniority: "senior", sector: "AI", remote, buckets, profile, providerSettings });
+    } catch (e) { why = (e as Error).message; }
+    const at = new Date().toISOString();
+    const app: Application = {
+      id: randomUUID(),
+      slug: `${role.company.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${role.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+      company: role.company, role: role.title, location: role.location ?? "", remote, status: "sourced",
+      score: score?.totalScore ?? 0, bucket: score?.bucket ?? "unscored", bucketName: score?.bucketName ?? "Unscored (AI scoring failed)",
+      sector: "AI", seniority: "senior", sourceUrl: url, source: role.source, capturedAt: at.slice(0, 10), jdRaw, jdParsed: score?.parsed ?? null,
+      ...(score ? { afScore: { archetype: score.archetype, scores: score.scores, global: score.global, recommendation: score.recommendation, legitimacy: score.legitimacy } } : {}),
+      nextAction: score ? "Find the hiring manager and referrals before applying" : "AI scoring failed: score it again from the application page",
+      contacts: [], interviews: [], reminders: [], resumeVersions: [], notes: "Found on the company's own board by the AI role search.", emailEvents: [],
+      createdAt: at, updatedAt: at,
+    };
+    try { Object.assign(app, await annotateApplication(app, providerSettings, { useModel: false })); } catch { /* the track label is optional */ }
+    applicationRepo.save(userEmail, app);
+    out.push({ ...base, saved: true, ...(score ? { score: score.totalScore, recommendation: score.recommendationLabel } : { reason: `saved without a score: ${why}` }) });
+  }
+  return out;
+}

@@ -13,7 +13,7 @@ export type JobSource =
   // Aggregators with free tiers (optional keys, monthly budgets)
   | "serpapi" | "jsearch" | "adzuna" | "theirstack" | "jobspipe"
   // Keyless remote boards
-  | "remotive" | "arbeitnow" | "themuse" | "remoteok" | "weworkremotely" | "himalayas" | "jobicy"
+  | "remotive" | "arbeitnow" | "themuse" | "remoteok" | "weworkremotely" | "himalayas" | "jobicy" | "hackernews"
   // Job-alert emails (IMAP)
   | "alert-email"
   // Search (manual scans only; autopilot never calls Exa)
@@ -56,6 +56,7 @@ export const SOURCE_META: Record<JobSource, SourceMeta> = {
   weworkremotely: { label: "We Work Remotely", category: "remote-board", keyless: true },
   himalayas: { label: "Himalayas", category: "remote-board", keyless: true },
   jobicy: { label: "Jobicy", category: "remote-board", keyless: true },
+  hackernews: { label: "Hacker News: Who is hiring", category: "remote-board", keyless: true },
   "alert-email": { label: "Job-alert email", category: "alert-email", keyless: true },
   "exa-portal": { label: "Exa portal search", category: "search", keyless: false },
   "exa-company": { label: "Exa company search", category: "search", keyless: false },

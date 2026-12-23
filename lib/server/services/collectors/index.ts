@@ -24,6 +24,7 @@ import { remoteOkCollector } from "./remoteok";
 import { weWorkRemotelyCollector } from "./weworkremotely";
 import { himalayasCollector } from "./himalayas";
 import { jobicyCollector } from "./jobicy";
+import { hackerNewsCollector } from "./hackernews";
 import { isRestrictedJobHost } from "../jd-fetch-service";
 
 export type { JobResult, CollectorInput, CollectorResult, JobCollector, CompanyDomainHint } from "./types";
@@ -31,7 +32,7 @@ export { greenhouseCollector, ashbyCollector, leverCollector, smartRecruitersCol
 export {
   workdayCollector, workableCollector, recruiteeCollector, personioCollector, teamtailorCollector, ripplingCollector,
   serpApiCollector, jsearchCollector, theirStackCollector, jobsPipeCollector,
-  remotiveCollector, arbeitnowCollector, remoteOkCollector, weWorkRemotelyCollector, himalayasCollector, jobicyCollector,
+  remotiveCollector, arbeitnowCollector, remoteOkCollector, weWorkRemotelyCollector, himalayasCollector, jobicyCollector, hackerNewsCollector,
 };
 
 // Per-company ATS platforms that have a dedicated collector implementing the
@@ -67,7 +68,7 @@ export const KEYED_AGGREGATORS: { source: "theirstack" | "jobspipe"; envKey: str
 
 // Keyless remote boards: one public API/RSS call each per scan.
 export const REMOTE_BOARD_COLLECTORS: JobCollector[] = [
-  remotiveCollector, arbeitnowCollector, remoteOkCollector, weWorkRemotelyCollector, himalayasCollector, jobicyCollector,
+  remotiveCollector, arbeitnowCollector, remoteOkCollector, weWorkRemotelyCollector, himalayasCollector, jobicyCollector, hackerNewsCollector,
 ];
 
 // Portal domains Exa's neural search is scoped to per region, when scanning

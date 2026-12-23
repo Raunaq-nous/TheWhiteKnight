@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "../db";
-import { DEFAULT_COMPANY_TARGETS, withMovedCareersUrls } from "../../company-targets";
+import { AI_DEPLOYERS, DEFAULT_COMPANY_TARGETS, withAddedTargets, withMovedBoards, withMovedCareersUrls } from "../../company-targets";
 import type { ModelSettings } from "../../model-settings";
 import type { IntegrationSettings } from "../../integration-settings";
 import type { CompanyTarget } from "../../company-targets";
@@ -35,10 +35,11 @@ export const settingsRepo: SettingsRepository = {
 
   getCompanyTargets(userEmail) {
     // A saved target still holding a careers URL that has since moved is corrected on read.
-    return withMovedCareersUrls(getCompanyTargetsRaw(userEmail));
+    return withAddedTargets(withMovedBoards(withMovedCareersUrls(getCompanyTargetsRaw(userEmail))), getSingleton<string[]>(userEmail, "company_targets_offered") ?? []);
   },
   saveCompanyTargets(userEmail, targets) {
     setSingleton(userEmail, "company_targets", targets);
+    setSingleton(userEmail, "company_targets_offered", AI_DEPLOYERS.map(t => t.id));
   },
 
   getBatchState(userEmail) {
