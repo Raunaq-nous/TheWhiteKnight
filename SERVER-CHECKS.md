@@ -232,3 +232,13 @@ One-off LinkedIn repair (lists first; applies only the numbers you approve):
 su - careeros -c 'cd /home/careeros/app && npm run repair:linkedin -- raunaq1509@gmail.com'
 su - careeros -c 'cd /home/careeros/app && npm run repair:linkedin -- raunaq1509@gmail.com --apply 1'
 ```
+
+## P8 Portfolio, AI roles, people and outreach
+Deploy as in section P6. The account is ADMIN_EMAIL from .env.
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run check:portfolio -- --links'
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run find:ai-roles'
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run find:ai-roles -- --save 3'
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run check:outreach'
+```
+Expect: 55 or more tools with their videos (one known broken link: the old live address of this app, set in the portfolio's own builds.ts); over 50 boards read with roles in your locations first; three jobs scored and added; then sourced problems, a hiring manager, referrals and two draft messages. check:outreach saves and sends nothing.
