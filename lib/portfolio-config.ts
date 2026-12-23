@@ -15,3 +15,6 @@ export const PORTFOLIO_REPO = {
     curiosities: "src/data/curiosities.ts",
   },
 } as const;
+
+// The SpurLabs site (public): its tool registry and the films' captions.
+export const SPURLABS_REPO = { owner: "Raunaq-nous", repo: "SpurLabs", branch: "main" } as const;

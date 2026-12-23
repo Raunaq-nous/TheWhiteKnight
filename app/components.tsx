@@ -84,6 +84,7 @@ const NAV_LINKS = [
   { href: "/profile/", label: "Profile" },
   { href: "/applications/", label: "Applications" },
   { href: "/analytics/", label: "Analytics" },
+  { href: "/portfolio/", label: "Portfolio" },
   { href: "/skills/", label: "Skill Builder" },
   { href: "/playbook/", label: "Playbook" },
   { href: "/contacts/", label: "Contacts" },

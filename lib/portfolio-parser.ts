@@ -52,13 +52,13 @@ function literalToValue(node: ts.Node): ParsedLiteral | undefined {
   return undefined; // function call, identifier reference, spread, etc. — not a literal we can read safely
 }
 
-function findExportedInitializer(source: ts.SourceFile, exportName: string): ts.Expression | null {
+function findExportedInitializer(source: ts.SourceFile, exportName: string, anyConst = false): ts.Expression | null {
   let found: ts.Expression | null = null;
   const visit = (node: ts.Node) => {
     if (found) return;
     if (ts.isVariableStatement(node)) {
       const isExported = node.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword);
-      if (isExported) {
+      if (isExported || anyConst) {
         for (const decl of node.declarationList.declarations) {
           if (decl.name.getText() === exportName && decl.initializer) {
             found = decl.initializer;
@@ -91,4 +91,22 @@ export function parseExportedObject(sourceText: string, exportName: string): Rec
   const value = literalToValue(init);
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   return value;
+}
+
+function parseConst(sourceText: string, name: string): ParsedLiteral | undefined {
+  const source = ts.createSourceFile("portfolio.ts", sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const init = findExportedInitializer(source, name, true);
+  return init ? literalToValue(init) : undefined;
+}
+
+/** Like parseExportedArray, for a const that need not be exported. */
+export function parseConstArray(sourceText: string, name: string): Record<string, ParsedLiteral>[] {
+  const value = parseConst(sourceText, name);
+  return Array.isArray(value) ? value.filter((v): v is { [key: string]: ParsedLiteral } => typeof v === "object" && v !== null && !Array.isArray(v)) : [];
+}
+
+/** Like parseExportedObject, for a const that need not be exported. */
+export function parseConstObject(sourceText: string, name: string): Record<string, ParsedLiteral> | null {
+  const value = parseConst(sourceText, name);
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value : null;
 }

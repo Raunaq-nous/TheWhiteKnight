@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import type { ProviderSettings } from "../../../../lib/ai-client";
 import { attachBulletCategories } from "../../../../lib/server/bullet-classifier";
 import { checkRateLimit } from "../../../../lib/rate-limit";
-import { getFileContent } from "../../../../lib/server/github-client";
+import { portfolioToken, readRepoFile } from "../../../../lib/server/services/portfolio-catalog-service";
+import { getSession } from "../../../../lib/session";
 import { parseExportedArray, parseExportedObject } from "../../../../lib/portfolio-parser";
 import { buildPortfolioCandidates } from "../../../../lib/portfolio-sync";
 import { diffExtractionAgainstProfile } from "../../../../lib/profile-merge";
@@ -14,7 +15,7 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 
 // PULL: fetch builds.ts/battles.ts from the portfolio repo's main branch
-// (read-only token is enough for this half — see lib/server/github-client.ts),
+// (public: no token needed),
 // parse them deterministically (no code execution — lib/portfolio-parser.ts),
 // map per the mapping table (lib/portfolio-sync.ts, including the "never
 // overwrite an already-quantified field" guard), and diff against the
@@ -32,19 +33,20 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { profile, githubToken, providerSettings } = await req.json() as { profile: Profile; githubToken?: string; providerSettings?: ProviderSettings };
+    const session = await getSession();
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const { profile, providerSettings } = await req.json() as { profile: Profile; providerSettings?: ProviderSettings };
     if (!profile) return NextResponse.json({ error: "Missing profile" }, { status: 400 });
-    if (!githubToken) return NextResponse.json({ error: "No portfolio GitHub token configured — add one in Settings." }, { status: 400 });
+    // The repository is public: no token needed. One saved in Settings (or PORTFOLIO_GITHUB_TOKEN) is used, server-side, only if it is ever made private.
+    const token = portfolioToken(session.email);
 
-    const { owner, repo, branch, paths } = PORTFOLIO_REPO;
-    const [buildsFile, battlesFile] = await Promise.all([
-      getFileContent(githubToken, owner, repo, paths.builds, branch),
-      getFileContent(githubToken, owner, repo, paths.battles, branch),
-    ]);
+    const { paths } = PORTFOLIO_REPO;
+    const [buildsText, battlesText] = await Promise.all([readRepoFile(PORTFOLIO_REPO, paths.builds, token), readRepoFile(PORTFOLIO_REPO, paths.battles, token)]);
+    if (!buildsText || !battlesText) return NextResponse.json({ error: `The portfolio repository has no ${!buildsText ? paths.builds : paths.battles}.` }, { status: 502 });
 
-    const builds = parseExportedArray(buildsFile.content, "builds");
-    const battles = parseExportedArray(battlesFile.content, "battles");
-    const education = parseExportedObject(battlesFile.content, "education") ?? parseExportedArray(battlesFile.content, "education");
+    const builds = parseExportedArray(buildsText, "builds");
+    const battles = parseExportedArray(battlesText, "battles");
+    const education = parseExportedObject(battlesText, "education") ?? parseExportedArray(battlesText, "education");
 
     const candidates = buildPortfolioCandidates(builds, battles, education, profile);
     // Battles become experience bullets: classify each ONCE, now, so it is

@@ -5,12 +5,8 @@
 // is ONLY the adapter; diffing, review, and apply all reuse Feature 1/3's
 // engine and UI verbatim, per the mapping rules given in the request.
 //
-// Field names for battles.ts/its education object are inferred from the
-// request's description ("work history + education"), not read from the
-// real repo (this app never executes fetched source — see
-// lib/portfolio-parser.ts's header comment — and no live token/repo was
-// available while building this). Each field is looked up under several
-// plausible aliases and simply omitted if none match, which is always a
+// Checked against the real repository on 2026-12-23. Each field is looked up
+// under several aliases and simply omitted if none match, which is always a
 // SAFE degradation here: the merge engine treats every candidate field as
 // optional, so an unrecognized key just means "nothing new proposed for
 // that field," never a wrong value.
@@ -66,7 +62,8 @@ export function mapBuildToProject(build: PortfolioRecord): CandidateProject | nu
   const name = pick(build, ["name", "title"]);
   if (!name) return null;
   const tags = pickArray(build, ["tags"]);
-  const description = pick(build, ["nerd", "process"]) ?? "";
+  // The site prefixes `nerd` with a backticked system label ("`label`. Text"): the text is the description.
+  const description = (pick(build, ["nerd", "process"]) ?? "").replace(/^`[^`]+`\.\s*/, "");
   return {
     name,
     description,
