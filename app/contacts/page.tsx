@@ -7,18 +7,18 @@ import { Contact, ContactRole, getContacts, addContact, deleteContact, updateCon
 
 const ROLE_LABELS: Record<ContactRole, string> = {
   hiring_manager: "HM",
-  referral_candidate: "REFERRAL",
+  referral_candidate: "Referral",
   ceo: "CEO",
-  executive: "EXEC",
-  recruiter: "RECRUITER",
-  other: "OTHER",
+  executive: "Exec",
+  recruiter: "Recruiter",
+  other: "Other",
 };
 
 const ROLE_COLORS: Record<ContactRole, string> = {
   hiring_manager: "var(--accent)",
-  referral_candidate: "#60a5fa",
+  referral_candidate: "var(--info)",
   ceo: "var(--error)",
-  executive: "#a78bfa",
+  executive: "var(--info)",
   recruiter: "var(--text-secondary)",
   other: "var(--text-tertiary)",
 };
@@ -62,12 +62,12 @@ export default function ContactsPage() {
       <Header />
       <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
         <div className="section-header">
-          <span className="section-title">CONTACTS</span>
+          <span className="section-title">Contacts</span>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="btn btn-primary" onClick={() => setAdding(!adding)}>
-              {adding ? "CANCEL" : "+ ADD CONTACT"}
+              {adding ? "Cancel" : "+ Add contact"}
             </button>
-            <Link href="/" className="btn" style={{ textDecoration: "none" }}>BACK</Link>
+            <Link href="/" className="btn" style={{ textDecoration: "none" }}>Back</Link>
           </div>
         </div>
 
@@ -77,13 +77,13 @@ export default function ContactsPage() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search by name, company, title, email, tag..."
-            style={{ width: "100%", padding: "10px 14px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem", borderRadius: "var(--radius)" }}
+            style={{ width: "100%", padding: "10px 14px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "1rem", borderRadius: "var(--radius)" }}
           />
         </div>
 
         {adding && (
           <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 12 }}>NEW CONTACT</div>
+            <div className="label" style={{ marginBottom: 12 }}>New contact</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               <input placeholder="Full name *" value={draft.name ?? ""} onChange={e => setDraft({ ...draft, name: e.target.value })} style={inputStyle} />
               <input placeholder="Company *" value={draft.company ?? ""} onChange={e => setDraft({ ...draft, company: e.target.value })} style={inputStyle} />
@@ -101,7 +101,7 @@ export default function ContactsPage() {
               <input placeholder="Location" value={draft.location ?? ""} onChange={e => setDraft({ ...draft, location: e.target.value })} style={inputStyle} />
               <input placeholder="Notes" value={draft.notes ?? ""} onChange={e => setDraft({ ...draft, notes: e.target.value })} style={inputStyle} />
             </div>
-            <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={handleAdd} disabled={!draft.name || !draft.company}>SAVE CONTACT</button>
+            <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={handleAdd} disabled={!draft.name || !draft.company}>Save contact</button>
           </div>
         )}
 
@@ -115,26 +115,26 @@ export default function ContactsPage() {
               <div key={c.id} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 14 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: "0.875rem", color: "var(--text-primary)", fontWeight: 500 }}>{c.name}</div>
-                    {c.title && <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>{c.title}</div>}
-                    <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", marginTop: 2 }}>{c.company}{c.location ? ` · ${c.location}` : ""}</div>
+                    <div style={{ fontSize: "1rem", color: "var(--text-primary)", fontWeight: 500 }}>{c.name}</div>
+                    {c.title && <div style={{ fontSize: "0.875rem", color: "var(--text-secondary)" }}>{c.title}</div>}
+                    <div style={{ fontSize: "0.875rem", color: "var(--text-tertiary)", marginTop: 2 }}>{c.company}{c.location ? ` · ${c.location}` : ""}</div>
                   </div>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5rem", color: ROLE_COLORS[c.role], textTransform: "uppercase", letterSpacing: "0.08em", border: `1px solid ${ROLE_COLORS[c.role]}`, padding: "2px 6px", borderRadius: 3 }}>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: ROLE_COLORS[c.role], border: `1px solid ${ROLE_COLORS[c.role]}`, padding: "2px 6px", borderRadius: 10 }}>
                     {ROLE_LABELS[c.role]}
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
                   {c.linkedinUrl && (
-                    <a href={c.linkedinUrl} target="_blank" rel="noopener noreferrer" style={smallBtn}>LINKEDIN</a>
+                    <a href={c.linkedinUrl} target="_blank" rel="noopener noreferrer" style={smallBtn}>LinkedIn</a>
                   )}
                   {c.email && (
                     <a href={`mailto:${c.email}`} style={smallBtn}>{c.email}</a>
                   )}
                 </div>
-                {c.notes && <div style={{ marginTop: 8, fontSize: "0.7rem", color: "var(--text-secondary)", lineHeight: 1.4 }}>{c.notes}</div>}
-                <div style={{ marginTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.625rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
-                  <span>{c.source.toUpperCase()}{c.lastContactedAt ? ` · CONTACTED ${c.lastContactedAt.split("T")[0]}` : ""}</span>
-                  <button onClick={() => { if (confirm(`Delete ${c.name}?`)) { deleteContact(c.id); refresh(); } }} style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.625rem" }}>DELETE</button>
+                {c.notes && <div style={{ marginTop: 8, fontSize: "0.875rem", color: "var(--text-secondary)", lineHeight: 1.4 }}>{c.notes}</div>}
+                <div style={{ marginTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
+                  <span>{c.source}{c.lastContactedAt ? ` · Contacted ${c.lastContactedAt.split("T")[0]}` : ""}</span>
+                  <button onClick={() => { if (confirm(`Delete ${c.name}?`)) { deleteContact(c.id); refresh(); } }} style={{ display: "inline-block", minHeight: 32, lineHeight: "32px", background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.8125rem" }}>Delete</button>
                 </div>
               </div>
             ))}
@@ -152,17 +152,16 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid var(--border)",
   color: "var(--text-primary)",
   fontFamily: "var(--font-mono)",
-  fontSize: "0.75rem",
+  fontSize: "0.875rem",
   borderRadius: "var(--radius)",
 };
 
 const smallBtn: React.CSSProperties = {
   fontFamily: "var(--font-mono)",
-  fontSize: "0.5rem",
+  fontSize: "0.8125rem",
   color: "var(--accent)",
   textDecoration: "none",
   border: "1px solid var(--border)",
   padding: "3px 6px",
-  borderRadius: 3,
-  letterSpacing: "0.05em",
-};
+  borderRadius: 10,
+  };

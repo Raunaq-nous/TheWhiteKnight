@@ -374,21 +374,21 @@ export default function IngestPage() {
       <Header />
       <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1, maxWidth: 800 }}>
         <div className="section-header">
-          <span className="section-title">INGEST NEW JOB</span>
-          <Link href="/" className="btn" style={{ textDecoration: "none" }}>CANCEL</Link>
+          <span className="section-title">Ingest new job</span>
+          <Link href="/" className="btn" style={{ textDecoration: "none" }}>Cancel</Link>
         </div>
 
         {errorMsg && (
-          <div style={{ background: "rgba(255,50,50,0.1)", border: "1px solid var(--error)", padding: 16, borderRadius: "var(--radius)", marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.875rem" }}>{errorMsg}</span>
+          <div style={{ background: "color-mix(in srgb, var(--error) 10%, transparent)", border: "1px solid var(--error)", padding: 16, borderRadius: "var(--radius)", marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "1rem" }}>{errorMsg}</span>
             {errorMsg.includes("Settings") && (
-              <Link href="/settings/" className="btn" style={{ borderColor: "var(--error)", color: "var(--error)", textDecoration: "none" }}>GO TO SETTINGS</Link>
+              <Link href="/settings/" className="btn" style={{ borderColor: "var(--error)", color: "var(--error)", textDecoration: "none" }}>Go to settings</Link>
             )}
           </div>
         )}
 
         {autoPopulated && (
-          <div style={{ background: "rgba(50,200,100,0.1)", border: "1px solid var(--success)", padding: 12, borderRadius: "var(--radius)", marginBottom: 16, fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--success)" }}>
+          <div style={{ background: "color-mix(in srgb, var(--success) 10%, transparent)", border: "1px solid var(--success)", padding: 12, borderRadius: "var(--radius)", marginBottom: 16, fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--success)" }}>
             FIELDS AUTO-POPULATED FROM JD. Review and correct as needed.
           </div>
         )}
@@ -399,8 +399,8 @@ export default function IngestPage() {
             {/* Source URL with fetch button */}
             <div>
               <label className="label" style={{ display: "block", marginBottom: 8 }}>
-                SOURCE URL
-                {isLinkedInUrl && <span style={{ color: "var(--accent)", marginLeft: 8, fontSize: "0.6rem" }}>LINKEDIN DETECTED</span>}
+                Source URL
+                {isLinkedInUrl && <span style={{ color: "var(--accent)", marginLeft: 8, fontSize: "0.8125rem" }}>LinkedIn detected</span>}
               </label>
               <div style={{ display: "flex", gap: 8 }}>
                 <input
@@ -414,46 +414,46 @@ export default function IngestPage() {
                   className="btn btn-primary"
                   onClick={handleFetchUrl}
                   disabled={!sourceUrl.trim() || busyExtracting}
-                  style={{ whiteSpace: "nowrap", padding: "8px 14px", fontSize: "0.75rem" }}
+                  style={{ whiteSpace: "nowrap", padding: "8px 14px", fontSize: "0.875rem" }}
                 >
-                  {isFetchingUrl ? "FETCHING..." : "FETCH JD"}
+                  {isFetchingUrl ? "Fetching..." : "Fetch JD"}
                 </button>
               </div>
-              <div className="label" style={{ marginTop: 4, fontSize: "0.6rem", color: "var(--text-tertiary)" }}>
+              <div className="label" style={{ marginTop: 4, fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>
                 Paste a LinkedIn job URL or any job posting URL. Fields will auto-populate.
                 {isLinkedInUrl && " For LinkedIn, add an Exa.ai key in Settings for best results."}
               </div>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 12, color: "var(--text-tertiary)", fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, color: "var(--text-tertiary)", fontSize: "0.875rem", fontFamily: "var(--font-mono)" }}>
               <div style={{ flex: 1, height: 1, background: "var(--border)" }} />
-              OR FILL / UPLOAD BELOW
+              Or fill / upload below
               <div style={{ flex: 1, height: 1, background: "var(--border)" }} />
             </div>
 
             <div>
-              <label className="label" style={{ display: "block", marginBottom: 8 }}>COMPANY</label>
+              <label className="label" style={{ display: "block", marginBottom: 8 }}>Company</label>
               <input type="text" className="input" value={company} onChange={e => setCompany(e.target.value)} placeholder="e.g. Anthropic" style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }} />
             </div>
 
             <div>
-              <label className="label" style={{ display: "block", marginBottom: 8 }}>ROLE TITLE</label>
+              <label className="label" style={{ display: "block", marginBottom: 8 }}>Role title</label>
               <input type="text" className="input" value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. AI Product Manager" style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }} />
             </div>
 
             <div className="ingest-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <div>
-                <label className="label" style={{ display: "block", marginBottom: 8 }}>LOCATION</label>
+                <label className="label" style={{ display: "block", marginBottom: 8 }}>Location</label>
                 <input type="text" className="input" value={location} onChange={e => setLocation(e.target.value)} placeholder="e.g. San Francisco" style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }} />
               </div>
               <div>
-                <label className="label" style={{ display: "block", marginBottom: 8 }}>SECTOR</label>
+                <label className="label" style={{ display: "block", marginBottom: 8 }}>Sector</label>
                 <input type="text" className="input" value={sector} onChange={e => setSector(e.target.value)} placeholder="e.g. fintech" style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }} />
               </div>
             </div>
 
             <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.875rem", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "1rem", fontFamily: "var(--font-mono)", }}>
                 <input type="checkbox" checked={remote} onChange={e => setRemote(e.target.checked)} />
                 Remote Role
               </label>
@@ -462,27 +462,27 @@ export default function IngestPage() {
             {/* JD Input */}
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
-                <label className="label">JOB DESCRIPTION</label>
+                <label className="label">Job description</label>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   <button
                     className="btn"
-                    style={{ fontSize: "0.625rem", padding: "4px 10px" }}
+                    style={{ fontSize: "0.8125rem", padding: "4px 10px" }}
                     onClick={() => cameraInputRef.current?.click()}
                     disabled={busyExtracting}
                   >
-                    + PHOTO
+                    + Photo
                   </button>
                   <button
                     className="btn"
-                    style={{ fontSize: "0.625rem", padding: "4px 10px" }}
+                    style={{ fontSize: "0.8125rem", padding: "4px 10px" }}
                     onClick={() => fileInputRef.current?.click()}
                     disabled={busyExtracting}
                   >
-                    + FILE(S)
+                    + File(s)
                   </button>
                   {(extractedFiles.length > 0 || jdText) && (
-                    <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px", borderColor: "var(--error)", color: "var(--error)" }} onClick={clearExtracted} disabled={busyExtracting}>
-                      CLEAR
+                    <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px", borderColor: "var(--error)", color: "var(--error)" }} onClick={clearExtracted} disabled={busyExtracting}>
+                      Clear
                     </button>
                   )}
                   <input
@@ -506,8 +506,8 @@ export default function IngestPage() {
               </div>
 
               {(extractedFiles.length > 0 || (isExtracting && extractedFileName) || isParsing) && (
-                <div style={{ marginBottom: 8, padding: "6px 10px", background: "var(--bg-primary)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-secondary)" }}>
-                  {extractedFiles.length > 0 && <span>CAPTURED ({extractedFiles.length}): {extractedFiles.join(", ")}</span>}
+                <div style={{ marginBottom: 8, padding: "6px 10px", minWidth: 0, background: "var(--bg-primary)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-secondary)" }}>
+                  {extractedFiles.length > 0 && <span>Captured ({extractedFiles.length}): {extractedFiles.join(", ")}</span>}
                   {isExtracting && extractedFileName && <span style={{ color: "var(--accent)", display: "block", marginTop: 4 }}>{extractedFileName}</span>}
                   {isParsing && <span style={{ color: "var(--accent)", display: "block", marginTop: 4 }}>Auto-populating fields...</span>}
                 </div>
@@ -521,7 +521,7 @@ export default function IngestPage() {
                   border: `1px dashed ${dragOver ? "var(--accent)" : "var(--border)"}`,
                   borderRadius: "var(--radius)",
                   transition: "border-color 0.15s",
-                  background: dragOver ? "rgba(var(--accent-rgb, 255,165,0), 0.05)" : "transparent"
+                  background: dragOver ? "var(--wash)" : "transparent"
                 }}
               >
                 <textarea
@@ -532,7 +532,7 @@ export default function IngestPage() {
                   style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit", resize: "vertical", display: "block" }}
                 />
               </div>
-              <div className="label" style={{ marginTop: 6, fontSize: "0.6rem", color: "var(--text-tertiary)" }}>
+              <div className="label" style={{ marginTop: 6, fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>
                 Accepts: PDF, Word (.docx), .txt, .md, PNG, JPG, WEBP. Drag-and-drop supported. Fields auto-populate after upload.
               </div>
             </div>
@@ -543,48 +543,48 @@ export default function IngestPage() {
               disabled={!company || !role || !jdText || isScoring || busyExtracting}
               style={{ width: "100%", padding: 12, justifyContent: "center" }}
             >
-              {isScoring ? "AI IS ANALYZING & SCORING..." : "SCORE JOB AGAINST PERSONA WITH AI"}
+              {isScoring ? "AI is analyzing & scoring..." : "Score job against persona with AI"}
             </button>
           </div>
 
           {scoreResult && (
             <div style={{ marginTop: 24, borderTop: "1px solid var(--border)", paddingTop: 24 }}>
-              <div className="section-title" style={{ marginBottom: 16 }}>A-F EVALUATION</div>
+              <div className="section-title" style={{ marginBottom: 16 }}>A-F evaluation</div>
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg-primary)", padding: 16, border: "1px solid var(--border)", marginBottom: 16, gap: 16, flexWrap: "wrap" }}>
                 <div>
-                  <div style={{ fontSize: "2rem", fontWeight: 700, color: scoreResult.global >= 4.5 ? "var(--success)" : scoreResult.global >= 4.0 ? "var(--accent)" : scoreResult.global >= 3.5 ? "var(--text-primary)" : "var(--text-secondary)" }}>
+                  <div style={{ fontSize: "2rem", fontWeight: 500, color: scoreResult.global >= 4.5 ? "var(--success)" : scoreResult.global >= 4.0 ? "var(--accent)" : scoreResult.global >= 3.5 ? "var(--text-primary)" : "var(--text-secondary)" }}>
                     {scoreResult.global?.toFixed(1)} / 5
                   </div>
                   <div className="label">{scoreResult.recommendationLabel}</div>
                 </div>
                 <div style={{ textAlign: "right" }}>
-                  <div className="label">ARCHETYPE</div>
+                  <div className="label">Archetype</div>
                   <div style={{ color: "var(--text-primary)" }}>{scoreResult.archetype?.primary}</div>
                   {scoreResult.archetype?.secondary && (
-                    <div style={{ color: "var(--text-tertiary)", fontSize: "0.75rem" }}>+ {scoreResult.archetype.secondary}</div>
+                    <div style={{ color: "var(--text-tertiary)", fontSize: "0.875rem" }}>+ {scoreResult.archetype.secondary}</div>
                   )}
                 </div>
               </div>
 
               <div style={{ marginBottom: 16 }}>
                 {[
-                  { key: "cv_match", label: "CV MATCH" },
-                  { key: "north_star", label: "NORTH STAR" },
-                  { key: "comp", label: "COMPENSATION" },
-                  { key: "culture", label: "CULTURE" },
-                  { key: "red_flags", label: "RED FLAGS (5=NONE)" },
+                  { key: "cv_match", label: "CV match" },
+                  { key: "north_star", label: "North star" },
+                  { key: "comp", label: "Compensation" },
+                  { key: "culture", label: "Culture" },
+                  { key: "red_flags", label: "Red flags (5=none)" },
                 ].map(({ key, label }) => {
                   const block = scoreResult.scores?.[key];
                   if (!block) return null;
                   const color = block.score >= 4 ? "var(--success)" : block.score >= 3 ? "var(--accent)" : "var(--error)";
                   return (
-                    <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", fontSize: "0.875rem", padding: "8px 0", borderBottom: "1px solid var(--border-light)", gap: 16 }}>
+                    <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", fontSize: "1rem", padding: "8px 0", borderBottom: "1px solid var(--border-light)", gap: 16 }}>
                       <div style={{ flex: 1 }}>
                         <div className="label" style={{ color: "var(--text-secondary)", marginBottom: 4 }}>{label}</div>
-                        <div style={{ color: "var(--text-secondary)", fontSize: "0.75rem", lineHeight: 1.5 }}>{block.reasoning}</div>
+                        <div style={{ color: "var(--text-secondary)", fontSize: "0.875rem", lineHeight: 1.5 }}>{block.reasoning}</div>
                       </div>
-                      <div style={{ color, fontFamily: "var(--font-mono)", fontSize: "1rem", fontWeight: 600, minWidth: 40, textAlign: "right" }}>{block.score}/5</div>
+                      <div style={{ color, fontFamily: "var(--font-mono)", fontSize: "1rem", fontWeight: 500, minWidth: 40, textAlign: "right" }}>{block.score}/5</div>
                     </div>
                   );
                 })}
@@ -592,15 +592,15 @@ export default function IngestPage() {
 
               {scoreResult.legitimacy && (
                 <div style={{ background: "var(--bg-primary)", padding: 16, border: "1px solid var(--border-light)", marginBottom: 16 }}>
-                  <div className="label" style={{ marginBottom: 8 }}>POSTING LEGITIMACY</div>
+                  <div className="label" style={{ marginBottom: 8 }}>Posting legitimacy</div>
                   <div style={{
                     color: scoreResult.legitimacy.tier === "high_confidence" ? "var(--success)" : scoreResult.legitimacy.tier === "suspicious" ? "var(--error)" : "var(--accent)",
-                    fontFamily: "var(--font-mono)", fontSize: "0.875rem", marginBottom: 8, textTransform: "uppercase"
+                    fontFamily: "var(--font-mono)", fontSize: "1rem", marginBottom: 8
                   }}>
                     {scoreResult.legitimacy.tier?.replace(/_/g, " ")}
                   </div>
                   {scoreResult.legitimacy.signals?.length > 0 && (
-                    <ul style={{ fontSize: "0.75rem", margin: 0, paddingLeft: 16, color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                    <ul style={{ fontSize: "0.875rem", margin: 0, paddingLeft: 16, color: "var(--text-secondary)", lineHeight: 1.6 }}>
                       {scoreResult.legitimacy.signals.slice(0, 5).map((s: any, i: number) => (
                         <li key={i}>
                           <strong style={{ color: s.weight === "positive" ? "var(--success)" : s.weight === "concerning" ? "var(--error)" : "var(--text-primary)" }}>
@@ -617,16 +617,16 @@ export default function IngestPage() {
                 <div style={{ background: "var(--bg-primary)", padding: 16, border: "1px solid var(--border-light)", marginBottom: 16 }}>
                   {scoreResult.scores.cv_match.evidence?.length > 0 && (
                     <>
-                      <div className="label" style={{ marginBottom: 8, color: "var(--success)" }}>EVIDENCE OF MATCH</div>
-                      <ul style={{ fontSize: "0.75rem", margin: 0, paddingLeft: 16, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 8 }}>
+                      <div className="label" style={{ marginBottom: 8, color: "var(--success)" }}>Evidence of match</div>
+                      <ul style={{ fontSize: "0.875rem", margin: 0, paddingLeft: 16, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 8 }}>
                         {scoreResult.scores.cv_match.evidence.slice(0, 5).map((e: string, i: number) => <li key={i}>{e}</li>)}
                       </ul>
                     </>
                   )}
                   {scoreResult.scores.cv_match.gaps?.length > 0 && (
                     <>
-                      <div className="label" style={{ marginBottom: 8, color: "var(--error)" }}>GAPS</div>
-                      <ul style={{ fontSize: "0.75rem", margin: 0, paddingLeft: 16, color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                      <div className="label" style={{ marginBottom: 8, color: "var(--error)" }}>Gaps</div>
+                      <ul style={{ fontSize: "0.875rem", margin: 0, paddingLeft: 16, color: "var(--text-secondary)", lineHeight: 1.6 }}>
                         {scoreResult.scores.cv_match.gaps.slice(0, 5).map((g: string, i: number) => <li key={i}>{g}</li>)}
                       </ul>
                     </>
@@ -635,7 +635,7 @@ export default function IngestPage() {
               )}
 
               <button className="btn" onClick={handleSave} style={{ width: "100%", padding: 12, justifyContent: "center", marginTop: 16, borderColor: "var(--accent)", color: "var(--accent)" }}>
-                ADD TO PIPELINE
+                Add to pipeline
               </button>
             </div>
           )}

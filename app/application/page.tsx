@@ -62,8 +62,8 @@ function ApplicationDetail() {
     setLoadingApp(false);
   }, [slug]);
 
-  if (loadingApp) return <div style={{ padding: 48, textAlign: "center", fontFamily: "var(--font-mono)", color: "var(--text-tertiary)" }}>LOADING...</div>;
-  if (!slug) return <div style={{ padding: 48, textAlign: "center", fontFamily: "var(--font-mono)", color: "var(--text-tertiary)" }}>NO APPLICATION SELECTED</div>;
+  if (loadingApp) return <div style={{ padding: 48, textAlign: "center", fontFamily: "var(--font-mono)", color: "var(--text-tertiary)" }}>Loading...</div>;
+  if (!slug) return <div style={{ padding: 48, textAlign: "center", fontFamily: "var(--font-mono)", color: "var(--text-tertiary)" }}>No application selected</div>;
   if (!app) {
     let storedSlugs: string[] = [];
     try {
@@ -73,21 +73,21 @@ function ApplicationDetail() {
     } catch {}
     return (
       <div style={{ padding: 48, maxWidth: 480, margin: "0 auto", fontFamily: "var(--font-mono)" }}>
-        <div style={{ fontSize: "1rem", fontWeight: 600, marginBottom: 12, color: "var(--text-primary)" }}>APPLICATION NOT FOUND</div>
-        <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", marginBottom: 8 }}>Looking for: <code style={{ background: "var(--surface)", padding: "2px 6px", borderRadius: 2 }}>{slug}</code></div>
+        <div style={{ fontSize: "1rem", fontWeight: 500, marginBottom: 12, color: "var(--text-primary)" }}>Application not found</div>
+        <div style={{ fontSize: "0.875rem", color: "var(--text-tertiary)", marginBottom: 8 }}>Looking for: <code style={{ background: "var(--surface)", padding: "2px 6px", borderRadius: 10 }}>{slug}</code></div>
         {storedSlugs.length > 0 ? (
           <div style={{ marginBottom: 24 }}>
-            <div style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)", marginBottom: 6 }}>Stored applications ({storedSlugs.length}):</div>
+            <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", marginBottom: 6 }}>Stored applications ({storedSlugs.length}):</div>
             {storedSlugs.map(s => (
               <div key={s}>
-                <a href={`/application/?slug=${s}`} style={{ fontSize: "0.75rem", color: "var(--accent)", display: "block", padding: "2px 0" }}>{s}</a>
+                <a href={`/application/?slug=${s}`} style={{ fontSize: "0.875rem", color: "var(--accent)", display: "block", padding: "2px 0" }}>{s}</a>
               </div>
             ))}
           </div>
         ) : (
-          <div style={{ fontSize: "0.75rem", color: "var(--error)", marginBottom: 24 }}>No applications found in localStorage on this browser.</div>
+          <div style={{ fontSize: "0.875rem", color: "var(--error)", marginBottom: 24 }}>No applications found in localStorage on this browser.</div>
         )}
-        <a href="/" style={{ fontSize: "0.75rem", color: "var(--accent)" }}>← BACK TO PIPELINE</a>
+        <a href="/" style={{ fontSize: "0.875rem", color: "var(--accent)" }}>← Back to pipeline</a>
       </div>
     );
   }
@@ -330,8 +330,8 @@ a { color: #0a58ca; text-decoration: none; }
 }
 </style></head><body>
 <div class="toolbar">
-  <button onclick="window.print()">SAVE AS PDF</button>
-  <button onclick="window.close()">CLOSE</button>
+  <button onclick="window.print()">Save as PDF</button>
+  <button onclick="window.close()">Close</button>
 </div>
 <div id="content">${html}</div>
 <script>
@@ -351,7 +351,7 @@ window.addEventListener('load', function() {
   };
 
   const handleArchive = () => {
-    if (!app.id || !confirm(`Archive ${app.company} — ${app.role}?`)) return;
+    if (!app.id || !confirm(`Archive ${app.company}, ${app.role}?`)) return;
     deleteApplication(app.id);
     router.push("/");
   };
@@ -439,7 +439,7 @@ window.addEventListener('load', function() {
       {/* Breadcrumb */}
       <div style={{ marginBottom: 24 }}>
         <Link href="/" className="label" style={{ color: "var(--text-tertiary)", textDecoration: "none" }}>
-          {"←"} PIPELINE
+          {"←"} Pipeline
         </Link>
       </div>
 
@@ -447,14 +447,14 @@ window.addEventListener('load', function() {
       <div style={{ borderBottom: "1px solid var(--border)", paddingBottom: 24, marginBottom: 24 }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
           <div>
-            <h1 style={{ fontFamily: "var(--font-mono)", fontSize: "1.5rem", fontWeight: 600, letterSpacing: "-0.01em", textTransform: "uppercase", marginBottom: 4 }}>
+            <h1 style={{ fontFamily: "var(--font-mono)", fontSize: "clamp(2.5rem, 5vw, 4.25rem)", fontWeight: 400, letterSpacing: "-0.065em", lineHeight: 1, marginBottom: 8 }}>
               {app.company}
             </h1>
             <p style={{ fontSize: "1.125rem", color: "var(--text-secondary)", marginBottom: 12 }}>
               {app.role}
             </p>
             <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              <span className="label">{app.location}{app.remote ? " · REMOTE" : ""}</span>
+              <span className="label">{app.location}{app.remote ? " · Remote" : ""}</span>
               <StatusPill status={app.status} days={app.days ?? 0} />
               <span className="label">{app.bucket}</span>
             </div>
@@ -469,11 +469,11 @@ window.addEventListener('load', function() {
                 style={{
                   borderColor: app.status === s ? `var(--status-${s})` : undefined,
                   color: app.status === s ? `var(--status-${s})` : undefined,
-                  fontSize: "0.625rem",
+                  fontSize: "0.8125rem",
                   padding: "4px 8px",
                 }}
               >
-                {s.toUpperCase()}
+                {s}
               </button>
             ))}
           </div>
@@ -482,7 +482,7 @@ window.addEventListener('load', function() {
 
       {/* NL Update */}
       <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, marginBottom: 24 }}>
-        <div className="label" style={{ marginBottom: 10, fontSize: "0.625rem" }}>LOG UPDATE</div>
+        <div className="label" style={{ marginBottom: 10, fontSize: "0.8125rem" }}>Log update</div>
         <div style={{ display: "flex", gap: 8 }}>
           <textarea
             value={nlText}
@@ -490,51 +490,51 @@ window.addEventListener('load', function() {
             onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleNLUpdate(); }}
             placeholder='e.g. "Got a call from Priya at a consulting firm. Second round case interview next Tuesday at 2pm via video."'
             rows={2}
-            style={{ flex: 1, padding: "8px 10px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", resize: "vertical" }}
+            style={{ flex: 1, padding: "8px 10px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.9375rem", resize: "vertical" }}
           />
           <button className="btn btn-primary" onClick={handleNLUpdate} disabled={nlLoading || !nlText.trim()} style={{ alignSelf: "flex-end", padding: "8px 16px", whiteSpace: "nowrap" }}>
-            {nlLoading ? "PARSING..." : "UPDATE"}
+            {nlLoading ? "Parsing..." : "Update"}
           </button>
         </div>
-        <div className="label" style={{ marginTop: 4, fontSize: "0.5rem", color: "var(--text-tertiary)" }}>⌘+ENTER TO SUBMIT</div>
-        {nlError && <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>{nlError}</div>}
+        <div className="label" style={{ marginTop: 4, fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>⌘+Enter to submit</div>
+        {nlError && <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.875rem" }}>{nlError}</div>}
 
         {nlApplied && (
-          <div style={{ marginTop: 10, color: "var(--success)", fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>APPLIED — APPLICATION UPDATED</div>
+          <div style={{ marginTop: 10, color: "var(--success)", fontFamily: "var(--font-mono)", fontSize: "0.875rem" }}>Applied: application updated</div>
         )}
 
         {nlParsed && !nlApplied && (
           <div style={{ marginTop: 12, background: "var(--bg-primary)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 14 }}>
-            <div className="label" style={{ color: "var(--accent)", marginBottom: 8, fontSize: "0.625rem" }}>PARSED UPDATE — CONFIRM TO APPLY</div>
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-primary)", marginBottom: 10 }}>{nlParsed.summary}</p>
+            <div className="label" style={{ color: "var(--accent)", marginBottom: 8, fontSize: "0.8125rem" }}>Parsed update, confirm to apply</div>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.9375rem", color: "var(--text-primary)", marginBottom: 10 }}>{nlParsed.summary}</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 12 }}>
               {nlParsed.statusChange && nlParsed.newStatus && (
-                <div style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                  <span style={{ color: "var(--text-tertiary)" }}>STATUS →</span> <span style={{ color: `var(--status-${nlParsed.newStatus})`, textTransform: "uppercase" }}>{nlParsed.newStatus}</span>
+                <div style={{ fontSize: "0.875rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
+                  <span style={{ color: "var(--text-tertiary)" }}>Status →</span> <span style={{ color: `var(--status-${nlParsed.newStatus})` }}>{nlParsed.newStatus}</span>
                 </div>
               )}
               {nlParsed.interview && (
-                <div style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                  <span style={{ color: "var(--text-tertiary)" }}>INTERVIEW →</span> {nlParsed.interview.round.replace(/_/g, " ").toUpperCase()}{nlParsed.interview.scheduledAt ? ` on ${nlParsed.interview.scheduledAt}` : ""}{nlParsed.interview.format ? ` via ${nlParsed.interview.format}` : ""}
+                <div style={{ fontSize: "0.875rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
+                  <span style={{ color: "var(--text-tertiary)" }}>Interview →</span> {nlParsed.interview.round.replace(/_/g, " ")}{nlParsed.interview.scheduledAt ? ` on ${nlParsed.interview.scheduledAt}` : ""}{nlParsed.interview.format ? ` via ${nlParsed.interview.format}` : ""}
                 </div>
               )}
               {nlParsed.contact && (
-                <div style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                  <span style={{ color: "var(--text-tertiary)" }}>CONTACT →</span> {nlParsed.contact.name}{nlParsed.contact.title ? ` (${nlParsed.contact.title})` : ""}
+                <div style={{ fontSize: "0.875rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
+                  <span style={{ color: "var(--text-tertiary)" }}>Contact →</span> {nlParsed.contact.name}{nlParsed.contact.title ? ` (${nlParsed.contact.title})` : ""}
                 </div>
               )}
               {nlParsed.reminderDays && (
-                <div style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                  <span style={{ color: "var(--text-tertiary)" }}>REMINDER →</span> in {nlParsed.reminderDays} days
+                <div style={{ fontSize: "0.875rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
+                  <span style={{ color: "var(--text-tertiary)" }}>Reminder →</span> in {nlParsed.reminderDays} days
                 </div>
               )}
-              <div style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                <span style={{ color: "var(--text-tertiary)" }}>NOTE →</span> {nlParsed.noteToAppend}
+              <div style={{ fontSize: "0.875rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
+                <span style={{ color: "var(--text-tertiary)" }}>Note →</span> {nlParsed.noteToAppend}
               </div>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="btn btn-primary" style={{ padding: "6px 14px" }} onClick={applyNLUpdate}>APPLY CHANGES</button>
-              <button className="btn" style={{ padding: "6px 14px" }} onClick={() => setNlParsed(null)}>DISMISS</button>
+              <button className="btn btn-primary" style={{ padding: "6px 14px" }} onClick={applyNLUpdate}>Apply changes</button>
+              <button className="btn" style={{ padding: "6px 14px" }} onClick={() => setNlParsed(null)}>Dismiss</button>
             </div>
           </div>
         )}
@@ -550,7 +550,7 @@ window.addEventListener('load', function() {
               <>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16, flexWrap: "wrap", gap: 12 }}>
                   <div>
-                    <div className="label" style={{ marginBottom: 4 }}>A-F EVALUATION</div>
+                    <div className="label" style={{ marginBottom: 4 }}>A-F evaluation</div>
                     <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                       <span style={{ fontFamily: "var(--font-mono)", fontSize: "3rem", fontWeight: 300, lineHeight: 1, color: app.afScore.global >= 4.5 ? "var(--success)" : app.afScore.global >= 4.0 ? "var(--accent)" : app.afScore.global >= 3.5 ? "var(--text-primary)" : "var(--text-secondary)" }}>
                         {app.afScore.global?.toFixed(1)}
@@ -559,37 +559,37 @@ window.addEventListener('load', function() {
                     </div>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <div className="label" style={{ marginBottom: 4 }}>ARCHETYPE</div>
-                    <div style={{ color: "var(--text-primary)", fontSize: "0.875rem" }}>{app.afScore.archetype?.primary}</div>
+                    <div className="label" style={{ marginBottom: 4 }}>Archetype</div>
+                    <div style={{ color: "var(--text-primary)", fontSize: "1rem" }}>{app.afScore.archetype?.primary}</div>
                     {app.afScore.archetype?.secondary && (
-                      <div style={{ color: "var(--text-tertiary)", fontSize: "0.75rem" }}>+ {app.afScore.archetype.secondary}</div>
+                      <div style={{ color: "var(--text-tertiary)", fontSize: "0.875rem" }}>+ {app.afScore.archetype.secondary}</div>
                     )}
                   </div>
                 </div>
                 {[
-                  { key: "cv_match" as const, label: "CV MATCH" },
-                  { key: "north_star" as const, label: "NORTH STAR" },
-                  { key: "comp" as const, label: "COMP" },
-                  { key: "culture" as const, label: "CULTURE" },
-                  { key: "red_flags" as const, label: "RED FLAGS (5=NONE)" },
+                  { key: "cv_match" as const, label: "CV match" },
+                  { key: "north_star" as const, label: "North star" },
+                  { key: "comp" as const, label: "Comp" },
+                  { key: "culture" as const, label: "Culture" },
+                  { key: "red_flags" as const, label: "Red flags (5=none)" },
                 ].map(({ key, label }) => {
                   const block = app.afScore!.scores[key];
                   if (!block) return null;
                   const color = block.score >= 4 ? "var(--success)" : block.score >= 3 ? "var(--accent)" : "var(--error)";
                   return (
-                    <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--border-light)", fontSize: "0.75rem" }}>
-                      <span style={{ color: "var(--text-secondary)", fontFamily: "var(--font-mono)", fontSize: "0.625rem", letterSpacing: "0.05em" }}>{label}</span>
+                    <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--border-light)", fontSize: "0.875rem" }}>
+                      <span style={{ color: "var(--text-secondary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", }}>{label}</span>
                       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        <span style={{ color: "var(--text-tertiary)", maxWidth: 220, textAlign: "right", fontSize: "0.7rem" }}>{block.reasoning}</span>
-                        <span style={{ color, fontFamily: "var(--font-mono)", fontWeight: 600, minWidth: 28, textAlign: "right" }}>{block.score}/5</span>
+                        <span style={{ color: "var(--text-tertiary)", maxWidth: 220, textAlign: "right", fontSize: "0.875rem" }}>{block.reasoning}</span>
+                        <span style={{ color, fontFamily: "var(--font-mono)", fontWeight: 500, minWidth: 28, textAlign: "right" }}>{block.score}/5</span>
                       </div>
                     </div>
                   );
                 })}
                 {app.afScore.legitimacy && (
                   <div style={{ marginTop: 12, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <span className="label" style={{ fontSize: "0.625rem" }}>LEGITIMACY</span>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", textTransform: "uppercase", color: app.afScore.legitimacy.tier === "high_confidence" ? "var(--success)" : app.afScore.legitimacy.tier === "suspicious" ? "var(--error)" : "var(--accent)" }}>
+                    <span className="label" style={{ fontSize: "0.8125rem" }}>Legitimacy</span>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: app.afScore.legitimacy.tier === "high_confidence" ? "var(--success)" : app.afScore.legitimacy.tier === "suspicious" ? "var(--error)" : "var(--accent)" }}>
                       {app.afScore.legitimacy.tier?.replace(/_/g, " ")}
                     </span>
                   </div>
@@ -597,7 +597,7 @@ window.addEventListener('load', function() {
               </>
             ) : (
               <>
-                <div className="label" style={{ marginBottom: 12 }}>MATCH SCORE</div>
+                <div className="label" style={{ marginBottom: 12 }}>Match score</div>
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: "3rem", fontWeight: 300, color: "var(--accent)", lineHeight: 1 }}>
                     {app.score.toFixed(1)}
@@ -607,7 +607,7 @@ window.addEventListener('load', function() {
                       <span style={{ color: "var(--accent)" }}>{"█".repeat(filled)}</span>
                       <span style={{ color: "var(--border)" }}>{"░".repeat(empty)}</span>
                     </div>
-                    <div className="label" style={{ marginTop: 4 }}>{app.bucket} BUCKET</div>
+                    <div className="label" style={{ marginTop: 4 }}>{app.bucket} bucket</div>
                   </div>
                 </div>
               </>
@@ -617,9 +617,9 @@ window.addEventListener('load', function() {
           {/* Next action */}
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <div className="label">NEXT ACTION</div>
-              <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 8px" }} onClick={() => setEditingNextAction(!editingNextAction)}>
-                {editingNextAction ? "CANCEL" : "EDIT"}
+              <div className="label">Next action</div>
+              <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 8px" }} onClick={() => setEditingNextAction(!editingNextAction)}>
+                {editingNextAction ? "Cancel" : "Edit"}
               </button>
             </div>
             {editingNextAction ? (
@@ -628,46 +628,46 @@ window.addEventListener('load', function() {
                   type="text"
                   value={nextActionText}
                   onChange={e => setNextActionText(e.target.value)}
-                  style={{ flex: 1, padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem" }}
+                  style={{ flex: 1, padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "1rem" }}
                 />
-                <button className="btn btn-primary" style={{ padding: "8px 16px" }} onClick={handleSaveNextAction}>SAVE</button>
+                <button className="btn btn-primary" style={{ padding: "8px 16px" }} onClick={handleSaveNextAction}>Save</button>
               </div>
             ) : (
               <>
-                <p className="mono" style={{ color: "var(--text-primary)", marginBottom: app.nextAction ? 12 : 0 }}>{app.nextAction || "—"}</p>
+                <p className="mono" style={{ color: "var(--text-primary)", marginBottom: app.nextAction ? 12 : 0 }}>{app.nextAction || "Not set"}</p>
                 {app.nextAction && (
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {/tailor|resume|cv/i.test(app.nextAction) && (
-                      <button className="btn btn-primary" style={{ fontSize: "0.6875rem", padding: "6px 14px" }} onClick={() => handleGenerate("resume")} disabled={!!generating}>
-                        {generating === "resume" ? "GENERATING..." : "TAILOR RESUME →"}
+                      <button className="btn btn-primary" style={{ fontSize: "0.8125rem", padding: "6px 14px" }} onClick={() => handleGenerate("resume")} disabled={!!generating}>
+                        {generating === "resume" ? "Generating..." : "Tailor resume →"}
                       </button>
                     )}
                     {/apply/i.test(app.nextAction) && app.sourceUrl && (
-                      <a className="btn btn-primary" href={app.sourceUrl.startsWith("http") ? app.sourceUrl : `https://${app.sourceUrl}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: "0.6875rem", padding: "6px 14px", textDecoration: "none" }}>
-                        OPEN POSTING →
+                      <a className="btn btn-primary" href={app.sourceUrl.startsWith("http") ? app.sourceUrl : `https://${app.sourceUrl}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: "0.8125rem", padding: "6px 14px", textDecoration: "none" }}>
+                        Open posting →
                       </a>
                     )}
                     {/(outreach|reach out|email|message|dm|contact)/i.test(app.nextAction) && (
-                      <button className="btn" style={{ fontSize: "0.6875rem", padding: "6px 14px" }} onClick={() => handleGenerate("outreach-hm")} disabled={!!generating}>
-                        DRAFT OUTREACH →
+                      <button className="btn" style={{ fontSize: "0.8125rem", padding: "6px 14px" }} onClick={() => handleGenerate("outreach-hm")} disabled={!!generating}>
+                        Draft outreach →
                       </button>
                     )}
                     {/skip|reject|archive/i.test(app.nextAction) && (
-                      <button className="btn" style={{ fontSize: "0.6875rem", padding: "6px 14px", borderColor: "var(--error)", color: "var(--error)" }} onClick={handleArchive}>
-                        ARCHIVE →
+                      <button className="btn" style={{ fontSize: "0.8125rem", padding: "6px 14px", borderColor: "var(--error)", color: "var(--error)" }} onClick={handleArchive}>
+                        Archive →
                       </button>
                     )}
                     {/review|decide/i.test(app.nextAction) && (
-                      <button className="btn" style={{ fontSize: "0.6875rem", padding: "6px 14px" }} onClick={() => handleStatusChange("reviewed")}>
-                        MARK REVIEWED →
+                      <button className="btn" style={{ fontSize: "0.8125rem", padding: "6px 14px" }} onClick={() => handleStatusChange("reviewed")}>
+                        Mark reviewed →
                       </button>
                     )}
                     <button
                       className="btn"
-                      style={{ fontSize: "0.6875rem", padding: "6px 14px", color: "var(--text-tertiary)" }}
+                      style={{ fontSize: "0.8125rem", padding: "6px 14px", color: "var(--text-tertiary)" }}
                       onClick={() => { setNextActionText(""); if (app.id) { updateApplication(app.id, { nextAction: "" }); setApp(prev => prev ? { ...prev, nextAction: "" } : prev); } }}
                     >
-                      MARK DONE ✓
+                      Mark done ✓
                     </button>
                   </div>
                 )}
@@ -677,45 +677,45 @@ window.addEventListener('load', function() {
 
           {/* Actions */}
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 16 }}>ACTIONS</div>
+            <div className="label" style={{ marginBottom: 16 }}>Actions</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <button className="btn btn-primary" onClick={() => handleGenerate("resume")} disabled={!!generating}>
-                {generating === "resume" ? "GENERATING..." : "TAILOR RESUME"}
+                {generating === "resume" ? "Generating..." : "Tailor resume"}
               </button>
               <button className="btn" onClick={() => handleGenerate("cover-letter")} disabled={!!generating}>
-                {generating === "cover-letter" ? "GENERATING..." : "COVER LETTER"}
+                {generating === "cover-letter" ? "Generating..." : "Cover letter"}
               </button>
               <button className="btn" onClick={() => handleGenerate("executive-summary")} disabled={!!generating}>
-                {generating === "executive-summary" ? "GENERATING..." : "EXECUTIVE SUMMARY"}
+                {generating === "executive-summary" ? "Generating..." : "Executive summary"}
               </button>
               <button className="btn" style={{ borderColor: "var(--accent)", color: "var(--accent)" }} onClick={() => handleGenerate("problem-solver")} disabled={!!generating}>
-                {generating === "problem-solver" ? (researchingPitch ? "RESEARCHING..." : "GENERATING...") : "PROBLEM SOLVER PITCH"}
+                {generating === "problem-solver" ? (researchingPitch ? "Researching..." : "Generating...") : "Problem solver pitch"}
               </button>
               <button className="btn" onClick={() => handleGenerate("skill-gap")} disabled={!!generating}>
-                {generating === "skill-gap" ? "ANALYZING..." : "SKILL GAP"}
+                {generating === "skill-gap" ? "Analyzing..." : "Skill gap"}
               </button>
               <button className="btn" onClick={() => handleGenerate("outreach-hm")} disabled={!!generating}>
-                {generating === "outreach-hm" ? "GENERATING..." : "OUTREACH: HM"}
+                {generating === "outreach-hm" ? "Generating..." : "Outreach: hiring manager"}
               </button>
               <button className="btn" onClick={() => handleGenerate("linkedin-dm")} disabled={!!generating}>
-                {generating === "linkedin-dm" ? "GENERATING..." : "LINKEDIN DM"}
+                {generating === "linkedin-dm" ? "Generating..." : "LinkedIn DM"}
               </button>
-              <button className="btn" style={{ borderColor: "#a78bfa", color: "#a78bfa" }} onClick={() => handleGenerate("ceo-cold-email")} disabled={!!generating}>
-                {generating === "ceo-cold-email" ? "GENERATING..." : "CEO COLD EMAIL"}
+              <button className="btn" style={{ borderColor: "var(--info)", color: "var(--info)" }} onClick={() => handleGenerate("ceo-cold-email")} disabled={!!generating}>
+                {generating === "ceo-cold-email" ? "Generating..." : "CEO cold email"}
               </button>
               <button className="btn" style={{ borderColor: "var(--accent)", color: "var(--accent)" }} onClick={() => setShowContacts(s => !s)}>
-                {showContacts ? "HIDE CONTACTS" : "FIND CONTACTS"}
+                {showContacts ? "Hide contacts" : "Find contacts"}
               </button>
-              <button className="btn" style={{ borderColor: "var(--error)", color: "var(--error)" }} onClick={handleArchive}>ARCHIVE</button>
+              <button className="btn" style={{ borderColor: "var(--error)", color: "var(--error)" }} onClick={handleArchive}>Archive</button>
             </div>
             {genError && (
               <div style={{ marginTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>{genError}</span>
+                <span style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.875rem" }}>{genError}</span>
                 {genError.includes("Settings") && (
-                  <Link href="/settings/" className="btn" style={{ borderColor: "var(--error)", color: "var(--error)", textDecoration: "none", fontSize: "0.625rem", padding: "4px 8px" }}>SETTINGS</Link>
+                  <Link href="/settings/" className="btn" style={{ borderColor: "var(--error)", color: "var(--error)", textDecoration: "none", fontSize: "0.8125rem", padding: "4px 8px" }}>Settings</Link>
                 )}
                 {genError.includes("profile") && (
-                  <Link href="/profile/" className="btn" style={{ textDecoration: "none", fontSize: "0.625rem", padding: "4px 8px" }}>SET UP PROFILE</Link>
+                  <Link href="/profile/" className="btn" style={{ textDecoration: "none", fontSize: "0.8125rem", padding: "4px 8px" }}>Set up profile</Link>
                 )}
               </div>
             )}
@@ -732,33 +732,33 @@ window.addEventListener('load', function() {
             <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
                 <div className="label" style={{ color: "var(--accent)" }}>
-                  {aiOutput.action === "resume" && "TAILORED RESUME"}
-                  {aiOutput.action === "cover-letter" && "COVER LETTER"}
-                  {aiOutput.action === "executive-summary" && "EXECUTIVE SUMMARY"}
-                  {aiOutput.action === "problem-solver" && "PROBLEM SOLVER PITCH"}
-                  {aiOutput.action === "outreach-hm" && "OUTREACH EMAIL — HIRING MANAGER"}
-                  {aiOutput.action === "linkedin-dm" && "LINKEDIN DM"}
-                  {aiOutput.action === "ceo-cold-email" && "CEO COLD EMAIL"}
-                  {aiOutput.action === "referral-dm" && "REFERRAL DM"}
+                  {aiOutput.action === "resume" && "Tailored resume"}
+                  {aiOutput.action === "cover-letter" && "Cover letter"}
+                  {aiOutput.action === "executive-summary" && "Executive summary"}
+                  {aiOutput.action === "problem-solver" && "Problem solver pitch"}
+                  {aiOutput.action === "outreach-hm" && "Outreach email to the hiring manager"}
+                  {aiOutput.action === "linkedin-dm" && "LinkedIn DM"}
+                  {aiOutput.action === "ceo-cold-email" && "CEO cold email"}
+                  {aiOutput.action === "referral-dm" && "Referral DM"}
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={handleCopy}>
-                    {copied ? "COPIED!" : "COPY"}
+                  <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={handleCopy}>
+                    {copied ? "Copied!" : "Copy"}
                   </button>
-                  <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={handleDownloadMd}>DOWNLOAD .MD</button>
-                  <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px", borderColor: "var(--accent)", color: "var(--accent)" }} onClick={handleExportPdf}>EXPORT PDF</button>
-                  <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={() => setAiOutput(null)}>CLOSE</button>
+                  <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={handleDownloadMd}>Download .MD</button>
+                  <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px", borderColor: "var(--accent)", color: "var(--accent)" }} onClick={handleExportPdf}>Export PDF</button>
+                  <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={() => setAiOutput(null)}>Close</button>
                 </div>
               </div>
               {aiOutput.content?.trim() ? (
-                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-secondary)", lineHeight: 1.7, margin: 0, maxHeight: 600, overflowY: "auto" }}>
+                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-mono)", fontSize: "0.9375rem", color: "var(--text-secondary)", lineHeight: 1.7, margin: 0, maxHeight: 600, overflowY: "auto" }}>
                   {aiOutput.content}
                 </pre>
               ) : (
-                <div style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem" }}>
+                <div style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.9375rem" }}>
                   AI returned an empty response. Try regenerating, or switch model in Settings if Together is rate-limited.
                   <div style={{ marginTop: 12 }}>
-                    <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "0.75rem" }} onClick={() => handleGenerate(aiOutput.action)}>REGENERATE</button>
+                    <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "0.875rem" }} onClick={() => handleGenerate(aiOutput.action)}>Regenerate</button>
                   </div>
                 </div>
               )}
@@ -767,19 +767,19 @@ window.addEventListener('load', function() {
               {aiOutput.content?.trim() && (
                 <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px dashed var(--border)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
-                    <div className="label" style={{ fontSize: "0.625rem", color: "var(--accent)" }}>REFINE WITH AI</div>
+                    <div className="label" style={{ fontSize: "0.8125rem", color: "var(--accent)" }}>Refine with AI</div>
                     {versionHistory.length > 0 && (
                       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5625rem", color: "var(--text-tertiary)" }}>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>
                           {versionHistory.length} edit{versionHistory.length === 1 ? "" : "s"}
                         </span>
-                        <button className="btn" style={{ fontSize: "0.5625rem", padding: "2px 8px" }} onClick={handleUndoRefine} disabled={refining}>
-                          UNDO LAST
+                        <button className="btn" style={{ fontSize: "0.8125rem", padding: "2px 8px" }} onClick={handleUndoRefine} disabled={refining}>
+                          Undo last
                         </button>
                       </div>
                     )}
                   </div>
-                  <div style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
+                  <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
                     Tell the AI what to change. Examples: "Remove the Capital Projects line from Global Strategy Consultancy", "Make the summary punchier", "Add my IIM degree to Education", "Rewrite paragraph 2 to focus on AI work". The model will only edit what you ask.
                   </div>
                   <textarea
@@ -794,21 +794,21 @@ window.addEventListener('load', function() {
                         handleRefine();
                       }
                     }}
-                    style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", resize: "vertical", borderRadius: 4 }}
+                    style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.9375rem", resize: "vertical", borderRadius: 10 }}
                   />
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, flexWrap: "wrap", gap: 8 }}>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5625rem", color: "var(--text-tertiary)" }}>Cmd/Ctrl+Enter to send</span>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>Cmd/Ctrl+Enter to send</span>
                     <button
                       className="btn btn-primary"
-                      style={{ padding: "6px 14px", fontSize: "0.75rem" }}
+                      style={{ padding: "6px 14px", fontSize: "0.875rem" }}
                       onClick={handleRefine}
                       disabled={!refineText.trim() || refining}
                     >
-                      {refining ? "REFINING..." : "APPLY EDIT"}
+                      {refining ? "Refining..." : "Apply edit"}
                     </button>
                   </div>
                   {refineError && (
-                    <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.6875rem" }}>{refineError}</div>
+                    <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem" }}>{refineError}</div>
                   )}
                 </div>
               )}
@@ -819,10 +819,10 @@ window.addEventListener('load', function() {
           {savedResume && (
             <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 8 }}>
-                <div className="label">SAVED RESUME</div>
+                <div className="label">Saved resume</div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px" }} onClick={() => { navigator.clipboard.writeText(savedResume); }}>COPY</button>
-                  <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px" }} onClick={() => {
+                  <button className="btn" style={{ fontSize: "0.8125rem", padding: "3px 10px" }} onClick={() => { navigator.clipboard.writeText(savedResume); }}>Copy</button>
+                  <button className="btn" style={{ fontSize: "0.8125rem", padding: "3px 10px" }} onClick={() => {
                     if (editingResume) {
                       updateApplication(app.id, { resumeMarkdown: resumeEditText });
                       setSavedResume(resumeEditText);
@@ -835,16 +835,16 @@ window.addEventListener('load', function() {
                       setEditingResume(true);
                     }
                   }}>
-                    {editingResume ? "SAVE EDITS" : "EDIT"}
+                    {editingResume ? "Save edits" : "Edit"}
                   </button>
                   {editingResume && (
-                    <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px", borderColor: "var(--error)", color: "var(--error)" }} onClick={() => setEditingResume(false)}>CANCEL</button>
+                    <button className="btn" style={{ fontSize: "0.8125rem", padding: "3px 10px", borderColor: "var(--error)", color: "var(--error)" }} onClick={() => setEditingResume(false)}>Cancel</button>
                   )}
-                  <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px", borderColor: "var(--accent)", color: "var(--accent)" }} onClick={() => {
+                  <button className="btn" style={{ fontSize: "0.8125rem", padding: "3px 10px", borderColor: "var(--accent)", color: "var(--accent)" }} onClick={() => {
                     const content = editingResume ? resumeEditText : savedResume;
                     setAiOutput({ action: "resume", content });
-                  }}>EXPORT PDF</button>
-                  {resumeSaved && <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5625rem", color: "var(--success)", alignSelf: "center" }}>SAVED</span>}
+                  }}>Export PDF</button>
+                  {resumeSaved && <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--success)", alignSelf: "center" }}>Saved</span>}
                 </div>
               </div>
               {editingResume ? (
@@ -852,10 +852,10 @@ window.addEventListener('load', function() {
                   value={resumeEditText}
                   onChange={e => setResumeEditText(e.target.value)}
                   rows={30}
-                  style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--accent)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", resize: "vertical", lineHeight: 1.6 }}
+                  style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--accent)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem", resize: "vertical", lineHeight: 1.6 }}
                 />
               ) : (
-                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-secondary)", lineHeight: 1.7, margin: 0, maxHeight: 500, overflowY: "auto" }}>
+                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-secondary)", lineHeight: 1.7, margin: 0, maxHeight: 500, overflowY: "auto" }}>
                   {savedResume}
                 </pre>
               )}
@@ -865,11 +865,11 @@ window.addEventListener('load', function() {
           {/* Notes */}
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <div className="label">NOTES</div>
+              <div className="label">Notes</div>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                {saved && <span style={{ color: "var(--success)", fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}>SAVED</span>}
-                <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 8px" }} onClick={() => setEditingNote(!editingNote)}>
-                  {editingNote ? "CANCEL" : "EDIT"}
+                {saved && <span style={{ color: "var(--success)", fontSize: "0.875rem", fontFamily: "var(--font-mono)" }}>Saved</span>}
+                <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 8px" }} onClick={() => setEditingNote(!editingNote)}>
+                  {editingNote ? "Cancel" : "Edit"}
                 </button>
               </div>
             </div>
@@ -879,12 +879,12 @@ window.addEventListener('load', function() {
                   value={noteText}
                   onChange={e => setNoteText(e.target.value)}
                   rows={6}
-                  style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem", resize: "vertical" }}
+                  style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "1rem", resize: "vertical" }}
                 />
-                <button className="btn btn-primary" style={{ marginTop: 8, padding: "8px 16px" }} onClick={handleSaveNote}>SAVE NOTES</button>
+                <button className="btn btn-primary" style={{ marginTop: 8, padding: "8px 16px" }} onClick={handleSaveNote}>Save notes</button>
               </div>
             ) : (
-              <p style={{ color: app.notes ? "var(--text-secondary)" : "var(--text-tertiary)", fontSize: "0.875rem", fontFamily: "var(--font-mono)", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+              <p style={{ color: app.notes ? "var(--text-secondary)" : "var(--text-tertiary)", fontSize: "1rem", fontFamily: "var(--font-mono)", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
                 {app.notes || "No notes yet. Click EDIT to add."}
               </p>
             )}
@@ -894,34 +894,34 @@ window.addEventListener('load', function() {
           {skillGap && (
             <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                <div className="label">SKILL GAP ANALYSIS</div>
-                <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={() => setSkillGap(null)}>CLOSE</button>
+                <div className="label">Skill gap analysis</div>
+                <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={() => setSkillGap(null)}>Close</button>
               </div>
 
               {/* Readiness bar */}
               <div style={{ marginBottom: 20 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                  <span className="label" style={{ fontSize: "0.625rem" }}>ROLE READINESS</span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: skillGap.overallReadiness >= 75 ? "var(--success)" : skillGap.overallReadiness >= 50 ? "var(--accent)" : "var(--error)" }}>
+                  <span className="label" style={{ fontSize: "0.8125rem" }}>Role readiness</span>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: skillGap.overallReadiness >= 75 ? "var(--success)" : skillGap.overallReadiness >= 50 ? "var(--accent)" : "var(--error)" }}>
                     {skillGap.overallReadiness}%
                   </span>
                 </div>
-                <div style={{ height: 4, background: "var(--border)", borderRadius: 2 }}>
-                  <div style={{ height: "100%", borderRadius: 2, width: `${skillGap.overallReadiness}%`, background: skillGap.overallReadiness >= 75 ? "var(--success)" : skillGap.overallReadiness >= 50 ? "var(--accent)" : "var(--error)", transition: "width 0.5s ease" }} />
+                <div style={{ height: 4, background: "var(--border)", borderRadius: 10 }}>
+                  <div style={{ height: "100%", borderRadius: 10, width: `${skillGap.overallReadiness}%`, background: skillGap.overallReadiness >= 75 ? "var(--success)" : skillGap.overallReadiness >= 50 ? "var(--accent)" : "var(--error)", transition: "width 0.5s ease" }} />
                 </div>
-                <p style={{ marginTop: 8, fontSize: "0.8125rem", color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>{skillGap.headline}</p>
+                <p style={{ marginTop: 8, fontSize: "0.9375rem", color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>{skillGap.headline}</p>
               </div>
 
               {skillGap.strongMatches.length > 0 && (
                 <div style={{ marginBottom: 16 }}>
-                  <div className="label" style={{ fontSize: "0.625rem", color: "var(--success)", marginBottom: 8 }}>STRONG MATCHES ({skillGap.strongMatches.length})</div>
+                  <div className="label" style={{ fontSize: "0.8125rem", color: "var(--success)", marginBottom: 8 }}>Strong matches ({skillGap.strongMatches.length})</div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     {skillGap.strongMatches.map((m, i) => (
-                      <div key={i} style={{ display: "flex", gap: 8, fontSize: "0.8125rem" }}>
+                      <div key={i} style={{ display: "flex", gap: 8, fontSize: "0.9375rem" }}>
                         <span style={{ color: "var(--success)", flexShrink: 0 }}>✓</span>
                         <div>
                           <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>{m.skill}</span>
-                          <span style={{ color: "var(--text-tertiary)" }}> — {m.evidence}</span>
+                          <span style={{ color: "var(--text-tertiary)" }}>: {m.evidence}</span>
                         </div>
                       </div>
                     ))}
@@ -931,13 +931,13 @@ window.addEventListener('load', function() {
 
               {skillGap.partialMatches.length > 0 && (
                 <div style={{ marginBottom: 16 }}>
-                  <div className="label" style={{ fontSize: "0.625rem", color: "var(--accent)", marginBottom: 8 }}>PARTIAL MATCHES ({skillGap.partialMatches.length})</div>
+                  <div className="label" style={{ fontSize: "0.8125rem", color: "var(--accent)", marginBottom: 8 }}>Partial matches ({skillGap.partialMatches.length})</div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {skillGap.partialMatches.map((m, i) => (
-                      <div key={i} style={{ borderLeft: "2px solid var(--accent)", paddingLeft: 10, fontSize: "0.8125rem" }}>
+                      <div key={i} style={{ borderLeft: "2px solid var(--accent)", paddingLeft: 10, fontSize: "0.9375rem" }}>
                         <div style={{ color: "var(--text-primary)", fontWeight: 500 }}>{m.skill}</div>
-                        <div style={{ color: "var(--text-tertiary)", fontSize: "0.75rem" }}>Gap: {m.gap}</div>
-                        <div style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>Fix: {m.suggestion}</div>
+                        <div style={{ color: "var(--text-tertiary)", fontSize: "0.875rem" }}>Gap: {m.gap}</div>
+                        <div style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>Fix: {m.suggestion}</div>
                       </div>
                     ))}
                   </div>
@@ -946,15 +946,15 @@ window.addEventListener('load', function() {
 
               {skillGap.missingSkills.length > 0 && (
                 <div>
-                  <div className="label" style={{ fontSize: "0.625rem", color: "var(--error)", marginBottom: 8 }}>GAPS TO ADDRESS ({skillGap.missingSkills.length})</div>
+                  <div className="label" style={{ fontSize: "0.8125rem", color: "var(--error)", marginBottom: 8 }}>Gaps to address ({skillGap.missingSkills.length})</div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {skillGap.missingSkills.map((m, i) => (
-                      <div key={i} style={{ borderLeft: `2px solid ${m.priority === "high" ? "var(--error)" : m.priority === "medium" ? "var(--accent)" : "var(--border)"}`, paddingLeft: 10, fontSize: "0.8125rem" }}>
+                      <div key={i} style={{ borderLeft: `2px solid ${m.priority === "high" ? "var(--error)" : m.priority === "medium" ? "var(--accent)" : "var(--border)"}`, paddingLeft: 10, fontSize: "0.9375rem" }}>
                         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                           <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>{m.skill}</span>
-                          <span className="label" style={{ fontSize: "0.5rem", color: m.priority === "high" ? "var(--error)" : "var(--text-tertiary)" }}>{m.priority.toUpperCase()}</span>
+                          <span className="label" style={{ fontSize: "0.8125rem", color: m.priority === "high" ? "var(--error)" : "var(--text-tertiary)" }}>{m.priority}</span>
                         </div>
-                        <div style={{ color: "var(--text-secondary)", fontSize: "0.75rem", marginTop: 2 }}>{m.suggestion}</div>
+                        <div style={{ color: "var(--text-secondary)", fontSize: "0.875rem", marginTop: 2 }}>{m.suggestion}</div>
                       </div>
                     ))}
                   </div>
@@ -967,10 +967,10 @@ window.addEventListener('load', function() {
           {app.jdParsed && (
             <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 8 }}>
-                <div className="label">AI-EXTRACTED JD INSIGHTS</div>
+                <div className="label">AI-extracted JD insights</div>
                 {app.jdParsed.yearsExperienceRequired && (
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--accent)", border: "1px solid var(--accent)", padding: "2px 8px", borderRadius: 2 }}>
-                    {app.jdParsed.yearsExperienceRequired}+ YRS REQUIRED
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--accent)", border: "1px solid var(--accent)", padding: "2px 8px", borderRadius: 10 }}>
+                    {app.jdParsed.yearsExperienceRequired}+ Yrs required
                   </div>
                 )}
               </div>
@@ -979,19 +979,19 @@ window.addEventListener('load', function() {
               {app.jdParsed.keywords?.length > 0 && (
                 <div style={{ marginBottom: 20 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                    <div className="label" style={{ fontSize: "0.625rem", color: "var(--accent)" }}>ATS KEYWORDS — use these exact phrases in your resume</div>
+                    <div className="label" style={{ fontSize: "0.8125rem", color: "var(--accent)" }}>ATS keywords: use these exact phrases in your resume</div>
                     <button
                       className="btn"
-                      style={{ fontSize: "0.5rem", padding: "2px 8px" }}
+                      style={{ fontSize: "0.8125rem", padding: "2px 8px" }}
                       onClick={() => navigator.clipboard.writeText(app.jdParsed!.keywords.join(", "))}
-                    >COPY ALL</button>
+                    >Copy all</button>
                   </div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {app.jdParsed.keywords.map((kw: string, i: number) => (
                       <span
                         key={i}
                         onClick={() => navigator.clipboard.writeText(kw)}
-                        style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", padding: "3px 8px", background: "rgba(255,165,0,0.08)", border: "1px solid rgba(255,165,0,0.3)", borderRadius: 2, color: "var(--text-primary)", cursor: "pointer", userSelect: "none" }}
+                        style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", padding: "3px 8px", background: "color-mix(in srgb, var(--accent) 8%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 30%, transparent)", borderRadius: 10, color: "var(--text-primary)", cursor: "pointer", userSelect: "none" }}
                         title="Click to copy"
                       >{kw}</span>
                     ))}
@@ -1002,10 +1002,10 @@ window.addEventListener('load', function() {
               {/* Technical skills */}
               {app.jdParsed.technicalSkills?.length > 0 && (
                 <div style={{ marginBottom: 16 }}>
-                  <div className="label" style={{ fontSize: "0.625rem", marginBottom: 8 }}>TECHNICAL SKILLS REQUIRED</div>
+                  <div className="label" style={{ fontSize: "0.8125rem", marginBottom: 8 }}>Technical skills required</div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {app.jdParsed.technicalSkills.map((s: string, i: number) => (
-                      <span key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", padding: "3px 8px", background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: 2, color: "var(--text-secondary)" }}>{s}</span>
+                      <span key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", padding: "3px 8px", background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text-secondary)" }}>{s}</span>
                     ))}
                   </div>
                 </div>
@@ -1014,10 +1014,10 @@ window.addEventListener('load', function() {
               {/* Soft skills */}
               {app.jdParsed.softSkills?.length > 0 && (
                 <div style={{ marginBottom: 16 }}>
-                  <div className="label" style={{ fontSize: "0.625rem", marginBottom: 8 }}>SOFT SKILLS / BEHAVIOURS</div>
+                  <div className="label" style={{ fontSize: "0.8125rem", marginBottom: 8 }}>Soft skills / behaviours</div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {app.jdParsed.softSkills.map((s: string, i: number) => (
-                      <span key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", padding: "3px 8px", background: "var(--bg-primary)", border: "1px solid var(--border-light)", borderRadius: 2, color: "var(--text-tertiary)" }}>{s}</span>
+                      <span key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", padding: "3px 8px", background: "var(--bg-primary)", border: "1px solid var(--border-light)", borderRadius: 10, color: "var(--text-tertiary)" }}>{s}</span>
                     ))}
                   </div>
                 </div>
@@ -1026,8 +1026,8 @@ window.addEventListener('load', function() {
               {/* Key requirements */}
               {app.jdParsed.keyRequirements?.length > 0 && (
                 <div style={{ marginBottom: 16 }}>
-                  <div className="label" style={{ fontSize: "0.625rem", marginBottom: 8 }}>KEY REQUIREMENTS</div>
-                  <ul style={{ margin: 0, paddingLeft: 20, fontSize: "0.8125rem", color: "var(--text-secondary)", lineHeight: 1.8 }}>
+                  <div className="label" style={{ fontSize: "0.8125rem", marginBottom: 8 }}>Key requirements</div>
+                  <ul style={{ margin: 0, paddingLeft: 20, fontSize: "0.9375rem", color: "var(--text-secondary)", lineHeight: 1.8 }}>
                     {app.jdParsed.keyRequirements.map((r: string, i: number) => (
                       <li key={i} style={{ paddingLeft: 4 }}>{r}</li>
                     ))}
@@ -1037,9 +1037,9 @@ window.addEventListener('load', function() {
 
               {/* Red flags */}
               {app.jdParsed.redFlags?.length > 0 && (
-                <div style={{ padding: "10px 14px", background: "rgba(255,50,50,0.06)", border: "1px solid rgba(255,50,50,0.2)", borderRadius: "var(--radius)" }}>
-                  <div className="label" style={{ fontSize: "0.625rem", color: "var(--error)", marginBottom: 6 }}>RED FLAGS</div>
-                  <ul style={{ margin: 0, paddingLeft: 20, fontSize: "0.8125rem", color: "var(--error)", lineHeight: 1.6, opacity: 0.85 }}>
+                <div style={{ padding: "10px 14px", background: "color-mix(in srgb, var(--error) 8%, transparent)", border: "1px solid color-mix(in srgb, var(--error) 20%, transparent)", borderRadius: "var(--radius)" }}>
+                  <div className="label" style={{ fontSize: "0.8125rem", color: "var(--error)", marginBottom: 6 }}>Red flags</div>
+                  <ul style={{ margin: 0, paddingLeft: 20, fontSize: "0.9375rem", color: "var(--error)", lineHeight: 1.6, opacity: 0.85 }}>
                     {app.jdParsed.redFlags.map((r: string, i: number) => <li key={i}>{r}</li>)}
                   </ul>
                 </div>
@@ -1050,22 +1050,22 @@ window.addEventListener('load', function() {
           {/* Interview Log */}
           {(app.interviews ?? []).length > 0 && (
             <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-              <div className="label" style={{ marginBottom: 16 }}>INTERVIEWS ({app.interviews.length})</div>
+              <div className="label" style={{ marginBottom: 16 }}>Interviews ({app.interviews.length})</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {app.interviews.map((iv, i) => {
                   const outcomeColor = iv.outcome === "passed" ? "var(--success)" : iv.outcome === "rejected" ? "var(--error)" : iv.outcome === "cancelled" ? "var(--text-tertiary)" : "var(--accent)";
                   return (
                     <div key={iv.id ?? i} style={{ borderLeft: "2px solid var(--border)", paddingLeft: 12 }}>
                       <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4, flexWrap: "wrap" }}>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", color: "var(--text-primary)" }}>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", fontWeight: 500, color: "var(--text-primary)" }}>
                           {iv.round?.replace(/_/g, " ")}
                         </span>
-                        {iv.format && <span className="label" style={{ fontSize: "0.5rem", borderRadius: 2, padding: "1px 5px", background: "var(--bg-primary)" }}>{iv.format.toUpperCase()}</span>}
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: outcomeColor, marginLeft: "auto", textTransform: "uppercase" }}>{iv.outcome ?? "pending"}</span>
+                        {iv.format && <span className="label" style={{ fontSize: "0.8125rem", borderRadius: 10, padding: "1px 5px", background: "var(--bg-primary)" }}>{iv.format}</span>}
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: outcomeColor, marginLeft: "auto" }}>{iv.outcome ?? "pending"}</span>
                       </div>
-                      {iv.scheduledAt && <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-tertiary)" }}>{iv.scheduledAt}</div>}
-                      {iv.contact && <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>with {iv.contact}{iv.interviewerTitle ? ` · ${iv.interviewerTitle}` : ""}</div>}
-                      {iv.notes && <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)", marginTop: 4 }}>{iv.notes}</div>}
+                      {iv.scheduledAt && <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-tertiary)" }}>{iv.scheduledAt}</div>}
+                      {iv.contact && <div style={{ fontSize: "0.875rem", color: "var(--text-secondary)" }}>with {iv.contact}{iv.interviewerTitle ? ` · ${iv.interviewerTitle}` : ""}</div>}
+                      {iv.notes && <div style={{ fontSize: "0.875rem", color: "var(--text-secondary)", marginTop: 4 }}>{iv.notes}</div>}
                     </div>
                   );
                 })}
@@ -1084,27 +1084,27 @@ window.addEventListener('load', function() {
 
           {/* Timeline */}
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-            <div className="label" style={{ marginBottom: 16 }}>TIMELINE</div>
+            <div className="label" style={{ marginBottom: 16 }}>Timeline</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <div style={{ display: "flex", gap: 12 }}>
-                <span className="mono" style={{ color: "var(--text-tertiary)", minWidth: 90, fontSize: "0.75rem" }}>{app.capturedAt}</span>
-                <span className="mono" style={{ color: "var(--status-sourced)", fontSize: "0.75rem" }}>SOURCED</span>
-                <span style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>
+                <span className="mono" style={{ color: "var(--text-tertiary)", minWidth: 90, fontSize: "0.875rem" }}>{app.capturedAt}</span>
+                <span className="mono" style={{ color: "var(--status-sourced)", fontSize: "0.875rem" }}>Sourced</span>
+                <span style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>
                   {app.sourceUrl ? `from ${app.sourceUrl}` : "JD ingested"}
                 </span>
               </div>
               {(app.interviews ?? []).map((iv, i) => (
                 <div key={iv.id ?? i} style={{ display: "flex", gap: 12 }}>
-                  <span className="mono" style={{ color: "var(--text-tertiary)", minWidth: 90, fontSize: "0.75rem" }}>{iv.scheduledAt ?? iv.createdAt?.split("T")[0]}</span>
-                  <span className="mono" style={{ color: "var(--status-interview)", fontSize: "0.75rem" }}>INTERVIEW</span>
-                  <span style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>{iv.round?.replace(/_/g, " ").toUpperCase()}{iv.contact ? ` with ${iv.contact}` : ""}</span>
+                  <span className="mono" style={{ color: "var(--text-tertiary)", minWidth: 90, fontSize: "0.875rem" }}>{iv.scheduledAt ?? iv.createdAt?.split("T")[0]}</span>
+                  <span className="mono" style={{ color: "var(--status-interview)", fontSize: "0.875rem" }}>Interview</span>
+                  <span style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>{iv.round?.replace(/_/g, " ")}{iv.contact ? ` with ${iv.contact}` : ""}</span>
                 </div>
               ))}
               {app.status !== "sourced" && (
                 <div style={{ display: "flex", gap: 12 }}>
-                  <span className="mono" style={{ color: "var(--text-tertiary)", minWidth: 90, fontSize: "0.75rem" }}>{app.updatedAt?.split("T")[0] ?? app.capturedAt}</span>
-                  <span className="mono" style={{ color: `var(--status-${app.status})`, fontSize: "0.75rem" }}>{app.status.toUpperCase()}</span>
-                  <span style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>Status updated</span>
+                  <span className="mono" style={{ color: "var(--text-tertiary)", minWidth: 90, fontSize: "0.875rem" }}>{app.updatedAt?.split("T")[0] ?? app.capturedAt}</span>
+                  <span className="mono" style={{ color: `var(--status-${app.status})`, fontSize: "0.875rem" }}>{app.status}</span>
+                  <span style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>Status updated</span>
                 </div>
               )}
             </div>
@@ -1115,20 +1115,20 @@ window.addEventListener('load', function() {
         <div>
           {/* Metadata */}
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 16 }}>METADATA</div>
+            <div className="label" style={{ marginBottom: 16 }}>Metadata</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {([
-                ["STATUS", app.status.toUpperCase()],
-                ["BUCKET", app.bucket],
-                ["SENIORITY", app.seniority],
-                ["SECTOR", app.sector],
-                ["REMOTE", app.remote ? "YES" : "NO"],
-                ["CAPTURED", app.capturedAt],
-                ["DAYS IN PIPELINE", `${app.days ?? 0}`],
+                ["Status", app.status],
+                ["Bucket", app.bucket],
+                ["Seniority", app.seniority],
+                ["Sector", app.sector],
+                ["Remote", app.remote ? "Yes" : "No"],
+                ["Captured", app.capturedAt],
+                ["Days in pipeline", `${app.days ?? 0}`],
               ] as [string, string][]).map(([label, value]) => (
                 <div key={label}>
-                  <div className="label" style={{ fontSize: "0.625rem", marginBottom: 2 }}>{label}</div>
-                  <div className="mono" style={{ fontSize: "0.8125rem" }}>{value || "—"}</div>
+                  <div className="label" style={{ fontSize: "0.8125rem", marginBottom: 2 }}>{label}</div>
+                  <div className="mono" style={{ fontSize: "0.9375rem" }}>{value || "Not set"}</div>
                 </div>
               ))}
             </div>
@@ -1136,25 +1136,25 @@ window.addEventListener('load', function() {
 
           {/* Contacts */}
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 12 }}>CONTACTS</div>
+            <div className="label" style={{ marginBottom: 12 }}>Contacts</div>
             {(app.contacts ?? []).length > 0 ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {app.contacts.map((c, i) => (
-                  <div key={i} className="mono" style={{ fontSize: "0.8125rem", color: "var(--text-secondary)" }}>{typeof c === "string" ? c : JSON.stringify(c)}</div>
+                  <div key={i} className="mono" style={{ fontSize: "0.9375rem", color: "var(--text-secondary)" }}>{typeof c === "string" ? c : JSON.stringify(c)}</div>
                 ))}
               </div>
             ) : (
-              <p className="label" style={{ color: "var(--text-tertiary)" }}>NO CONTACTS YET</p>
+              <p className="label" style={{ color: "var(--text-tertiary)" }}>No contacts yet</p>
             )}
           </div>
 
           {/* Source URL */}
           {app.sourceUrl && (
             <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-              <div className="label" style={{ marginBottom: 8 }}>SOURCE</div>
+              <div className="label" style={{ marginBottom: 8 }}>Source</div>
               <a href={app.sourceUrl.startsWith("http") ? app.sourceUrl : `https://${app.sourceUrl}`}
                 target="_blank" rel="noopener noreferrer"
-                style={{ color: "var(--accent)", fontSize: "0.8125rem", fontFamily: "var(--font-mono)", wordBreak: "break-all" }}>
+                style={{ color: "var(--accent)", fontSize: "0.9375rem", fontFamily: "var(--font-mono)", wordBreak: "break-all" }}>
                 {app.sourceUrl}
               </a>
             </div>
@@ -1169,7 +1169,7 @@ export default function ApplicationPage() {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
       <Header />
-      <Suspense fallback={<div style={{ padding: 48, textAlign: "center", fontFamily: "var(--font-mono)", color: "var(--text-tertiary)" }}>LOADING...</div>}>
+      <Suspense fallback={<div style={{ padding: 48, textAlign: "center", fontFamily: "var(--font-mono)", color: "var(--text-tertiary)" }}>Loading...</div>}>
         <ApplicationDetail />
       </Suspense>
       <Footer />

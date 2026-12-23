@@ -14,10 +14,10 @@ import { markContacted } from "../lib/contacts-store";
 
 const TYPE_COLORS: Record<string, string> = {
   pending_dm: "var(--accent)",
-  pending_referral_dm: "#60a5fa",
+  pending_referral_dm: "var(--info)",
   pending_outreach: "var(--accent)",
-  pending_ceo_email: "#a78bfa",
-  followup_reminder: "#60a5fa",
+  pending_ceo_email: "var(--info)",
+  followup_reminder: "var(--info)",
   interview_reminder: "var(--success)",
   offer_deadline: "var(--error)",
   info: "var(--text-secondary)",
@@ -25,13 +25,13 @@ const TYPE_COLORS: Record<string, string> = {
 
 const TYPE_LABELS: Record<string, string> = {
   pending_dm: "DM",
-  pending_referral_dm: "REFERRAL DM",
-  pending_outreach: "HM OUTREACH",
-  pending_ceo_email: "CEO EMAIL",
-  followup_reminder: "FOLLOW UP",
-  interview_reminder: "INTERVIEW",
-  offer_deadline: "DEADLINE",
-  info: "INFO",
+  pending_referral_dm: "Referral DM",
+  pending_outreach: "Note to the hiring manager",
+  pending_ceo_email: "CEO email",
+  followup_reminder: "Follow up",
+  interview_reminder: "Interview",
+  offer_deadline: "Deadline",
+  info: "Info",
 };
 
 const EMAIL_TYPES = new Set(["pending_outreach", "pending_ceo_email"]);
@@ -146,8 +146,9 @@ export function NotificationBell() {
           border: "1px solid var(--border)",
           color: count > 0 ? "var(--accent)" : "var(--text-tertiary)",
           fontFamily: "var(--font-mono)",
-          fontSize: "0.625rem",
-          padding: "3px 8px",
+          fontSize: "0.8125rem",
+          padding: "3px 10px",
+          minHeight: 34,
           cursor: "pointer",
           borderRadius: "var(--radius)",
           display: "flex",
@@ -156,33 +157,31 @@ export function NotificationBell() {
         }}
       >
         {count > 0 && (
-          <span style={{ background: "var(--accent)", color: "#fff", borderRadius: "50%", width: 14, height: 14, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.5rem", fontWeight: 700 }}>
+          <span style={{ background: "var(--go)", color: "var(--on-accent)", borderRadius: "50%", width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8125rem", fontWeight: 500 }}>
             {count > 9 ? "9+" : count}
           </span>
         )}
-        INBOX
+        Inbox
       </button>
 
       {open && (
         <>
           <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
-          <div style={{
-            position: "absolute", top: "calc(100% + 8px)", right: 0,
-            width: "min(420px, calc(100vw - 24px))",
+          <div className="inbox" style={{
             background: "var(--surface)", border: "1px solid var(--border)",
             borderRadius: "var(--radius)", zIndex: 50,
             boxShadow: "0 8px 32px rgba(0,0,0,0.25)",
             maxHeight: "85vh", overflowY: "auto",
           }}>
             <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.1em" }}>
-                INBOX {count > 0 ? `(${count})` : ""}
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-secondary)", }}>
+                Inbox {count > 0 ? `(${count})` : ""}
               </span>
-              <button onClick={() => setOpen(false)} style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.75rem" }}>✕</button>
+              <button onClick={() => setOpen(false)} style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.875rem", width: 34, height: 34 }} aria-label="Close inbox">✕</button>
             </div>
 
             {notifs.length === 0 ? (
-              <div style={{ padding: 24, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
+              <div style={{ padding: 24, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-tertiary)" }}>
                 No pending actions
               </div>
             ) : (
@@ -194,17 +193,17 @@ export function NotificationBell() {
                 return (
                   <div key={n.id} style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5rem", color: TYPE_COLORS[n.type] ?? "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: TYPE_COLORS[n.type] ?? "var(--text-tertiary)", }}>
                         {TYPE_LABELS[n.type] ?? n.type}
                       </span>
-                      <button onClick={() => dismiss(n.id)} style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.625rem", padding: 0 }}>DISMISS</button>
+                      <button onClick={() => dismiss(n.id)} style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.8125rem", padding: 0, minHeight: 32 }}>Dismiss</button>
                     </div>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-primary)", marginBottom: 4 }}>{n.title}</div>
-                    {n.contactEmail && <div style={{ fontSize: "0.625rem", color: "var(--text-tertiary)", marginBottom: 4, fontFamily: "var(--font-mono)" }}>→ {n.contactEmail}</div>}
-                    <div style={{ fontSize: "0.7rem", color: "var(--text-secondary)", lineHeight: 1.5, marginBottom: n.generatedContent ? 8 : 0 }}>{n.body}</div>
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 4 }}>{n.title}</div>
+                    {n.contactEmail && <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", marginBottom: 4, fontFamily: "var(--font-mono)" }}>→ {n.contactEmail}</div>}
+                    <div style={{ fontSize: "0.875rem", color: "var(--text-secondary)", lineHeight: 1.5, marginBottom: n.generatedContent ? 8 : 0 }}>{n.body}</div>
 
                     {n.generatedContent && !editing && (
-                      <div style={{ background: "var(--bg-primary)", border: "1px solid var(--border-light)", padding: "8px 10px", borderRadius: "var(--radius)", fontSize: "0.7rem", color: "var(--text-secondary)", lineHeight: 1.5, whiteSpace: "pre-wrap", maxHeight: 180, overflowY: "auto", marginBottom: 8 }}>
+                      <div style={{ background: "var(--bg-primary)", border: "1px solid var(--border-light)", padding: "8px 10px", borderRadius: "var(--radius)", fontSize: "0.875rem", color: "var(--text-secondary)", lineHeight: 1.5, whiteSpace: "pre-wrap", maxHeight: 180, overflowY: "auto", marginBottom: 8 }}>
                         {n.generatedContent}
                       </div>
                     )}
@@ -214,43 +213,43 @@ export function NotificationBell() {
                           value={editText}
                           onChange={e => setEditText(e.target.value)}
                           rows={10}
-                          style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--accent)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.7rem", resize: "vertical", borderRadius: "var(--radius)" }}
+                          style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--accent)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem", resize: "vertical", borderRadius: "var(--radius)" }}
                         />
                       </div>
                     )}
 
                     {status && (
-                      <div style={{ fontSize: "0.625rem", color: status.kind === "ok" ? "var(--success)" : "var(--error)", fontFamily: "var(--font-mono)", marginBottom: 6 }}>{status.text}</div>
+                      <div style={{ fontSize: "0.8125rem", color: status.kind === "ok" ? "var(--success)" : "var(--error)", fontFamily: "var(--font-mono)", marginBottom: 6 }}>{status.text}</div>
                     )}
 
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                       {n.applicationSlug && !editing && (
-                        <Link href={`/application/?slug=${n.applicationSlug}`} onClick={() => setOpen(false)} style={inboxLink}>VIEW APP</Link>
+                        <Link href={`/application/?slug=${n.applicationSlug}`} onClick={() => setOpen(false)} style={inboxLink}>View app</Link>
                       )}
                       {n.generatedContent && !editing && (
-                        <button onClick={() => startEdit(n)} style={inboxBtn}>EDIT</button>
+                        <button onClick={() => startEdit(n)} style={inboxBtn}>Edit</button>
                       )}
                       {editing && (
                         <>
-                          <button onClick={() => saveEdit(n.id)} style={{ ...inboxBtn, color: "var(--success)", borderColor: "var(--success)" }}>SAVE</button>
-                          <button onClick={() => setEditingId(null)} style={inboxBtn}>CANCEL</button>
+                          <button onClick={() => saveEdit(n.id)} style={{ ...inboxBtn, color: "var(--success)", borderColor: "var(--success)" }}>Save</button>
+                          <button onClick={() => setEditingId(null)} style={inboxBtn}>Cancel</button>
                         </>
                       )}
                       {!editing && isLinkedIn && n.generatedContent && (
                         <button onClick={() => copyAndOpenLinkedIn(n)} style={{ ...inboxBtn, color: "var(--accent)", borderColor: "var(--accent)" }}>
-                          COPY + OPEN LINKEDIN
+                          Copy + open LinkedIn
                         </button>
                       )}
                       {!editing && isEmail && n.generatedContent && (
                         <button onClick={() => sendEmailNow(n)} disabled={sendingId === n.id} style={{ ...inboxBtn, color: "var(--success)", borderColor: "var(--success)" }}>
-                          {sendingId === n.id ? "SENDING..." : "SEND NOW"}
+                          {sendingId === n.id ? "Sending..." : "Send now"}
                         </button>
                       )}
                       {!editing && isEmail && n.contactEmail && (
-                        <a href={`mailto:${n.contactEmail}?subject=Hi&body=${encodeURIComponent(n.generatedContent ?? "")}`} style={inboxLink}>MAIL APP</a>
+                        <a href={`mailto:${n.contactEmail}?subject=Hi&body=${encodeURIComponent(n.generatedContent ?? "")}`} style={inboxLink}>Mail app</a>
                       )}
                       {!editing && (
-                        <button onClick={() => dismiss(n.id)} style={inboxBtn}>DONE</button>
+                        <button onClick={() => dismiss(n.id)} style={inboxBtn}>Done</button>
                       )}
                     </div>
                   </div>
@@ -266,23 +265,21 @@ export function NotificationBell() {
 
 const inboxBtn: React.CSSProperties = {
   fontFamily: "var(--font-mono)",
-  fontSize: "0.5rem",
+  fontSize: "0.8125rem",
   color: "var(--text-tertiary)",
   background: "none",
   border: "1px solid var(--border)",
   padding: "3px 8px",
   borderRadius: "var(--radius)",
   cursor: "pointer",
-  letterSpacing: "0.05em",
-};
+  };
 
 const inboxLink: React.CSSProperties = {
   fontFamily: "var(--font-mono)",
-  fontSize: "0.5rem",
+  fontSize: "0.8125rem",
   color: "var(--accent)",
   textDecoration: "none",
   border: "1px solid var(--accent)",
   padding: "3px 8px",
   borderRadius: "var(--radius)",
-  letterSpacing: "0.05em",
-};
+  };

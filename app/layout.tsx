@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+
+const geist = localFont({ src: "./fonts/Geist-Variable.woff2", variable: "--geist", weight: "100 900" });
 
 export const metadata: Metadata = {
   title: "CareerOS",
@@ -17,8 +20,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
+    { media: "(prefers-color-scheme: light)", color: "#e4f4fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b2330" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -30,7 +33,7 @@ const setInitialTheme = `(function(){try{var t=localStorage.getItem('careeros-th
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light">
+    <html lang="en" data-theme="light" className={geist.variable} suppressHydrationWarning>
       <head>
         <link rel="apple-touch-icon" href="/TheWhiteKnight/icon-192.png" />
         <script dangerouslySetInnerHTML={{ __html: setInitialTheme }} />

@@ -140,14 +140,14 @@ export default function CompaniesPage() {
       <Header />
       <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
         <div className="section-header">
-          <span className="section-title">TARGET COMPANIES <span style={{ color: "var(--text-tertiary)", fontWeight: "normal" }}>{enabledCount}/{targets.length} ACTIVE</span></span>
+          <span className="section-title">Target companies <span style={{ color: "var(--text-tertiary)", fontWeight: "normal" }}>{enabledCount}/{targets.length} active</span></span>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="btn btn-primary" onClick={runDiscover} disabled={discovering}>
-              {discovering ? "DISCOVERING..." : "✨ DISCOVER FOR ME"}
+              {discovering ? "Discovering..." : "✨ Discover for me"}
             </button>
-            <button className="btn" onClick={() => setAdding(!adding)}>{adding ? "CANCEL" : "+ ADD"}</button>
-            <button className="btn" onClick={handleReset}>RESET</button>
-            <Link href="/" className="btn" style={{ textDecoration: "none" }}>BACK</Link>
+            <button className="btn" onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "+ Add"}</button>
+            <button className="btn" onClick={handleReset}>Reset</button>
+            <Link href="/" className="btn" style={{ textDecoration: "none" }}>Back</Link>
           </div>
         </div>
 
@@ -160,13 +160,13 @@ export default function CompaniesPage() {
             <option value="all">All Sectors</option>
             {Object.entries(SECTOR_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.75rem", color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>
-            <input type="checkbox" checked={showOnlyEnabled} onChange={e => setShowOnlyEnabled(e.target.checked)} /> ENABLED ONLY
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.875rem", color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>
+            <input type="checkbox" checked={showOnlyEnabled} onChange={e => setShowOnlyEnabled(e.target.checked)} /> Enabled only
           </label>
         </div>
 
         {discoverError && (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--error)", color: "var(--error)", borderRadius: "var(--radius)", padding: 12, marginBottom: 16, fontSize: "0.8125rem", fontFamily: "var(--font-mono)" }}>
+          <div style={{ background: "var(--surface)", border: "1px solid var(--error)", color: "var(--error)", borderRadius: "var(--radius)", padding: 12, marginBottom: 16, fontSize: "0.9375rem", fontFamily: "var(--font-mono)" }}>
             {discoverError}
           </div>
         )}
@@ -174,26 +174,26 @@ export default function CompaniesPage() {
         {discovered.length > 0 && (
           <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 16, marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-              <div className="label" style={{ color: "var(--accent)" }}>AI SUGGESTIONS — {discovered.filter(d => d.selected).length}/{discovered.length} SELECTED</div>
+              <div className="label" style={{ color: "var(--accent)" }}>AI suggestions: {discovered.filter(d => d.selected).length}/{discovered.length} selected</div>
               <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn" style={{ fontSize: "0.625rem" }} onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: true })))}>ALL</button>
-                <button className="btn" style={{ fontSize: "0.625rem" }} onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: false })))}>NONE</button>
-                <button className="btn btn-primary" onClick={addDiscovered}>ADD SELECTED</button>
-                <button className="btn" onClick={() => setDiscovered([])}>DISMISS</button>
+                <button className="btn" style={{ fontSize: "0.8125rem" }} onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: true })))}>All</button>
+                <button className="btn" style={{ fontSize: "0.8125rem" }} onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: false })))}>None</button>
+                <button className="btn btn-primary" onClick={addDiscovered}>Add selected</button>
+                <button className="btn" onClick={() => setDiscovered([])}>Dismiss</button>
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 8, maxHeight: 480, overflowY: "auto" }}>
               {discovered.map((d, i) => (
                 <label key={`${d.name}-${i}`} style={{ background: "var(--bg)", border: `1px solid ${d.selected ? "var(--accent)" : "var(--border-light)"}`, borderRadius: "var(--radius)", padding: 12, cursor: "pointer", display: "block" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
-                    <span style={{ fontSize: "0.875rem", color: "var(--text-primary)", fontWeight: 500, flex: 1, minWidth: 0, wordBreak: "break-word" }}>{d.name}</span>
+                    <span style={{ fontSize: "1rem", color: "var(--text-primary)", fontWeight: 500, flex: 1, minWidth: 0, wordBreak: "break-word" }}>{d.name}</span>
                     <input type="checkbox" checked={d.selected} onChange={() => toggleDiscovered(i)} />
                   </div>
-                  <div style={{ fontSize: "0.65rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginTop: 4 }}>
-                    {d.sector?.toUpperCase()} · {d.seniorityFit?.toUpperCase()} · {d.region?.join(", ").toUpperCase()}
+                  <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginTop: 4 }}>
+                    {d.sector} · {d.seniorityFit} · {d.region?.join(", ")}
                   </div>
-                  <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)", marginTop: 6, lineHeight: 1.45 }}>{d.rationale}</div>
-                  <div style={{ fontSize: "0.625rem", color: "var(--accent)", marginTop: 6, fontFamily: "var(--font-mono)", wordBreak: "break-all" }}>{d.careersUrl}</div>
+                  <div style={{ fontSize: "0.875rem", color: "var(--text-secondary)", marginTop: 6, lineHeight: 1.45 }}>{d.rationale}</div>
+                  <div style={{ fontSize: "0.8125rem", color: "var(--accent)", marginTop: 6, fontFamily: "var(--font-mono)", wordBreak: "break-all" }}>{d.careersUrl}</div>
                 </label>
               ))}
             </div>
@@ -202,7 +202,7 @@ export default function CompaniesPage() {
 
         {adding && (
           <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 12 }}>ADD COMPANY</div>
+            <div className="label" style={{ marginBottom: 12 }}>Add company</div>
             <div className="add-company-grid">
               <input placeholder="Company name *" value={draft.name ?? ""} onChange={e => setDraft({ ...draft, name: e.target.value })} style={inputStyle} />
               <input placeholder="Careers URL *" value={draft.careersUrl ?? ""} onChange={e => setDraft({ ...draft, careersUrl: e.target.value })} style={inputStyle} />
@@ -222,7 +222,7 @@ export default function CompaniesPage() {
                 {Object.entries(REGION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>
-            <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={handleAdd} disabled={!draft.name || !draft.careersUrl}>SAVE</button>
+            <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={handleAdd} disabled={!draft.name || !draft.careersUrl}>Save</button>
           </div>
         )}
 
@@ -230,19 +230,19 @@ export default function CompaniesPage() {
           {filtered.map(t => (
             <div key={t.id} style={{ background: "var(--surface)", border: `1px solid ${t.enabled ? "var(--border)" : "var(--border-light)"}`, borderRadius: "var(--radius)", padding: 12, opacity: t.enabled ? 1 : 0.55 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-                <span style={{ fontSize: "0.8125rem", color: "var(--text-primary)", fontWeight: 500 }}>{t.name}</span>
+                <span style={{ fontSize: "0.9375rem", color: "var(--text-primary)", fontWeight: 500 }}>{t.name}</span>
                 <input type="checkbox" checked={t.enabled} onChange={() => toggle(t.id)} />
               </div>
               <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 4 }}>
                 <span style={tagStyle("var(--accent)")}>{SECTOR_LABELS[t.sector]}</span>
-                <span style={tagStyle("var(--text-tertiary)")}>{t.ats.toUpperCase()}{t.atsTenant ? `:${t.atsTenant}` : ""}</span>
+                <span style={tagStyle("var(--text-tertiary)")}>{t.ats}{t.atsTenant ? `:${t.atsTenant}` : ""}</span>
               </div>
-              <div style={{ fontSize: "0.625rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 4 }}>
+              <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 4 }}>
                 {t.region.map(r => REGION_LABELS[r]).join(" · ")}
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <a href={t.careersUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: "0.625rem", color: "var(--accent)", textDecoration: "none", fontFamily: "var(--font-mono)" }}>VISIT →</a>
-                <button onClick={() => remove(t.id)} style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.625rem", fontFamily: "var(--font-mono)" }}>REMOVE</button>
+                <a href={t.careersUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", minHeight: 32, lineHeight: "32px", fontSize: "0.8125rem", color: "var(--accent)", textDecoration: "none", fontFamily: "var(--font-mono)" }}>Visit →</a>
+                <button onClick={() => remove(t.id)} style={{ display: "inline-block", minHeight: 32, lineHeight: "32px", background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.8125rem", fontFamily: "var(--font-mono)" }}>Remove</button>
               </div>
             </div>
           ))}
@@ -253,6 +253,6 @@ export default function CompaniesPage() {
   );
 }
 
-const inputStyle: React.CSSProperties = { padding: "8px 10px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", borderRadius: "var(--radius)" };
+const inputStyle: React.CSSProperties = { padding: "8px 10px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem", borderRadius: "var(--radius)" };
 const selectStyle: React.CSSProperties = { ...inputStyle, padding: "6px 10px" };
-const tagStyle = (color: string): React.CSSProperties => ({ fontFamily: "var(--font-mono)", fontSize: "0.5rem", color, textTransform: "uppercase", letterSpacing: "0.08em", border: `1px solid ${color}`, padding: "1px 5px", borderRadius: 3 });
+const tagStyle = (color: string): React.CSSProperties => ({ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color, border: `1px solid ${color}`, padding: "1px 5px", borderRadius: 10 });

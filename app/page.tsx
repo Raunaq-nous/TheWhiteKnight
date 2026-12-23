@@ -6,69 +6,49 @@ import { STATUSES } from "./data";
 import { ScoreBar, StatusPill, Header, Footer } from "./components";
 import { getApplications, deleteApplication, Application } from "../lib/store";
 import { hasProfile } from "../lib/profile";
+import Water from "./water";
+
+const STAGE: Record<string, string> = {
+  sourced: "Found",
+  reviewed: "Looked at",
+  applied: "Sent, waiting",
+  interview: "Talking to them",
+  offer: "They said yes",
+  rejected: "They said no",
+};
 
 function AppCard({ app, onDelete }: { app: Application; onDelete: (id: string, label: string) => void }) {
   return (
-    <div className="card" style={{ position: "relative", color: "inherit" }}>
-      <Link href={`/application/?slug=${app.slug}`} style={{ textDecoration: "none", color: "inherit", display: "block" }}>
-        <div className="card-company">{app.company}</div>
-        <div className="card-role">{app.role}</div>
-        <div className="card-meta">
-          <span className="card-location">{app.location}{app.remote ? " · REMOTE" : ""}</span>
-          <StatusPill status={app.status as any} days={app.days ?? 0} />
-        </div>
-        <div style={{ marginTop: 8 }}>
-          <ScoreBar score={app.score} />
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
-          <span className="label">{app.bucket}</span>
-          <span className="label" style={{ color: "var(--text-tertiary)", fontSize: "0.625rem" }}>
-            {("capturedAt" in app) ? app.capturedAt : ""}
-          </span>
-        </div>
+    <div className="card">
+      <Link href={`/application/?slug=${app.slug}`}>
+        <b className="card-company">{app.company}</b>
+        <span className="card-role">{app.role}</span>
+        <span className="card-location">{app.location}{app.remote ? ", remote" : ""}</span>
+        <ScoreBar score={app.score} />
+        <span className="card-meta"><span>{app.bucket}</span><StatusPill status={app.status} days={app.days ?? 0} /></span>
+        {app.capturedAt && <span className="card-meta">Saved {app.capturedAt}</span>}
       </Link>
-      <button
-        onClick={e => { e.preventDefault(); e.stopPropagation(); if (app.id) onDelete(app.id, `${app.company} — ${app.role}`); }}
-        aria-label="Delete application"
-        title="Delete"
-        style={{
-          position: "absolute",
-          top: 8,
-          right: 8,
-          width: 24,
-          height: 24,
-          padding: 0,
-          background: "transparent",
-          border: "1px solid var(--border-light)",
-          borderRadius: 4,
-          color: "var(--text-tertiary)",
-          cursor: "pointer",
-          fontSize: "0.875rem",
-          lineHeight: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        ×
-      </button>
+      <button className="card-x" onClick={() => app.id && onDelete(app.id, `${app.company}, ${app.role}`)} aria-label={`Delete ${app.company}, ${app.role}`} title="Delete">×</button>
     </div>
   );
 }
 
 export default function Dashboard() {
-  const [apps, setApps] = useState<any[]>([]);
+  const [apps, setApps] = useState<Application[]>([]);
+  const [ready, setReady] = useState(false);
+  const [picked, setPicked] = useState<string>();
+  const [reach, setReach] = useState(3);
 
   useEffect(() => {
     if (!hasProfile()) {
       window.location.href = "/onboard";
       return;
     }
-    setApps(getApplications());
-
-    const handleUpdate = () => setApps(getApplications());
-    window.addEventListener("careeros-data-change", handleUpdate);
-    return () => window.removeEventListener("careeros-data-change", handleUpdate);
+    const read = () => setApps(getApplications());
+    read();
+    setReady(true);
+    window.addEventListener("careeros-data-change", read);
+    return () => window.removeEventListener("careeros-data-change", read);
   }, []);
 
   const handleDelete = (id: string, label: string) => {
@@ -79,64 +59,68 @@ export default function Dashboard() {
 
   const counts: Record<string, number> = {};
   STATUSES.forEach(s => { counts[s] = apps.filter(a => a.status === s).length; });
-  const totalActive = apps.filter(a => a.status !== "rejected").length;
+  const live = apps.filter(a => a.status !== "rejected").sort((a, b) => b.score - a.score);
   const avgScore = apps.length > 0 ? (apps.reduce((sum, a) => sum + a.score, 0) / apps.length).toFixed(1) : "0.0";
   const interviewRate = apps.length > 0 ? Math.round((apps.filter(a => ["interview", "offer"].includes(a.status)).length / apps.length) * 100) : 0;
+  const inReach = live.filter(a => 10 - a.score <= reach);
+  const job = live.find(a => a.id === picked) ?? inReach[0] ?? live[0];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <div className="page-shell">
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 1, background: "var(--border)", border: "1px solid var(--border)", borderRadius: "var(--radius)", marginBottom: 24, overflow: "hidden" }}>
-          <div className="stat">
-            <div className="stat-value" style={{ color: "var(--accent)" }}>{totalActive}</div>
-            <div className="stat-label">ACTIVE</div>
-          </div>
-          <div className="stat">
-            <div className="stat-value">{avgScore}</div>
-            <div className="stat-label">AVG SCORE</div>
-          </div>
-          <div className="stat">
-            <div className="stat-value" style={{ color: "var(--success)" }}>{interviewRate}%</div>
-            <div className="stat-label">INTERVIEW RATE</div>
-          </div>
-        </div>
-
-        <div className="stats-bar">
-          {STATUSES.map(s => (
-            <div className="stat" key={s}>
-              <div className="stat-value" style={{ color: `var(--status-${s})` }}>{counts[s]}</div>
-              <div className="stat-label">{s}</div>
-            </div>
-          ))}
-        </div>
-
-        <div className="section-header">
-          <span className="section-title">APPLICATION PIPELINE</span>
-          <div style={{ display: "flex", gap: 8 }}>
-            <Link href="/batch/" className="btn" style={{ textDecoration: "none" }}>SCAN PORTALS</Link>
-            <Link href="/ingest" className="btn btn-primary" style={{ textDecoration: "none" }}>+ INGEST JD</Link>
-          </div>
-        </div>
-
-        <div className="pipeline">
-          {STATUSES.map(status => (
-            <div className="column" key={status}>
-              <div className="column-header">
-                <span className="column-title" style={{ color: `var(--status-${status})` }}>{status}</span>
-                <span className="column-count">{counts[status]}</span>
+      <main className="home-page">
+        <section className="shore">
+          <div className="say">
+            <h1>Which job is worth the jump?</h1>
+            {job ? (
+              <div className="pick" aria-live="polite">
+                <h2>{job.role}</h2>
+                <p>{job.company}, {job.location}{job.remote ? ", remote" : ""}</p>
+                <ScoreBar score={job.score} />
+                {job.nextAction && <p><small>Next</small>{job.nextAction}</p>}
+                <Link className="btn btn-primary" href={`/application/?slug=${job.slug}`}>Open this job</Link>
               </div>
-              <div className="column-body">
-                {apps.filter(a => a.status === status).map((app, i) => (
-                  <AppCard app={app} key={i} onDelete={handleDelete} />
-                ))}
-                {counts[status] === 0 && (
-                  <div className="empty-state"><p>NO APPLICATIONS</p></div>
-                )}
+            ) : ready && (
+              <div className="pick">
+                <h2>No jobs in the water yet</h2>
+                <p>Bring in one you have seen. It lands near or far, by how much of it you can already do.</p>
+                <Link className="btn btn-primary" href="/ingest/">Add your first job</Link>
               </div>
+            )}
+            {live.length > 0 && (
+              <label className="far-in">
+                How far would you jump?
+                <input type="range" min="1" max="6" step="0.5" value={reach} onChange={e => setReach(Number(e.target.value))} aria-valuetext={`${inReach.length} of ${live.length} jobs`} />
+                <small>{inReach.length} of {live.length} jobs are in reach</small>
+              </label>
+            )}
+          </div>
+          <Water apps={live} pickedId={job?.id} reach={reach} onPick={setPicked} />
+        </section>
+
+        <section className="container board">
+          <div className="section-header">
+            <h2>What am I waiting for?</h2>
+            <div className="acts">
+              <Link href="/batch/" className="btn">Scan portals</Link>
+              <Link href="/ingest/" className="btn btn-primary">Add a job</Link>
             </div>
-          ))}
-        </div>
+          </div>
+          <dl className="facts">
+            <div><dt>Active</dt><dd>{live.length}</dd></div>
+            <div><dt>Avg score</dt><dd>{avgScore}</dd></div>
+            <div><dt>Interview rate</dt><dd>{interviewRate}%</dd></div>
+          </dl>
+          <div className="pipeline">
+            {STATUSES.map(status => (
+              <section className={`column st-${status}`} key={status}>
+                <h3><span>{STAGE[status]}<small>{status}</small></span><b>{counts[status]}</b></h3>
+                {apps.filter(a => a.status === status).map(app => <AppCard app={app} key={app.id} onDelete={handleDelete} />)}
+                {counts[status] === 0 && <p className="none">No applications</p>}
+              </section>
+            ))}
+          </div>
+        </section>
       </main>
       <Footer />
     </div>
