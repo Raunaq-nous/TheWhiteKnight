@@ -1,3 +1,4 @@
+import { pitchBriefBlock } from "./outreach-brief";
 import { Profile } from "./profile";
 import { Application } from "./store";
 import { ResumeArchetype, RESUME_SPECS } from "./resume-archetype";
@@ -17,6 +18,8 @@ export type ContactProfile = {
   linkedinUrl?: string;
   location?: string;
   role?: "hiring_manager" | "referral_candidate" | "ceo" | "executive" | "recruiter" | "other";
+  /** What this person really shares with the sender, seen in their public profile, e.g. "both worked at Aranca". */
+  connection?: string;
 };
 
 export type AFScoreBlock = {
@@ -597,6 +600,10 @@ ${buildProfileContext(profile)}
 
 ${buildJDContext(app)}
 
+${pitchBriefBlock(app.outreachBrief, app) ? `---
+
+${pitchBriefBlock(app.outreachBrief, app)}
+` : ""}
 ${researchContext ? `---
 
 RECENT COMPANY RESEARCH (use this to be specific):

@@ -181,12 +181,12 @@ export function buildCatalog(files: CatalogFiles, now: Date): PortfolioCatalog {
 }
 
 /** The one link worth sending: the narrated walkthrough, else the film, else the page. */
-export function bestVideoLink(t: CatalogTool): string {
+export function bestVideoLink(t: Pick<CatalogTool, "links">): string {
   return t.links.walkthrough ?? t.links.film ?? t.links.page;
 }
 
 /** Every link of a tool that a message may carry. */
-export function toolLinks(t: CatalogTool): string[] {
+export function toolLinks(t: Pick<CatalogTool, "links">): string[] {
   return Object.values(t.links).filter((x): x is string => !!x);
 }
 

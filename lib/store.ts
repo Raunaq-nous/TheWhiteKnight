@@ -1,3 +1,5 @@
+import type { OutreachBrief } from "./outreach-brief";
+import type { PeopleSet } from "./people-set";
 import {
   getCache,
   wt_saveApplication,
@@ -98,6 +100,10 @@ export type Application = {
   // board an aggregator found it on, and its ATS posting id.
   source?: JobSource;
   sourceVia?: string;
+  // What outreach is built on: a sourced company problem and the portfolio tool that goes at it (lib/outreach-brief.ts).
+  outreachBrief?: OutreachBrief;
+  // The hiring manager and likely referrals found for this job (lib/people-set.ts).
+  peopleSet?: PeopleSet;
   externalId?: string;
   // Career track (docs/CAREER-TRACKS.md) and its resume archetype: by rules,
   // confirmed by the model when two tracks are close, or set manually.

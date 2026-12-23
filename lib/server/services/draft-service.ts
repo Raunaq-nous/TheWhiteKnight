@@ -21,7 +21,9 @@ import {
   refinePrompt,
   evaluatorFindingsBlock,
   playbookBlock,
+  buildProfileContext,
 } from "../../prompts";
+import { chosenAngle, linkProblems, repairLinks, targetedOutreachPrompt, OUTREACH_KINDS, type OutreachKind } from "../../outreach-brief";
 import { playbookArtifactFor, rulesFor, type Playbook } from "../../playbook";
 
 export type DraftInput = {
@@ -52,6 +54,12 @@ export function draftPromptFor(input: DraftInput): { prompt: string; temperature
 
 function basePromptFor(input: DraftInput): { prompt: string; temperature: number; maxTokens: number } {
   const { action, profile, app, target, currentContent, instruction, researchContext, refineFor } = input;
+  // With an outreach brief, the message is built on the company's sourced problem and the matching tool.
+  const angle = app ? chosenAngle(app) : null;
+  if (angle && (OUTREACH_KINDS as string[]).includes(action)) {
+    if (action === "referral-dm" && !target) throw new Error("referral-dm requires a target contact");
+    return { prompt: targetedOutreachPrompt(action as OutreachKind, buildProfileContext(profile), profile, app, target, angle), temperature: 0.6, maxTokens: 1500 };
+  }
   if (action === "cover-letter") return { prompt: coverLetterPrompt(profile, app), temperature: 0.7, maxTokens: 2000 };
   if (action === "executive-summary") return { prompt: executiveSummaryPrompt(profile, app), temperature: 0.6, maxTokens: 3000 };
   if (action === "problem-solver") return { prompt: problemSolverPrompt(profile, app, researchContext), temperature: 0.75, maxTokens: 4000 };
@@ -96,7 +104,17 @@ export async function generateEvaluatedDraft(input: DraftInput): Promise<{ text:
   const requirements: string[] = (input.app?.jdParsed?.keyRequirements ?? []).slice(0, 5);
   const { artifact, evaluation } = await withEvaluatorGate({
     // The same confidentiality substitution and gate as the resume, BEFORE the reviewer sees the draft.
-    generate: async findings => screenDraft(await chat([{ role: "user", content: prompt + evaluatorFindingsBlock(findings) }], { temperature, maxTokens }, input.providerSettings)).text,
+    generate: async findings => {
+      const write = async (extra: string) => screenDraft(await chat([{ role: "user", content: prompt + evaluatorFindingsBlock(findings) + extra }], { temperature, maxTokens }, input.providerSettings)).text;
+      const angle = (OUTREACH_KINDS as string[]).includes(kind) ? chosenAngle(input.app) : null;
+      const text = await write("");
+      if (!angle) return text;
+      // Links are checked by code: only the allowed ones, and the video must be there. One retry, then repaired.
+      const problems = linkProblems(text, input.profile, input.app, angle);
+      if (!problems.length) return text;
+      const second = await write(`\n\nYour last draft broke the link rules:\n- ${problems.join("\n- ")}\nWrite it again.`);
+      return linkProblems(second, input.profile, input.app, angle).length ? repairLinks(second, input.profile, input.app, angle) : second;
+    },
     evaluate: text => evaluateDraft(kind, text, requirements, input.providerSettings),
   });
   const confidentiality = screenDraft(artifact);

@@ -12,6 +12,7 @@ import { appContext, recordFeedback, resumeBulletDiff } from "../../lib/feedback
 import { generateTailoredResume, refineResume, generateCoverLetter, generateExecutiveSummary, generateProblemSolverPitch, generateSkillGap, generateHMOutreach, generateLinkedInDM, generateCEOColdEmail, refineGeneration, GenerationAction, SkillGapResult } from "../../lib/generate";
 import { queueDM, queueOutreach, queueCEOEmail, scheduleFollowUp } from "../../lib/notifications";
 import { ContactsPanel } from "../contacts-panel";
+import { fetchOutreachBrief } from "../../lib/outreach-client";
 import { FormQASection } from "../form-qa-section";
 import { ProfileEnrichmentBanner, ProfileSuggestion } from "../profile-enrichment-banner";
 import { ResumeContent } from "../../lib/resume-schema";
@@ -303,7 +304,20 @@ function ApplicationDetail() {
           } finally {
             setResearchingPitch(false);
           }
-          content = await generateProblemSolverPitch(profile, app, researchContext);
+          // The pitch rests on a sourced problem and the portfolio tool that goes at it.
+          let pitchApp = app;
+          if (!app.outreachBrief?.angles.length) {
+            setResearchingPitch(true);
+            try {
+              const outreachBrief = await fetchOutreachBrief(app);
+              if (outreachBrief.angles.length) {
+                pitchApp = { ...app, outreachBrief };
+                setApp(prev => prev ? { ...prev, outreachBrief } : prev);
+                updateApplication(app.id, { outreachBrief });
+              }
+            } catch { /* the pitch still works from the research above */ } finally { setResearchingPitch(false); }
+          }
+          content = await generateProblemSolverPitch(profile, pitchApp, researchContext);
         }
         else if (action === "outreach-hm") {
           ({ content, evaluation } = await generateHMOutreach(profile, app));

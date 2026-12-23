@@ -18,6 +18,7 @@
     "verify:structure": "tsx scripts/verify-structure.ts",
     "check:profile": "tsx scripts/check-profile.ts",
     "check:portfolio": "tsx scripts/check-portfolio.ts",
+    "check:outreach": "tsx scripts/check-outreach.ts",
     "find:ai-roles": "tsx scripts/find-ai-roles.ts",
     "probe:sources": "tsx scripts/probe-sources.ts",
     "repair:linkedin": "tsx scripts/repair-linkedin-intake.ts",

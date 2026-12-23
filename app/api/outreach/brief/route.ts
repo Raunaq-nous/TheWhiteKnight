@@ -1,0 +1,26 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "../../../../lib/session";
+import { checkRateLimit } from "../../../../lib/rate-limit";
+import { exaKeyForRequest } from "../../../../lib/server/services/contact-search-service";
+import { makeOutreachBrief } from "../../../../lib/server/services/outreach-brief-service";
+import { errorResponse } from "../../../../lib/server/route-error";
+import type { ProviderSettings } from "../../../../lib/ai-client";
+import type { Application } from "../../../../lib/store";
+
+export const runtime = "nodejs";
+export const maxDuration = 180;
+
+// A sourced company problem and the portfolio tool that goes at it. Research only: nothing is sent.
+export async function POST(req: NextRequest) {
+  try {
+    const session = await getSession();
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const rl = checkRateLimit(`outreach-brief:${session.email}`, 10, 60_000);
+    if (!rl.allowed) return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429, headers: { "Retry-After": String(rl.retryAfterSecs) } });
+    const { app, ownProblem, providerSettings } = await req.json() as { app?: Application; ownProblem?: string; providerSettings?: ProviderSettings };
+    if (!app?.company || !app.role) return NextResponse.json({ error: "Missing job" }, { status: 400 });
+    return NextResponse.json({ brief: await makeOutreachBrief(session.email, app, await exaKeyForRequest(), providerSettings, { ownProblem }) });
+  } catch (e) {
+    return errorResponse(e, "/api/outreach/brief", "Could not build the outreach brief");
+  }
+}

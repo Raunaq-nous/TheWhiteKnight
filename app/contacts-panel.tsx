@@ -7,6 +7,7 @@ import { addContact, Contact } from "../lib/contacts-store";
 import { generateHMOutreach, generateLinkedInDM, generateReferralDM, generateCEOColdEmail, ContactProfile } from "../lib/generate";
 import { queueDM, queueOutreach, queueReferralDM, queueCEOEmail } from "../lib/notifications";
 import { updateApplication } from "../lib/store";
+import { OutreachStudio } from "./outreach-studio";
 import { EvaluationPanel } from "./evaluation-panel";
 import type { ArtifactEvaluation, EvaluatedKind } from "../lib/evaluation";
 
@@ -22,6 +23,7 @@ type ContactCard = {
   source: "exa" | "apollo";
   confidence: "high" | "medium" | "low";
   snippet?: string;
+  connection?: string;
 };
 
 const SEARCH_LABELS: Record<SearchType, string> = {
@@ -68,14 +70,15 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
     finally { setLoading(false); }
   };
 
-  const saveAndDraft = async (c: ContactCard, action: "dm" | "referral" | "outreach" | "ceo-email") => {
+  const saveAndDraft = async (c: ContactCard, action: "dm" | "referral" | "outreach" | "ceo-email", as: SearchType = searchType, forApp: Application = app): Promise<string | null> => {
     const target: ContactProfile = {
       name: c.name,
       title: c.title,
       company: c.company,
       linkedinUrl: c.linkedinUrl,
       location: c.location,
-      role: searchType === "ceo" ? "ceo" : searchType === "executive" ? "executive" : searchType,
+      role: as,
+      connection: c.connection,
     };
     const cardKey = c.linkedinUrl ?? c.email ?? c.name;
     setDrafting(`${cardKey}-${action}`);
@@ -84,7 +87,7 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
       name: c.name,
       title: c.title,
       company: c.company,
-      role: searchType === "ceo" ? "ceo" : searchType === "executive" ? "executive" : searchType,
+      role: as,
       linkedinUrl: c.linkedinUrl,
       email: c.email,
       location: c.location,
@@ -97,23 +100,25 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
       let content = "";
       let evaluation: ArtifactEvaluation | null = null;
       if (action === "dm") {
-        ({ content, evaluation } = await generateLinkedInDM(profile, app, target));
+        ({ content, evaluation } = await generateLinkedInDM(profile, forApp, target));
         queueDM(app.slug, app.company, app.role, content, { name: c.name, linkedinUrl: c.linkedinUrl, contactId: stored.id });
       } else if (action === "referral") {
-        ({ content, evaluation } = await generateReferralDM(profile, app, target));
+        ({ content, evaluation } = await generateReferralDM(profile, forApp, target));
         queueReferralDM(app.slug, app.company, app.role, content, { name: c.name, linkedinUrl: c.linkedinUrl, contactId: stored.id });
       } else if (action === "outreach") {
-        ({ content, evaluation } = await generateHMOutreach(profile, app, target));
+        ({ content, evaluation } = await generateHMOutreach(profile, forApp, target));
         queueOutreach(app.slug, app.company, app.role, content, { name: c.name, email: c.email, linkedinUrl: c.linkedinUrl, contactId: stored.id });
       } else if (action === "ceo-email") {
-        ({ content, evaluation } = await generateCEOColdEmail(profile, app, target));
+        ({ content, evaluation } = await generateCEOColdEmail(profile, forApp, target));
         queueCEOEmail(app.slug, app.company, app.role, content, { name: c.name, email: c.email, linkedinUrl: c.linkedinUrl, contactId: stored.id });
       }
       setLastEvaluation(evaluation);
       const kind: Record<string, EvaluatedKind> = { dm: "linkedin-dm", referral: "referral-dm", outreach: "outreach-hm", "ceo-email": "ceo-cold-email" };
       if (evaluation && kind[action]) updateApplication(app.id, { evaluations: { ...(app.evaluations ?? {}), [kind[action]]: evaluation } });
+      return content;
     } catch (e: any) {
       setError(`Draft failed: ${e.message}`);
+      return null;
     } finally {
       setDrafting(null);
     }
@@ -126,6 +131,9 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
         <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={onClose}>CLOSE</button>
       </div>
 
+      <OutreachStudio app={app} profile={profile} onDraft={(c, action, as, forApp) => saveAndDraft(c, action, as, forApp)} />
+
+      <div className="label" style={{ margin: "20px 0 8px" }}>SEARCH FOR SOMEONE ELSE</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
         {(["hiring_manager", "referral_candidate", "ceo", "executive"] as SearchType[]).map(t => (
           <button
