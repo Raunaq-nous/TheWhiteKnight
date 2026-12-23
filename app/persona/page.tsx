@@ -35,8 +35,8 @@ export default function PersonaPage() {
       <Header />
       <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
         <div className="section-header">
-          <span className="section-title">PERSONA CORPUS</span>
-          <span className="label">USER LAYER · NEVER AUTO-OVERWRITTEN</span>
+          <span className="section-title">Persona corpus</span>
+          <span className="label">User layer · never auto-overwritten</span>
         </div>
 
         <PersonaBrowser

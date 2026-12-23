@@ -23,10 +23,10 @@ type ContactCard = {
 };
 
 const SEARCH_LABELS: Record<SearchType, string> = {
-  hiring_manager: "HIRING MANAGER",
-  referral_candidate: "REFERRAL",
+  hiring_manager: "Hiring manager",
+  referral_candidate: "Referral",
   ceo: "CEO",
-  executive: "EXECUTIVE",
+  executive: "Executive",
 };
 
 export function ContactsPanel({ app, profile, onClose }: { app: Application; profile: Profile; onClose: () => void }) {
@@ -119,8 +119,8 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
   return (
     <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <div className="label" style={{ color: "var(--accent)" }}>FIND CONTACTS AT {app.company.toUpperCase()}</div>
-        <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={onClose}>CLOSE</button>
+        <div className="label" style={{ color: "var(--accent)" }}>Find contacts at {app.company}</div>
+        <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={onClose}>Close</button>
       </div>
 
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
@@ -130,7 +130,7 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
             className="btn"
             onClick={() => setSearchType(t)}
             style={{
-              fontSize: "0.625rem",
+              fontSize: "0.8125rem",
               padding: "5px 10px",
               borderColor: searchType === t ? "var(--accent)" : "var(--border)",
               color: searchType === t ? "var(--accent)" : "var(--text-secondary)",
@@ -140,11 +140,11 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
           </button>
         ))}
         <button className="btn btn-primary" onClick={search} disabled={loading} style={{ marginLeft: "auto" }}>
-          {loading ? "SEARCHING..." : "SEARCH"}
+          {loading ? "Searching..." : "Search"}
         </button>
       </div>
 
-      {error && <div style={{ color: "var(--error)", fontSize: "0.75rem", fontFamily: "var(--font-mono)", marginBottom: 8 }}>{error}</div>}
+      {error && <div style={{ color: "var(--error)", fontSize: "0.875rem", fontFamily: "var(--font-mono)", marginBottom: 8 }}>{error}</div>}
 
       {results.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 500, overflowY: "auto" }}>
@@ -155,48 +155,48 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
               <div key={cardKey} style={{ border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: 12, background: "var(--bg-primary)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: "0.8125rem", color: "var(--text-primary)", fontWeight: 500 }}>{c.name}</div>
-                    {c.title && <div style={{ fontSize: "0.7rem", color: "var(--text-secondary)" }}>{c.title}</div>}
-                    {c.location && <div style={{ fontSize: "0.65rem", color: "var(--text-tertiary)" }}>{c.location}</div>}
+                    <div style={{ fontSize: "0.9375rem", color: "var(--text-primary)", fontWeight: 500 }}>{c.name}</div>
+                    {c.title && <div style={{ fontSize: "0.875rem", color: "var(--text-secondary)" }}>{c.title}</div>}
+                    {c.location && <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>{c.location}</div>}
                   </div>
                   <div style={{ display: "flex", gap: 4 }}>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5rem", color: c.confidence === "high" ? "var(--success)" : c.confidence === "medium" ? "var(--accent)" : "var(--text-tertiary)", border: "1px solid currentColor", padding: "2px 5px", borderRadius: 3 }}>{c.confidence.toUpperCase()}</span>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5rem", color: "var(--text-tertiary)", border: "1px solid var(--border)", padding: "2px 5px", borderRadius: 3 }}>{c.source.toUpperCase()}</span>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: c.confidence === "high" ? "var(--success)" : c.confidence === "medium" ? "var(--accent)" : "var(--text-tertiary)", border: "1px solid currentColor", padding: "2px 5px", borderRadius: 10 }}>{c.confidence}</span>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)", border: "1px solid var(--border)", padding: "2px 5px", borderRadius: 10 }}>{c.source}</span>
                   </div>
                 </div>
-                {c.snippet && <div style={{ fontSize: "0.65rem", color: "var(--text-tertiary)", lineHeight: 1.4, marginBottom: 8 }}>{c.snippet}</div>}
+                {c.snippet && <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", lineHeight: 1.4, marginBottom: 8 }}>{c.snippet}</div>}
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                  {c.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noopener noreferrer" style={smallLink}>LINKEDIN ↗</a>}
+                  {c.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noopener noreferrer" style={smallLink}>LinkedIn ↗</a>}
                   {c.email && <a href={`mailto:${c.email}`} style={smallLink}>{c.email}</a>}
-                  {isSaved && <span style={{ fontSize: "0.5rem", color: "var(--success)", fontFamily: "var(--font-mono)" }}>✓ SAVED</span>}
+                  {isSaved && <span style={{ fontSize: "0.8125rem", color: "var(--success)", fontFamily: "var(--font-mono)" }}>✓ Saved</span>}
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
                   {searchType === "hiring_manager" && (
                     <>
                       <button className="btn" onClick={() => saveAndDraft(c, "outreach")} disabled={!!drafting} style={draftBtn}>
-                        {drafting === `${cardKey}-outreach` ? "DRAFTING..." : "DRAFT EMAIL"}
+                        {drafting === `${cardKey}-outreach` ? "Drafting..." : "Draft email"}
                       </button>
                       <button className="btn" onClick={() => saveAndDraft(c, "dm")} disabled={!!drafting} style={draftBtn}>
-                        {drafting === `${cardKey}-dm` ? "DRAFTING..." : "DRAFT DM"}
+                        {drafting === `${cardKey}-dm` ? "Drafting..." : "Draft DM"}
                       </button>
                     </>
                   )}
                   {searchType === "referral_candidate" && (
                     <button className="btn" onClick={() => saveAndDraft(c, "referral")} disabled={!!drafting} style={draftBtn}>
-                      {drafting === `${cardKey}-referral` ? "DRAFTING..." : "DRAFT REFERRAL DM"}
+                      {drafting === `${cardKey}-referral` ? "Drafting..." : "Draft referral DM"}
                     </button>
                   )}
                   {searchType === "ceo" && (
                     <button className="btn" onClick={() => saveAndDraft(c, "ceo-email")} disabled={!!drafting} style={{ ...draftBtn, borderColor: "var(--error)", color: "var(--error)" }}>
-                      {drafting === `${cardKey}-ceo-email` ? "DRAFTING..." : "DRAFT CEO COLD EMAIL"}
+                      {drafting === `${cardKey}-ceo-email` ? "Drafting..." : "Draft CEO cold email"}
                     </button>
                   )}
                   {searchType === "executive" && (
                     <>
                       <button className="btn" onClick={() => saveAndDraft(c, "outreach")} disabled={!!drafting} style={draftBtn}>
-                        {drafting === `${cardKey}-outreach` ? "DRAFTING..." : "DRAFT EMAIL"}
+                        {drafting === `${cardKey}-outreach` ? "Drafting..." : "Draft email"}
                       </button>
-                      <button className="btn" onClick={() => saveAndDraft(c, "dm")} disabled={!!drafting} style={draftBtn}>DRAFT DM</button>
+                      <button className="btn" onClick={() => saveAndDraft(c, "dm")} disabled={!!drafting} style={draftBtn}>Draft DM</button>
                     </>
                   )}
                 </div>
@@ -207,7 +207,7 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
       )}
 
       {results.length > 0 && (
-        <div style={{ marginTop: 12, fontSize: "0.625rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
+        <div style={{ marginTop: 12, fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
           Drafted messages appear in your INBOX (top right). Review and send from there.
         </div>
       )}
@@ -216,16 +216,16 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
 }
 
 const smallLink: React.CSSProperties = {
-  fontSize: "0.5rem",
+  fontSize: "0.8125rem",
   color: "var(--accent)",
   textDecoration: "none",
   fontFamily: "var(--font-mono)",
   border: "1px solid var(--border)",
   padding: "2px 6px",
-  borderRadius: 3,
+  borderRadius: 10,
 };
 
 const draftBtn: React.CSSProperties = {
-  fontSize: "0.625rem",
+  fontSize: "0.8125rem",
   padding: "4px 10px",
 };

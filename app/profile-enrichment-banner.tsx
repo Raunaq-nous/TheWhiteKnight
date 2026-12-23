@@ -16,10 +16,10 @@ type Props = {
 
 function typeLabel(type: ProfileSuggestion["type"]): string {
   switch (type) {
-    case "skill": return "SKILL";
-    case "certification": return "CERT";
-    case "achievement": return "ACHIEVEMENT";
-    case "voice_note": return "PREFERENCE";
+    case "skill": return "Skill";
+    case "certification": return "Cert";
+    case "achievement": return "Achievement";
+    case "voice_note": return "Preference";
   }
 }
 
@@ -52,7 +52,7 @@ function applyToProfile(s: ProfileSuggestion) {
 
   } else {
     // achievement or voice_note — append to voiceNotes
-    const prefix = s.type === "achievement" ? "ACHIEVEMENT" : "NOTE";
+    const prefix = s.type === "achievement" ? "Achievement" : "Note";
     const addition = `\n\n${prefix}: ${s.value}`;
     saveProfile({ ...profile, voiceNotes: (profile.voiceNotes ?? "") + addition });
   }
@@ -79,22 +79,22 @@ export function ProfileEnrichmentBanner({ suggestions, onDismiss }: Props) {
 
   return (
     <div style={{
-      background: "rgba(50,200,100,0.07)",
+      background: "color-mix(in srgb, var(--success) 8%, transparent)",
       border: "1px solid var(--success)",
       borderRadius: "var(--radius)",
       padding: "14px 18px",
       marginBottom: 16,
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <div className="label" style={{ color: "var(--success)", fontSize: "0.625rem" }}>
-          NEW PROFILE INFO DETECTED ({active.length})
+        <div className="label" style={{ color: "var(--success)", fontSize: "0.8125rem" }}>
+          New profile info found ({active.length})
         </div>
         <button
           className="btn"
-          style={{ fontSize: "0.5rem", padding: "2px 8px", borderColor: "var(--success)", color: "var(--success)" }}
+          style={{ fontSize: "0.8125rem", padding: "2px 8px", borderColor: "var(--success)", color: "var(--success)" }}
           onClick={onDismiss}
         >
-          DISMISS ALL
+          Dismiss all
         </button>
       </div>
 
@@ -105,33 +105,33 @@ export function ProfileEnrichmentBanner({ suggestions, onDismiss }: Props) {
             <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <span style={{
-                  fontFamily: "var(--font-mono)", fontSize: "0.5rem", padding: "2px 6px",
-                  background: "rgba(50,200,100,0.15)", border: "1px solid var(--success)",
-                  borderRadius: 2, color: "var(--success)", marginRight: 8, whiteSpace: "nowrap",
+                  fontFamily: "var(--font-mono)", fontSize: "0.8125rem", padding: "2px 6px",
+                  background: "color-mix(in srgb, var(--success) 15%, transparent)", border: "1px solid var(--success)",
+                  borderRadius: 10, color: "var(--success)", marginRight: 8, whiteSpace: "nowrap",
                 }}>
                   {typeLabel(s.type)}
                 </span>
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-secondary)" }}>
                   {s.description}
                 </span>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--text-primary)", marginTop: 3 }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-primary)", marginTop: 3 }}>
                   "{s.value}"
                 </div>
               </div>
               <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                 <button
                   className="btn btn-primary"
-                  style={{ fontSize: "0.5rem", padding: "3px 10px" }}
+                  style={{ fontSize: "0.8125rem", padding: "3px 10px" }}
                   onClick={() => handleAccept(i)}
                 >
-                  ADD TO PROFILE
+                  Add to profile
                 </button>
                 <button
                   className="btn"
-                  style={{ fontSize: "0.5rem", padding: "3px 10px" }}
+                  style={{ fontSize: "0.8125rem", padding: "3px 10px" }}
                   onClick={() => handleSkip(i)}
                 >
-                  SKIP
+                  Skip
                 </button>
               </div>
             </div>

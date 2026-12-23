@@ -171,7 +171,7 @@ const ROLE_CONFIGS: Record<RoleType, RoleConfig> = {
     superpowerPlaceholder: "- 3-5 things you do better than 95% of people\n- One per line",
     exitStoryPlaceholder: "Why are you exploring? What kind of role / company / team are you looking for?",
     targetRolePlaceholder: "Describe the kinds of roles you want",
-    headlinePlaceholder: "One line — your strongest professional angle",
+    headlinePlaceholder: "One line: your strongest professional angle",
   },
 };
 
@@ -295,44 +295,43 @@ export default function OnboardPage() {
   const inputStyle = {
     width: "100%", padding: "10px 12px", background: "var(--bg-primary)",
     border: "1px solid var(--border)", color: "var(--text-primary)",
-    fontFamily: "var(--font-mono)", fontSize: "0.875rem", borderRadius: "var(--radius)",
+    fontFamily: "var(--font-mono)", fontSize: "1rem", borderRadius: "var(--radius)",
   };
   const labelStyle: React.CSSProperties = {
-    fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-secondary)",
-    textTransform: "uppercase", letterSpacing: "0.1em", display: "block", marginBottom: 6,
+    fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-secondary)", display: "block", marginBottom: 6,
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "48px 24px" }}>
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "48px 24px" }}>
       <div style={{ width: "100%", maxWidth: 560 }}>
         <div style={{ textAlign: "center", marginBottom: 40 }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: "1.25rem", fontWeight: 700, color: "var(--accent)", letterSpacing: "0.1em", marginBottom: 4 }}>
-            CAREEROS
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: "1.25rem", fontWeight: 500, color: "var(--accent)", marginBottom: 4 }}>
+            CareerOS
           </div>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-tertiary)", textTransform: "uppercase" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-tertiary)" }}>
             Set up your profile
           </div>
         </div>
 
         {isRaunaq && (
-          <div style={{ background: "rgba(255,165,0,0.08)", border: "1px solid rgba(255,165,0,0.3)", borderRadius: "var(--radius)", padding: 20, marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+          <div style={{ background: "color-mix(in srgb, var(--accent) 8%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 30%, transparent)", borderRadius: "var(--radius)", padding: 20, marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
             <div>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-primary)", marginBottom: 4 }}>Welcome back, Raunaq.</div>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-secondary)" }}>Load your saved profile, or start fresh below.</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 4 }}>Welcome back, Raunaq.</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-secondary)" }}>Load your saved profile, or start fresh below.</div>
             </div>
             <button className="btn btn-primary" onClick={handleLoadSeed} style={{ whiteSpace: "nowrap", padding: "8px 16px" }}>
-              LOAD MY PROFILE
+              Load my profile
             </button>
           </div>
         )}
 
         <div style={{ display: "flex", gap: 6, marginBottom: 32 }}>
           {STEPS.map((s, i) => (
-            <div key={s} style={{ flex: 1, height: 3, borderRadius: 2, background: i <= step ? "var(--accent)" : "var(--border)" }} />
+            <div key={s} style={{ flex: 1, height: 3, borderRadius: 10, background: i <= step ? "var(--accent)" : "var(--border)" }} />
           ))}
         </div>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-tertiary)", marginBottom: 24, textTransform: "uppercase" }}>
-          Step {step + 1} of {STEPS.length} — {STEPS[step]}
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)", marginBottom: 24 }}>
+          Step {step + 1} of {STEPS.length}, {STEPS[step]}
         </div>
 
         <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 32 }}>
@@ -340,8 +339,8 @@ export default function OnboardPage() {
           {/* Step 0: Role */}
           {step === 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 4 }}>What kind of role are you in?</div>
-              <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8 }}>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-primary)", marginBottom: 4 }}>What kind of role are you in?</div>
+              <div style={{ fontSize: "0.875rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8 }}>
                 We'll tailor the rest of the questions to your background. You can change this later.
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -353,7 +352,7 @@ export default function OnboardPage() {
                       onClick={() => up("roleType", r.id)}
                       style={{
                         textAlign: "left",
-                        background: sel ? "rgba(255,165,0,0.06)" : "var(--bg-primary)",
+                        background: sel ? "color-mix(in srgb, var(--accent) 8%, transparent)" : "var(--bg-primary)",
                         border: `1px solid ${sel ? "var(--accent)" : "var(--border)"}`,
                         borderRadius: "var(--radius)",
                         padding: "12px 14px",
@@ -363,9 +362,9 @@ export default function OnboardPage() {
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <div style={{ width: 12, height: 12, borderRadius: "50%", border: `2px solid ${sel ? "var(--accent)" : "var(--border)"}`, background: sel ? "var(--accent)" : "transparent", flexShrink: 0 }} />
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", fontWeight: 500 }}>{r.label}</div>
+                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9375rem", fontWeight: 500 }}>{r.label}</div>
                       </div>
-                      <div style={{ fontSize: "0.7rem", color: "var(--text-tertiary)", marginTop: 4, marginLeft: 22 }}>{r.description}</div>
+                      <div style={{ fontSize: "0.875rem", color: "var(--text-tertiary)", marginTop: 4, marginLeft: 22 }}>{r.description}</div>
                     </button>
                   );
                 })}
@@ -376,7 +375,7 @@ export default function OnboardPage() {
           {/* Step 1: Identity */}
           {step === 1 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 8 }}>Who are you?</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-primary)", marginBottom: 8 }}>Who are you?</div>
               {[
                 { label: "Full Name *", field: "name" as const, placeholder: "Your name" },
                 { label: "Email *", field: "email" as const, placeholder: "you@example.com" },
@@ -404,11 +403,11 @@ export default function OnboardPage() {
           {/* Step 2: Targets */}
           {step === 2 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 8 }}>What roles are you targeting?</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-primary)", marginBottom: 8 }}>What roles are you targeting?</div>
               <div>
                 <label style={labelStyle}>Locations Open To *</label>
                 <input type="text" value={profile.locationsOpenTo} onChange={e => up("locationsOpenTo", e.target.value)} placeholder="e.g. London, Berlin, Remote" style={inputStyle} />
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginTop: 4 }}>Comma-separated cities or regions.</div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)", marginTop: 4 }}>Comma-separated cities or regions.</div>
               </div>
               <div>
                 <label style={labelStyle}>Target Role Types</label>
@@ -419,7 +418,7 @@ export default function OnboardPage() {
                   placeholder={cfg.targetRolePlaceholder}
                   style={{ ...inputStyle, resize: "vertical" }}
                 />
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginTop: 4 }}>Free text. The AI uses this to score fit.</div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)", marginTop: 4 }}>Free text. The AI uses this to score fit.</div>
               </div>
             </div>
           )}
@@ -427,11 +426,11 @@ export default function OnboardPage() {
           {/* Step 3: Narrative */}
           {step === 3 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 8 }}>Your professional narrative</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-primary)", marginBottom: 8 }}>Your professional narrative</div>
               <div>
                 <label style={labelStyle}>Professional Headline</label>
                 <input type="text" value={profile.headline} onChange={e => up("headline", e.target.value)} placeholder={cfg.headlinePlaceholder} style={inputStyle} />
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginTop: 4 }}>One line. Lead with your strongest angle. No em dashes.</div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)", marginTop: 4 }}>One line. Lead with your strongest angle. No em dashes.</div>
               </div>
               <div>
                 <label style={labelStyle}>Your Superpowers (3-5 bullets)</label>
@@ -452,7 +451,7 @@ export default function OnboardPage() {
                   placeholder={cfg.exitStoryPlaceholder}
                   style={{ ...inputStyle, resize: "vertical" }}
                 />
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginTop: 4 }}>Used in cover letters and HM outreach. Keep it positive and forward-looking.</div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)", marginTop: 4 }}>Used in cover letters and HM outreach. Keep it positive and forward-looking.</div>
               </div>
             </div>
           )}
@@ -460,7 +459,7 @@ export default function OnboardPage() {
           {/* Step 4: Compensation */}
           {step === 4 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 8 }}>Compensation and work preferences</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-primary)", marginBottom: 8 }}>Compensation and work preferences</div>
               <div>
                 <label style={labelStyle}>Target Compensation</label>
                 <input type="text" value={typeof profile.skills["CompTarget"] === "string" ? profile.skills["CompTarget"] : ""} onChange={e => up("skills", { ...profile.skills, "CompTarget": e.target.value })} placeholder="e.g. INR 80L+ / USD 120K+ / AED 40K+ monthly" style={inputStyle} />
@@ -490,7 +489,7 @@ export default function OnboardPage() {
           {/* Step 5: CV & Skills */}
           {step === 5 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 8 }}>Your CV, portfolio, and skills</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-primary)", marginBottom: 8 }}>Your CV, portfolio, and skills</div>
 
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -500,9 +499,9 @@ export default function OnboardPage() {
                     onClick={() => resumeInputRef.current?.click()}
                     disabled={uploadingResume}
                     className="btn"
-                    style={{ fontSize: "0.625rem", padding: "4px 10px" }}
+                    style={{ fontSize: "0.8125rem", padding: "4px 10px" }}
                   >
-                    {uploadingResume ? "EXTRACTING..." : "ADD FILES"}
+                    {uploadingResume ? "Extracting..." : "Add files"}
                   </button>
                   <input
                     ref={resumeInputRef}
@@ -513,18 +512,18 @@ export default function OnboardPage() {
                     style={{ display: "none" }}
                   />
                 </div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginBottom: 8 }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)", marginBottom: 8 }}>
                   Upload .txt, .md, or images (resume/portfolio screenshots, photos of physical CV). Multiple files OK. AI extracts text automatically.
                 </div>
                 {resumeFiles.length > 0 && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
                     {resumeFiles.map((n, i) => (
-                      <span key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--accent)", background: "rgba(255,165,0,0.08)", padding: "3px 8px", borderRadius: 3 }}>{n}</span>
+                      <span key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 8%, transparent)", padding: "3px 8px", borderRadius: 10 }}>{n}</span>
                     ))}
                   </div>
                 )}
                 {uploadError && (
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: "var(--error)", marginBottom: 8 }}>{uploadError}</div>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--error)", marginBottom: 8 }}>{uploadError}</div>
                 )}
               </div>
 
@@ -537,7 +536,7 @@ export default function OnboardPage() {
                   placeholder="Paste your full CV here, or upload above to auto-extract."
                   style={{ ...inputStyle, resize: "vertical" }}
                 />
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginTop: 4 }}>You can refine in Profile → Edit later.</div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)", marginTop: 4 }}>You can refine in Profile → Edit later.</div>
               </div>
 
               <div>
@@ -561,19 +560,19 @@ export default function OnboardPage() {
 
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 24, gap: 12 }}>
           {step > 0 ? (
-            <button className="btn" onClick={() => setStep(s => s - 1)} style={{ padding: "10px 20px" }}>BACK</button>
+            <button className="btn" onClick={() => setStep(s => s - 1)} style={{ padding: "10px 20px" }}>Back</button>
           ) : <div />}
           {step < STEPS.length - 1 ? (
             <button className="btn btn-primary" onClick={() => setStep(s => s + 1)} disabled={!canNext()} style={{ padding: "10px 24px" }}>
-              NEXT
+              Next
             </button>
           ) : (
             <button className="btn btn-primary" onClick={handleFinish} style={{ padding: "10px 24px" }}>
-              FINISH — ENTER CAREEROS
+              Finish, enter CareerOS
             </button>
           )}
         </div>
-        <div style={{ textAlign: "center", marginTop: 16, fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-tertiary)" }}>
+        <div style={{ textAlign: "center", marginTop: 16, fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>
           You can edit everything in Profile → Edit later
         </div>
       </div>

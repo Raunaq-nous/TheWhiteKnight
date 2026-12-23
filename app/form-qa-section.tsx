@@ -236,31 +236,31 @@ export function FormQASection({ jdRaw, companyName, roleTitle, savedAnswers, onS
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span className="label">FORM QUESTION ANSWERER</span>
+          <span className="label">Form question answerer</span>
           {qa.length > 0 && (
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", padding: "2px 8px", background: "rgba(50,200,100,0.12)", border: "1px solid var(--success)", borderRadius: 2, color: "var(--success)" }}>
-              {qa.length} ANSWERS SAVED
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", padding: "2px 8px", background: "color-mix(in srgb, var(--success) 12%, transparent)", border: "1px solid var(--success)", borderRadius: 10, color: "var(--success)" }}>
+              {qa.length} answers saved
             </span>
           )}
         </div>
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-tertiary)" }}>{open ? "▲" : "▼"}</span>
+        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-tertiary)" }}>{open ? "▲" : "▼"}</span>
       </button>
 
       {open && (
         <div style={{ padding: "0 24px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
-          <p style={{ margin: 0, fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
+          <p style={{ margin: 0, fontSize: "0.9375rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
             Paste a Google Form link, upload screenshots of the form, or type the questions below. AI will generate tailored answers using your persona and this JD.
           </p>
 
           {error && (
-            <div style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", padding: "8px 12px", background: "rgba(255,50,50,0.08)", border: "1px solid var(--error)", borderRadius: "var(--radius)" }}>
+            <div style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.875rem", padding: "8px 12px", background: "color-mix(in srgb, var(--error) 8%, transparent)", border: "1px solid var(--error)", borderRadius: "var(--radius)" }}>
               {error}
             </div>
           )}
 
           {/* URL row */}
           <div>
-            <label className="label" style={{ display: "block", marginBottom: 6, fontSize: "0.6rem" }}>FORM URL (GOOGLE FORMS, TYPEFORM, ETC.)</label>
+            <label className="label" style={{ display: "block", marginBottom: 6, fontSize: "0.8125rem" }}>Form URL (Google forms, Typeform, etc.)</label>
             <div style={{ display: "flex", gap: 8 }}>
               <input
                 type="text"
@@ -269,29 +269,29 @@ export function FormQASection({ jdRaw, companyName, roleTitle, savedAnswers, onS
                 onKeyDown={e => e.key === "Enter" && handleFetchUrl()}
                 placeholder="https://docs.google.com/forms/..."
                 disabled={busy}
-                style={{ flex: 1, padding: "8px 10px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit", fontSize: "0.8125rem" }}
+                style={{ flex: 1, padding: "8px 10px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit", fontSize: "0.9375rem" }}
               />
-              <button className="btn btn-primary" onClick={handleFetchUrl} disabled={!urlInput.trim() || busy} style={{ whiteSpace: "nowrap", padding: "8px 14px", fontSize: "0.75rem" }}>
-                {isFetching ? "FETCHING..." : "FETCH"}
+              <button className="btn btn-primary" onClick={handleFetchUrl} disabled={!urlInput.trim() || busy} style={{ whiteSpace: "nowrap", padding: "8px 14px", fontSize: "0.875rem" }}>
+                {isFetching ? "Fetching..." : "Fetch"}
               </button>
             </div>
           </div>
 
           {/* Screenshot row */}
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <span className="label" style={{ fontSize: "0.6rem" }}>OR UPLOAD SCREENSHOTS:</span>
-            <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={() => cameraRef.current?.click()} disabled={busy}>+ PHOTO</button>
-            <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={() => screenshotRef.current?.click()} disabled={busy}>+ FILE(S)</button>
+            <span className="label" style={{ fontSize: "0.8125rem" }}>Or upload screenshots:</span>
+            <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={() => cameraRef.current?.click()} disabled={busy}>+ Photo</button>
+            <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={() => screenshotRef.current?.click()} disabled={busy}>+ File(s)</button>
             <input ref={screenshotRef} type="file" accept="image/*" multiple onChange={e => { handleScreenshots(Array.from(e.target.files ?? [])); e.target.value = ""; }} style={{ display: "none" }} />
             <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={e => { handleScreenshots(Array.from(e.target.files ?? [])); e.target.value = ""; }} style={{ display: "none" }} />
-            {status && <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--accent)" }}>{status}</span>}
+            {status && <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--accent)" }}>{status}</span>}
           </div>
 
           {/* Questions textarea */}
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-              <label className="label" style={{ fontSize: "0.6rem" }}>QUESTIONS (PASTE OR EDIT)</label>
-              {questionsText && <button className="btn" style={{ fontSize: "0.5rem", padding: "2px 8px", borderColor: "var(--error)", color: "var(--error)" }} onClick={() => setQuestionsText("")} disabled={busy}>CLEAR</button>}
+              <label className="label" style={{ fontSize: "0.8125rem" }}>Questions (paste or edit)</label>
+              {questionsText && <button className="btn" style={{ fontSize: "0.8125rem", padding: "2px 8px", borderColor: "var(--error)", color: "var(--error)" }} onClick={() => setQuestionsText("")} disabled={busy}>Clear</button>}
             </div>
             <textarea
               value={questionsText}
@@ -299,7 +299,7 @@ export function FormQASection({ jdRaw, companyName, roleTitle, savedAnswers, onS
               rows={8}
               disabled={busy}
               placeholder={"1. Why do you want to work at this company?\n2. Describe a challenging situation you navigated.\n3. What is your greatest professional achievement?\n\nOr paste raw form text — AI will extract the questions automatically."}
-              style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit", fontSize: "0.8125rem", resize: "vertical", display: "block" }}
+              style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit", fontSize: "0.9375rem", resize: "vertical", display: "block" }}
             />
           </div>
 
@@ -309,30 +309,30 @@ export function FormQASection({ jdRaw, companyName, roleTitle, savedAnswers, onS
             disabled={!questionsText.trim() || busy}
             style={{ width: "100%", padding: 12, justifyContent: "center" }}
           >
-            {isGenerating ? "GENERATING ANSWERS..." : "GENERATE ANSWERS WITH AI"}
+            {isGenerating ? "Generating answers..." : "Generate answers with AI"}
           </button>
 
           {/* Generated answers */}
           {qa.length > 0 && (
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <div className="label" style={{ color: "var(--success)" }}>GENERATED ANSWERS ({qa.length})</div>
+                <div className="label" style={{ color: "var(--success)" }}>Generated answers ({qa.length})</div>
                 <button
                   className="btn"
-                  style={{ fontSize: "0.5rem", padding: "3px 10px", borderColor: copiedAll ? "var(--success)" : undefined, color: copiedAll ? "var(--success)" : undefined }}
+                  style={{ fontSize: "0.8125rem", padding: "3px 10px", borderColor: copiedAll ? "var(--success)" : undefined, color: copiedAll ? "var(--success)" : undefined }}
                   onClick={copyAll}
                 >
-                  {copiedAll ? "COPIED!" : "COPY ALL"}
+                  {copiedAll ? "Copied!" : "Copy all"}
                 </button>
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 {qa.map((item, idx) => (
                   <div key={idx} style={{ borderLeft: "3px solid var(--border)", paddingLeft: 14 }}>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--text-tertiary)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)", marginBottom: 6, }}>
                       Q{idx + 1}
                     </div>
-                    <div style={{ fontSize: "0.875rem", color: "var(--text-primary)", fontWeight: 500, marginBottom: 10 }}>
+                    <div style={{ fontSize: "1rem", color: "var(--text-primary)", fontWeight: 500, marginBottom: 10 }}>
                       {item.question}
                     </div>
 
@@ -342,27 +342,27 @@ export function FormQASection({ jdRaw, companyName, roleTitle, savedAnswers, onS
                           value={editText}
                           onChange={e => setEditText(e.target.value)}
                           rows={5}
-                          style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--accent)", color: "var(--text-primary)", fontFamily: "inherit", fontSize: "0.8125rem", resize: "vertical" }}
+                          style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--accent)", color: "var(--text-primary)", fontFamily: "inherit", fontSize: "0.9375rem", resize: "vertical" }}
                         />
                         <div style={{ display: "flex", gap: 8 }}>
-                          <button className="btn btn-primary" style={{ fontSize: "0.625rem", padding: "4px 12px" }} onClick={saveEdit}>SAVE</button>
-                          <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 12px" }} onClick={() => setEditingIdx(null)}>CANCEL</button>
+                          <button className="btn btn-primary" style={{ fontSize: "0.8125rem", padding: "4px 12px" }} onClick={saveEdit}>Save</button>
+                          <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 12px" }} onClick={() => setEditingIdx(null)}>Cancel</button>
                         </div>
                       </div>
                     ) : (
                       <div>
-                        <div style={{ fontSize: "0.8125rem", color: "var(--text-secondary)", lineHeight: 1.7, whiteSpace: "pre-wrap", marginBottom: 8 }}>
+                        <div style={{ fontSize: "0.9375rem", color: "var(--text-secondary)", lineHeight: 1.7, whiteSpace: "pre-wrap", marginBottom: 8 }}>
                           {item.answer}
                         </div>
                         <div style={{ display: "flex", gap: 8 }}>
                           <button
                             className="btn"
-                            style={{ fontSize: "0.5rem", padding: "3px 10px", borderColor: copiedIdx === idx ? "var(--success)" : undefined, color: copiedIdx === idx ? "var(--success)" : undefined }}
+                            style={{ fontSize: "0.8125rem", padding: "3px 10px", borderColor: copiedIdx === idx ? "var(--success)" : undefined, color: copiedIdx === idx ? "var(--success)" : undefined }}
                             onClick={() => copyAnswer(idx, item.answer)}
                           >
-                            {copiedIdx === idx ? "COPIED!" : "COPY"}
+                            {copiedIdx === idx ? "Copied!" : "Copy"}
                           </button>
-                          <button className="btn" style={{ fontSize: "0.5rem", padding: "3px 10px" }} onClick={() => startEdit(idx)}>EDIT</button>
+                          <button className="btn" style={{ fontSize: "0.8125rem", padding: "3px 10px" }} onClick={() => startEdit(idx)}>Edit</button>
                         </div>
                       </div>
                     )}
@@ -372,8 +372,8 @@ export function FormQASection({ jdRaw, companyName, roleTitle, savedAnswers, onS
 
               {/* AI Chat Refinement */}
               <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px dashed var(--border)" }}>
-                <div className="label" style={{ fontSize: "0.6rem", color: "var(--accent)", marginBottom: 8 }}>REFINE WITH AI</div>
-                <div style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
+                <div className="label" style={{ fontSize: "0.8125rem", color: "var(--accent)", marginBottom: 8 }}>Refine with AI</div>
+                <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
                   Tell the AI what to change. Examples: "Make all answers more concise", "Q2: add a consulting example", "Rewrite answer 3 with a stronger result", "Match the key skills from the JD in every answer".
                 </div>
                 <textarea
@@ -388,21 +388,21 @@ export function FormQASection({ jdRaw, companyName, roleTitle, savedAnswers, onS
                       handleChat();
                     }
                   }}
-                  style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", resize: "vertical", borderRadius: 4 }}
+                  style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.9375rem", resize: "vertical", borderRadius: 10 }}
                 />
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, flexWrap: "wrap", gap: 8 }}>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5625rem", color: "var(--text-tertiary)" }}>Cmd/Ctrl+Enter to send</span>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>Cmd/Ctrl+Enter to send</span>
                   <button
                     className="btn btn-primary"
-                    style={{ padding: "6px 14px", fontSize: "0.75rem" }}
+                    style={{ padding: "6px 14px", fontSize: "0.875rem" }}
                     onClick={handleChat}
                     disabled={!chatInput.trim() || isChatting}
                   >
-                    {isChatting ? "REFINING..." : "APPLY EDIT"}
+                    {isChatting ? "Refining..." : "Apply edit"}
                   </button>
                 </div>
                 {chatError && (
-                  <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.6875rem" }}>{chatError}</div>
+                  <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem" }}>{chatError}</div>
                 )}
               </div>
             </div>

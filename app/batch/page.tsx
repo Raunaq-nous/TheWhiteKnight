@@ -11,6 +11,8 @@ import { getIntegrationSettings } from "../../lib/integration-settings";
 
 type Tab = "scan" | "paste";
 
+const REGION_NAMES: Record<Region, string> = { "middle-east": "Middle East", india: "India", apac: "APAC", global: "Global", europe: "Europe", "north-america": "North America" };
+
 export default function BatchPage() {
   const [tab, setTab] = useState<Tab>("scan");
   const [batchState, setBatchState] = useState<BatchState | null>(null);
@@ -141,18 +143,18 @@ export default function BatchPage() {
       <Header />
       <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
         <div className="section-header">
-          <span className="section-title">BATCH EVALUATION</span>
-          <Link href="/" className="btn" style={{ textDecoration: "none" }}>BACK</Link>
+          <span className="section-title">Batch evaluation</span>
+          <Link href="/" className="btn" style={{ textDecoration: "none" }}>Back</Link>
         </div>
 
         <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
-          <button className="btn" onClick={() => setTab("scan")} style={{ borderColor: tab === "scan" ? "var(--accent)" : "var(--border)", color: tab === "scan" ? "var(--accent)" : "var(--text-secondary)" }}>SCAN PORTALS</button>
-          <button className="btn" onClick={() => setTab("paste")} style={{ borderColor: tab === "paste" ? "var(--accent)" : "var(--border)", color: tab === "paste" ? "var(--accent)" : "var(--text-secondary)" }}>PASTE LIST</button>
+          <button className="btn" onClick={() => setTab("scan")} style={{ borderColor: tab === "scan" ? "var(--accent)" : "var(--border)", color: tab === "scan" ? "var(--accent)" : "var(--text-secondary)" }}>Scan portals</button>
+          <button className="btn" onClick={() => setTab("paste")} style={{ borderColor: tab === "paste" ? "var(--accent)" : "var(--border)", color: tab === "paste" ? "var(--accent)" : "var(--text-secondary)" }}>Paste list</button>
         </div>
 
         {tab === "scan" && (
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 12 }}>SCAN PORTALS FOR JOBS</div>
+            <div className="label" style={{ marginBottom: 12 }}>Scan portals for jobs</div>
             <input
               type="text"
               placeholder="e.g. AI Product Manager, Strategy Manager Consulting"
@@ -162,14 +164,14 @@ export default function BatchPage() {
             />
             <div style={{ marginTop: 10, display: "flex", gap: 6, flexWrap: "wrap" }}>
               {(["middle-east", "india", "apac", "global", "europe", "north-america"] as Region[]).map(r => (
-                <button key={r} className="btn" onClick={() => toggleRegion(r)} style={{ fontSize: "0.625rem", padding: "4px 10px", borderColor: regions.includes(r) ? "var(--accent)" : "var(--border)", color: regions.includes(r) ? "var(--accent)" : "var(--text-secondary)" }}>{r.toUpperCase()}</button>
+                <button key={r} className="btn" onClick={() => toggleRegion(r)} style={{ fontSize: "0.8125rem", padding: "4px 10px", borderColor: regions.includes(r) ? "var(--accent)" : "var(--border)", color: regions.includes(r) ? "var(--accent)" : "var(--text-secondary)" }}>{REGION_NAMES[r]}</button>
               ))}
             </div>
             <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
-              <button className="btn btn-primary" onClick={runScan} disabled={scanning}>{scanning ? "SCANNING..." : "SCAN NOW"}</button>
-              <Link href="/companies" className="btn" style={{ textDecoration: "none" }}>EDIT COMPANIES</Link>
+              <button className="btn btn-primary" onClick={runScan} disabled={scanning}>{scanning ? "Scanning..." : "Scan now"}</button>
+              <Link href="/companies" className="btn" style={{ textDecoration: "none" }}>Edit companies</Link>
             </div>
-            <p style={{ marginTop: 8, fontSize: "0.625rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", lineHeight: 1.5 }}>
+            <p style={{ marginTop: 8, fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", lineHeight: 1.5 }}>
               Scans Adzuna (when configured) for structured listings + Greenhouse/Ashby/Lever ATS feeds for your enabled target companies + Exa.ai across portal domains. Results are filtered by relevance against your query and profile role keywords; jobs scoring below 20/100 are dropped.
             </p>
           </div>
@@ -178,11 +180,11 @@ export default function BatchPage() {
         {tab === "scan" && discovered.length > 0 && (
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 16, marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <span className="label">DISCOVERED ({discovered.filter(d => d.selected).length}/{discovered.length} selected)</span>
+              <span className="label">Discovered ({discovered.filter(d => d.selected).length}/{discovered.length} selected)</span>
               <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn" onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: true })))} style={{ fontSize: "0.625rem" }}>ALL</button>
-                <button className="btn" onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: false })))} style={{ fontSize: "0.625rem" }}>NONE</button>
-                <button className="btn btn-primary" onClick={startBatchFromScan} disabled={running}>{running ? "EVALUATING..." : "EVALUATE SELECTED"}</button>
+                <button className="btn" onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: true })))} style={{ fontSize: "0.8125rem" }}>All</button>
+                <button className="btn" onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: false })))} style={{ fontSize: "0.8125rem" }}>None</button>
+                <button className="btn btn-primary" onClick={startBatchFromScan} disabled={running}>{running ? "Evaluating..." : "Evaluate selected"}</button>
               </div>
             </div>
             <div style={{ maxHeight: 360, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
@@ -191,18 +193,18 @@ export default function BatchPage() {
                   <input type="checkbox" checked={d.selected} onChange={() => toggleSelected(i)} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                      <div style={{ fontSize: "0.8125rem", color: "var(--text-primary)", flex: 1, minWidth: 0 }}>{d.title}</div>
+                      <div style={{ fontSize: "0.9375rem", color: "var(--text-primary)", flex: 1, minWidth: 0 }}>{d.title}</div>
                       {typeof d.relevance === "number" && (
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: d.relevance >= 60 ? "var(--success)" : d.relevance >= 40 ? "var(--text-primary)" : "var(--text-tertiary)", flexShrink: 0 }}>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: d.relevance >= 60 ? "var(--success)" : d.relevance >= 40 ? "var(--text-primary)" : "var(--text-tertiary)", flexShrink: 0 }}>
                           {d.relevance}/100
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: "0.7rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
+                    <div style={{ fontSize: "0.875rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
                       {d.company ?? (() => { try { return new URL(d.url).hostname; } catch { return d.url; } })()}{d.location ? ` · ${d.location}` : ""}
                       {d.source && <span style={{ marginLeft: 8, opacity: 0.7 }}>via {d.source}</span>}
                     </div>
-                    {d.snippet && <div style={{ fontSize: "0.65rem", color: "var(--text-tertiary)", marginTop: 2, lineHeight: 1.3 }}>{d.snippet.slice(0, 200)}</div>}
+                    {d.snippet && <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", marginTop: 2, lineHeight: 1.3 }}>{d.snippet.slice(0, 200)}</div>}
                   </div>
                 </label>
               ))}
@@ -212,8 +214,8 @@ export default function BatchPage() {
 
         {tab === "paste" && (
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 8 }}>PASTE JOB DESCRIPTIONS</div>
-            <p style={{ fontSize: "0.7rem", color: "var(--text-secondary)", marginBottom: 10, lineHeight: 1.5 }}>
+            <div className="label" style={{ marginBottom: 8 }}>Paste job descriptions</div>
+            <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", marginBottom: 10, lineHeight: 1.5 }}>
               One job per block. First line: <span className="mono">Company | Role | Location</span>. Following lines: full JD body. Separate jobs with a blank line.
             </p>
             <textarea
@@ -221,49 +223,49 @@ export default function BatchPage() {
               onChange={e => setPasteText(e.target.value)}
               rows={14}
               placeholder={`Anthropic | AI Product Manager | Remote\nWe are looking for a senior AI PM...\n\nMcKinsey | Engagement Manager | Dubai\nLead consulting engagements...`}
-              style={{ ...inputStyle, fontFamily: "var(--font-mono)", fontSize: "0.75rem", resize: "vertical" }}
+              style={{ ...inputStyle, fontFamily: "var(--font-mono)", fontSize: "0.875rem", resize: "vertical" }}
             />
-            <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={startBatchFromPaste} disabled={running || !pasteText.trim()}>{running ? "EVALUATING..." : "EVALUATE BATCH"}</button>
+            <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={startBatchFromPaste} disabled={running || !pasteText.trim()}>{running ? "Evaluating..." : "Evaluate batch"}</button>
           </div>
         )}
 
-        {error && <div style={{ marginBottom: 16, color: "var(--error)", fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}>{error}</div>}
+        {error && <div style={{ marginBottom: 16, color: "var(--error)", fontSize: "0.875rem", fontFamily: "var(--font-mono)" }}>{error}</div>}
 
         {batchState && (
           <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <div className="label" style={{ color: "var(--accent)" }}>
-                BATCH {batchState.id} {batchState.finishedAt ? "· DONE" : "· RUNNING"}
+                Batch {batchState.id} {batchState.finishedAt ? "· Done" : "· Running"}
               </div>
               {counts && (
-                <div style={{ fontSize: "0.625rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
+                <div style={{ fontSize: "0.8125rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
                   {counts.done}✓ · {counts.scoring}● · {counts.queued}◯ · {counts.error}✗
                 </div>
               )}
               {batchState.finishedAt && (
-                <button className="btn" onClick={() => { clearBatchState(); setBatchState(null); }} style={{ fontSize: "0.625rem" }}>CLEAR</button>
+                <button className="btn" onClick={() => { clearBatchState(); setBatchState(null); }} style={{ fontSize: "0.8125rem" }}>Clear</button>
               )}
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               {batchState.items.map(it => (
-                <div key={it.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "8px 10px", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", fontSize: "0.75rem" }}>
+                <div key={it.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "8px 10px", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", fontSize: "0.875rem" }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {it.company} {"·"} {it.role}
                     </div>
-                    <div style={{ color: "var(--text-tertiary)", fontSize: "0.65rem", fontFamily: "var(--font-mono)" }}>{it.location}</div>
-                    {it.error && <div style={{ color: "var(--error)", fontSize: "0.65rem", marginTop: 2 }}>{it.error}</div>}
+                    <div style={{ color: "var(--text-tertiary)", fontSize: "0.8125rem", fontFamily: "var(--font-mono)" }}>{it.location}</div>
+                    {it.error && <div style={{ color: "var(--error)", fontSize: "0.8125rem", marginTop: 2 }}>{it.error}</div>}
                   </div>
                   <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                     {it.status === "done" && it.score !== undefined && (
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: it.score >= 4 ? "var(--success)" : it.score >= 3.5 ? "var(--accent)" : "var(--text-secondary)" }}>{it.score.toFixed(1)}</span>
+                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: it.score >= 4 ? "var(--success)" : it.score >= 3.5 ? "var(--accent)" : "var(--text-secondary)" }}>{it.score.toFixed(1)}</span>
                     )}
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5rem", color: it.status === "done" ? "var(--success)" : it.status === "error" ? "var(--error)" : it.status === "scoring" ? "var(--accent)" : "var(--text-tertiary)", border: "1px solid currentColor", padding: "2px 6px", borderRadius: 3 }}>
-                      {it.status.toUpperCase()}
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: it.status === "done" ? "var(--success)" : it.status === "error" ? "var(--error)" : it.status === "scoring" ? "var(--accent)" : "var(--text-tertiary)", border: "1px solid currentColor", padding: "2px 6px", borderRadius: 10 }}>
+                      {it.status}
                     </span>
                     {it.applicationSlug && (
-                      <Link href={`/application/?slug=${it.applicationSlug}`} style={{ fontSize: "0.5rem", color: "var(--accent)", textDecoration: "none", fontFamily: "var(--font-mono)" }}>VIEW →</Link>
+                      <Link href={`/application/?slug=${it.applicationSlug}`} style={{ fontSize: "0.8125rem", color: "var(--accent)", textDecoration: "none", fontFamily: "var(--font-mono)" }}>View →</Link>
                     )}
                   </div>
                 </div>
@@ -284,6 +286,6 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid var(--border)",
   color: "var(--text-primary)",
   fontFamily: "var(--font-mono)",
-  fontSize: "0.875rem",
+  fontSize: "1rem",
   borderRadius: "var(--radius)",
 };

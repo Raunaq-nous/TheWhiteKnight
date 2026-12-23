@@ -30,19 +30,19 @@ export default function ConfigPage() {
       <Header />
       <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
         <div className="section-header">
-          <span className="section-title">CONFIGURATION</span>
-          <span className="label">USER LAYER</span>
+          <span className="section-title">Configuration</span>
+          <span className="label">User layer</span>
         </div>
 
         <div className="config-grid">
           {/* Profile */}
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-            <div className="label" style={{ marginBottom: 16 }}>PROFILE</div>
+            <div className="label" style={{ marginBottom: 16 }}>Profile</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {Object.entries(profile).map(([key, val]) => (
                 <div key={key}>
-                  <div className="label" style={{ fontSize: "0.625rem", marginBottom: 2 }}>{key.toUpperCase()}</div>
-                  <div className="mono" style={{ fontSize: "0.8125rem" }}>{val}</div>
+                  <div className="label" style={{ fontSize: "0.8125rem", marginBottom: 2 }}>{({ name: "Name", email: "Email", phone: "Phone", location: "Location", linkedin: "LinkedIn", portfolio: "Portfolio", github: "GitHub" } as Record<string, string>)[key] ?? key}</div>
+                  <div className="mono" style={{ fontSize: "0.9375rem" }}>{val}</div>
                 </div>
               ))}
             </div>
@@ -50,18 +50,18 @@ export default function ConfigPage() {
 
           {/* Portals */}
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-            <div className="label" style={{ marginBottom: 16 }}>JOB PORTALS</div>
+            <div className="label" style={{ marginBottom: 16 }}>Job portals</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {portals.map(p => (
                 <div key={p.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border-light)" }}>
                   <div>
-                    <div className="mono" style={{ fontSize: "0.8125rem" }}>{p.name}</div>
-                    <div className="label" style={{ fontSize: "0.625rem" }}>{p.url}</div>
+                    <div className="mono" style={{ fontSize: "0.9375rem" }}>{p.name}</div>
+                    <div className="label" style={{ fontSize: "0.8125rem" }}>{p.url}</div>
                   </div>
                   <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <span className="label" style={{ fontSize: "0.625rem" }}>SCAN: {p.lastScan}</span>
+                    <span className="label" style={{ fontSize: "0.8125rem" }}>Scan: {p.lastScan}</span>
                     <span className={`pill ${p.status === "active" ? "pill-offer" : "pill-sourced"}`}>
-                      {p.status.toUpperCase()}
+                      {p.status}
                     </span>
                   </div>
                 </div>
@@ -72,27 +72,27 @@ export default function ConfigPage() {
 
         {/* Target role buckets */}
         <div className="section-header">
-          <span className="section-title">TARGET ROLE BUCKETS</span>
-          <span className="label">{buckets.length} CONFIGURED</span>
+          <span className="section-title">Target role buckets</span>
+          <span className="label">{buckets.length} configured</span>
         </div>
 
         <div className="config-grid">
           {buckets.map(b => (
             <div key={b.name} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <span className="mono" style={{ fontWeight: 500, textTransform: "uppercase" }}>{b.name}</span>
-                <span className="column-count">{b.count} APPS</span>
+                <span className="mono" style={{ fontWeight: 500 }}>{b.name}</span>
+                <span className="column-count">{b.count} apps</span>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {[
-                  ["TITLES", b.titles],
-                  ["SENIORITY", b.seniority],
-                  ["GEO", b.geo],
-                  ["SECTORS", b.sectors],
+                  ["Titles", b.titles],
+                  ["Seniority", b.seniority],
+                  ["Geo", b.geo],
+                  ["Sectors", b.sectors],
                 ].map(([label, value]) => (
                   <div key={label as string}>
-                    <span className="label" style={{ fontSize: "0.625rem" }}>{label}: </span>
-                    <span style={{ fontSize: "0.8125rem", color: "var(--text-secondary)" }}>{value}</span>
+                    <span className="label" style={{ fontSize: "0.8125rem" }}>{label}: </span>
+                    <span style={{ fontSize: "0.9375rem", color: "var(--text-secondary)" }}>{value}</span>
                   </div>
                 ))}
               </div>
