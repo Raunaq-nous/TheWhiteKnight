@@ -367,7 +367,7 @@ export default function IngestPage() {
     };
 
     saveApplication(newApp);
-    router.push(`/`);
+    router.push("/jobs/");
   };
 
   const busyExtracting = isExtracting || isParsing || isFetchingUrl;
@@ -444,7 +444,7 @@ export default function IngestPage() {
 
             <div className="line">
               <button className="btn main big grow" onClick={handleScore} disabled={!company || !role || !jdText || isScoring || busyExtracting}>{isScoring ? "Reading and scoring..." : "How well do I fit?"}</button>
-              <Link href="/" className="btn big">Cancel</Link>
+              <Link href="/jobs/" className="btn big">Cancel</Link>
             </div>
             {(!company || !role || !jdText) && <p className="fine">It needs a company, a role and the job description to start.</p>}
           </section>

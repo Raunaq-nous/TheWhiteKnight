@@ -5,6 +5,9 @@ import { Header, Footer } from "../components";
 import { MODEL_OPTIONS, getModelSettings, saveModelSettings, ModelProvider } from "../../lib/model-settings";
 import { INTEGRATION_OPTIONS, getIntegrationSettings, saveIntegrationSettings, IntegrationSettings } from "../../lib/integration-settings";
 
+import Link from "next/link";
+import { inviteLink } from "../../lib/invite";
+
 type InviteCode = { code: string; used: boolean; usedBy: string | null; createdAt: string };
 
 export default function SettingsPage() {
@@ -17,6 +20,8 @@ export default function SettingsPage() {
   const [inviteCodes, setInviteCodes] = useState<InviteCode[]>([]);
   const [inviteLoading, setInviteLoading] = useState(false);
   const [newCode, setNewCode] = useState<string | null>(null);
+  const [inviteFor, setInviteFor] = useState("");
+  const [inviteFrom, setInviteFrom] = useState("");
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,7 +59,7 @@ export default function SettingsPage() {
   };
 
   const copyInviteLink = (code: string) => {
-    const url = `${window.location.origin}/register?invite=${code}`;
+    const url = inviteLink(window.location.origin, code, code === newCode ? inviteFor : "", inviteFrom);
     navigator.clipboard.writeText(url).then(() => { setCopiedCode(code); setTimeout(() => setCopiedCode(null), 2000); }).catch(() => {});
   };
 
@@ -147,16 +152,21 @@ export default function SettingsPage() {
 
         {isAdmin && (
           <section className="panel pad stack">
-            <div className="line apart"><div><h2>Invite codes</h2><small>Admin only</small></div><button className="btn main" onClick={handleGenerateInvite} disabled={inviteLoading}>{inviteLoading ? "Generating..." : "Generate invite"}</button></div>
+            <div><h2>Invite someone</h2><p style={{ marginTop: 10 }}>They get a page made for them: what this is, things to try, and a button to come in. Each invite works once.</p></div>
+            <div className="two">
+              <label className="field"><span>Who is it for? <small>(first name)</small></span><input value={inviteFor} maxLength={30} onChange={e => setInviteFor(e.target.value)} placeholder="Maya" /></label>
+              <label className="field"><span>Who is it from? <small>(your name)</small></span><input value={inviteFrom} maxLength={30} onChange={e => setInviteFrom(e.target.value)} /></label>
+            </div>
+            <div className="line"><button className="btn main" onClick={handleGenerateInvite} disabled={inviteLoading}>{inviteLoading ? "Generating..." : "Generate invite"}</button><small>Only you, the owner, can do this.</small></div>
             {newCode && (
               <div className="say good stack tight" role="status">
                 <p>New invite code generated</p>
                 <h3>{newCode}</h3>
-                <p><button className="btn small" onClick={() => copyInviteLink(newCode)}>{copiedCode === newCode ? "Copied!" : "Copy invite link"}</button></p>
-                <small style={{ wordBreak: "break-all" }}>Link: {typeof window !== "undefined" ? window.location.origin : ""}/register?invite={newCode}</small>
+                <p><button className="btn small" onClick={() => copyInviteLink(newCode)}>{copiedCode === newCode ? "Copied!" : "Copy invite link"}</button> <Link className="btn small" target="_blank" href={inviteLink("", newCode, inviteFor, inviteFrom)}>See the page they get</Link></p>
+                <small style={{ wordBreak: "break-all" }}>Link: {inviteLink(typeof window !== "undefined" ? window.location.origin : "", newCode, inviteFor, inviteFrom)}</small>
               </div>
             )}
-            <p>Share the link with the person you want to invite. They use it to register at <code>/register</code>. Each code can only be used once.</p>
+            <h3>Invites so far</h3>
             {inviteCodes.length > 0 ? (
               <ul className="rows">
                 {inviteCodes.map(ic => (

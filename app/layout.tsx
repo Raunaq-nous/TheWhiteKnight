@@ -1,3 +1,4 @@
+import { NAME } from "../lib/brand";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -6,14 +7,14 @@ const geist = localFont({ src: "./fonts/Geist-Variable.woff2", variable: "--geis
 const gabarito = localFont({ src: "./fonts/Gabarito-Variable.woff2", variable: "--gabarito", weight: "400 900" });
 
 export const metadata: Metadata = {
-  title: "Career Operating System",
-  description: "Your whole job search on one wall: find a job, see how you fit, write what it needs, keep climbing.",
+  title: NAME,
+  description: "One place to run your whole career: what you have done, what to learn next, the work that fits and the people who can help.",
   icons: { icon: "/mark.svg", apple: "/icon-192.png" },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Career OS",
+    title: NAME,
   },
   formatDetection: {
     telephone: false,
@@ -22,8 +23,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e9e7fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#180c28" },
+    { media: "(prefers-color-scheme: light)", color: "#fdfdfc" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
   width: "device-width",
   initialScale: 1,

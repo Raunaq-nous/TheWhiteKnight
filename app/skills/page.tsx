@@ -173,7 +173,7 @@ export default function SkillBuilderPage() {
                     <p>From <b>{currentLevel}</b> to <b>{skill.targetLevel}</b> in about {skill.estimatedWeeks} weeks. {completedCount} of {totalSteps} steps done.</p>
                     <div className="fit"><i style={{ "--w": `${progress}%`, width: "100%" } as React.CSSProperties} /></div>
                     <p><small>Next milestone</small><br />{skill.nextMilestone}</p>
-                    <p><button className="btn small" onClick={() => setExpandedSkill(isExpanded ? null : skill.name)} aria-expanded={isExpanded}>{isExpanded ? "Hide the steps" : "Show the steps and evidence"}</button></p>
+                    <p><button className="btn small" onClick={() => setExpandedSkill(isExpanded ? null : skill.name)} aria-expanded={isExpanded}>{isExpanded ? "Hide the steps" : "Show the steps and evidence"}</button> <Link className="btn small" href={`/learn/?skill=${encodeURIComponent(skill.name)}`}>Learn it in your book</Link></p>
 
                     {isExpanded && (
                       <div className="two">

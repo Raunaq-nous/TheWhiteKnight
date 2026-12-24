@@ -396,7 +396,7 @@ export default function OnboardPage() {
           {step > 0 ? <button className="btn big" onClick={() => setStep(s => s - 1)}>Back</button> : <span />}
           {step < STEPS.length - 1
             ? <button className="btn main big" onClick={() => setStep(s => s + 1)} disabled={!canNext()}>Next</button>
-            : <button className="btn main big" onClick={handleFinish}>Finish and see the wall</button>}
+            : <button className="btn main big" onClick={handleFinish}>Finish and start</button>}
         </div>
         <p className="fine">You can change all of this later, under You.</p>
       </div>

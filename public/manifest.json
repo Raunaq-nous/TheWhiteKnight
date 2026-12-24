@@ -1,11 +1,11 @@
 {
-  "name": "Career Operating System",
-  "short_name": "Career OS",
-  "description": "Your whole job search on one wall.",
+  "name": "Yearless",
+  "short_name": "Yearless",
+  "description": "Experience is not years. Practise, learn and play the long game.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#e9e7fa",
-  "theme_color": "#e9e7fa",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "/icon-192.png",

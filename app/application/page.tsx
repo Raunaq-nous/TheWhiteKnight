@@ -110,7 +110,7 @@ function ApplicationDetail() {
                 <ul>{storedSlugs.map(s => <li key={s}><a href={`/application/?slug=${s}`}>{s}</a></li>)}</ul>
               </>
             ) : <p>No applications are saved in this browser.</p>}
-            <p><Link href="/" className="btn main">Back to the wall</Link></p>
+            <p><Link href="/jobs/" className="btn main">Back to the wall</Link></p>
           </div>
         </div>
       </main>
@@ -376,7 +376,7 @@ window.addEventListener('load', function() {
   const handleArchive = () => {
     if (!app.id || !confirm(`Archive ${app.company}, ${app.role}? It leaves the wall and cannot be brought back.`)) return;
     deleteApplication(app.id);
-    router.push("/");
+    router.push("/jobs/");
   };
 
   const handleNLUpdate = async () => {
@@ -461,7 +461,7 @@ window.addEventListener('load', function() {
       <section className="route">
         <div className="route-in">
           <div className="stack">
-            <p><Link href="/">Back to the wall</Link></p>
+            <p><Link href="/jobs/">Back to the wall</Link></p>
             <h1>{app.role}</h1>
             <p style={{ fontSize: 20 }}>{app.company}, {app.location}{app.remote ? ", remote" : ""}</p>
             <div className="line"><StatusPill status={app.status} days={app.days ?? 0} /><span className="tag">{app.bucket}</span></div>

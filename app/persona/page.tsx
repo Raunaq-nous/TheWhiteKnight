@@ -2,8 +2,20 @@ import fs from "fs";
 import path from "path";
 import { Header, Footer } from "../components";
 import { PersonaBrowser } from "./browser";
+import { getSession } from "../../lib/session";
+import Link from "next/link";
 
-export default function PersonaPage() {
+export default async function PersonaPage() {
+  // The files belong to the owner of this installation. Someone they invited has their own facts, in their own browser.
+  const owner = !!(await getSession())?.isAdmin;
+  if (!owner) return (
+    <>
+      <Header />
+      <main className="page"><div className="panel pad stack tight"><h2>It knows what you told it</h2><p>Everything it uses about you is on one page, and it stays in this browser.</p><p><Link href="/profile/" className="btn main">See what you have done</Link></p></div></main>
+      <Footer />
+    </>
+  );
+
   // Server-side: enumerate files at request time
   const personaDir = path.join(process.cwd(), "persona");
   let coreFiles: string[] = [];

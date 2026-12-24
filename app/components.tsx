@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { NotificationBell } from "./notifications";
+import { NAME } from "../lib/brand";
 
 export type Status = "sourced" | "reviewed" | "applied" | "interview" | "offer" | "rejected";
 export const STATUSES: Status[] = ["sourced", "reviewed", "applied", "interview", "offer", "rejected"];
@@ -72,33 +73,37 @@ export function StatusPill({ status, days }: { status: string; days?: number }) 
   );
 }
 
-export function Logo() {
+/** A Y, and a fork in the road. The lit arm is the way you choose. */
+export function Mark() {
   return (
-    <>
-      <svg viewBox="78 56 360 384" aria-hidden="true">
-        <path d="M98 361C108 345 131 338 149 347C166 355 181 374 177 392C174 412 151 427 131 425C110 424 91 409 91 391C90 380 92 370 98 361Z" fill="#FFC42E" />
-        <path d="M178 240C191 224 215 215 235 221C256 227 280 246 286 268C294 294 277 319 252 331C230 342 203 337 183 322C162 306 158 284 165 264C168 254 172 247 178 240Z" fill="#FF5C9A" />
-        <path d="M276 98C296 76 327 62 353 71C383 80 414 110 424 139C435 170 415 199 389 216C363 234 330 240 302 227C275 215 253 194 254 165C254 140 260 116 276 98Z" fill="#35C98B" />
-        <g fill="#23123D"><circle cx="134" cy="383" r="8" /><circle cx="226" cy="279" r="10" /><circle cx="340" cy="153" r="12" /></g>
-      </svg>
-      <span>Career Operating System</span>
-    </>
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M5 6H22L32 21.5 40 34V60H24V35Z" fill="currentColor" />
+      <path d="M59 6H42L34.5 17.7 43 31Z" fill="var(--signal)" />
+    </svg>
   );
 }
 
-type Page = { href: string; tab: string; head: string; about: string; thing?: string };
+export function Logo() {
+  return <><Mark /><span>{NAME}</span></>;
+}
+
+type Page = { href: string; tab: string; head: string; about: string; thing?: string; owner?: boolean };
 type Place = { name: string; pages: Page[] };
 
-/** Four places. Each page asks one question and shows one object. */
+/** Six places. Each page asks one question and shows one object. */
 const PLACES: Place[] = [
+  { name: "Today", pages: [{ href: "/", tab: "Today", head: "", about: "" }] },
+  { name: "Play", pages: [{ href: "/play/", tab: "Play", head: "Play the long game", about: "Hard moments, before they happen to you. Choose, then see this week and three years on.", thing: "sign" }] },
   {
-    name: "The wall", pages: [
-      { href: "/", tab: "The wall", head: "", about: "" },
-      { href: "/applications/", tab: "As a list", head: "Every job, best fit first", about: "All the jobs you have saved, in one list.", thing: "climber" },
+    name: "Learn", pages: [
+      { href: "/learn/", tab: "Your book", head: "Your own guidebook", about: "Written for you, with examples from your own day. It knows what you are about to forget.", thing: "guide" },
+      { href: "/skills/", tab: "What to learn", head: "What should you learn next?", about: "The gaps your saved jobs have in common, hardest first.", thing: "brush" },
     ],
   },
   {
-    name: "Find jobs", pages: [
+    name: "Jobs", pages: [
+      { href: "/jobs/", tab: "The wall", head: "", about: "" },
+      { href: "/applications/", tab: "As a list", head: "Every job, best fit first", about: "All the jobs you have saved, in one list.", thing: "climber" },
       { href: "/ingest/", tab: "Add one job", head: "Seen a job? Bring it in", about: "Give it the link, the text or a photo. It tells you how well you fit, and why.", thing: "shoes" },
       { href: "/batch/", tab: "Search for many", head: "What is new today?", about: "It reads the job sites, or a list you paste, and scores every job for you.", thing: "lamp" },
       { href: "/companies/", tab: "Companies", head: "Where would you like to work?", about: "The search reads the careers pages of these companies.", thing: "glasses" },
@@ -106,31 +111,33 @@ const PLACES: Place[] = [
   },
   {
     name: "People", pages: [
-      { href: "/contacts/", tab: "People", head: "Who can hold the rope?", about: "People at the places you are applying to. One introduction can beat fifty forms.", thing: "rope" },
+      { href: "/contacts/", tab: "People", head: "Who can hold the rope?", about: "People at the places you want to be. One introduction can beat fifty forms.", thing: "rope" },
     ],
   },
   {
     name: "You", pages: [
       { href: "/profile/", tab: "What you have done", head: "What have you done?", about: "Every page and letter is written from these facts, and only these.", thing: "chalkbag" },
-      { href: "/skills/", tab: "What to learn", head: "What should you learn next?", about: "The gaps your saved jobs have in common, hardest first.", thing: "brush" },
-      { href: "/persona/", tab: "What it knows", head: "What does it know about you?", about: "The files your drafts are based on, and old versions of your resume.", thing: "chalkbag" },
+      { href: "/wins/", tab: "Your wins", head: "What went well?", about: "Write it down while you remember the number. Your next review, raise and resume are made of these.", thing: "clip" },
+      { href: "/persona/", tab: "What it knows", head: "What does it know about you?", about: "The files your drafts are based on, and old versions of your resume.", thing: "chalkbag", owner: true },
       { href: "/config/", tab: "What you want", head: "What is it looking for?", about: "Kinds of job, job sites and who you are.", thing: "glasses" },
-      { href: "/settings/", tab: "Settings", head: "What does it run on?", about: "The model, the connected services and your invite codes.", thing: "drill" },
+      { href: "/settings/", tab: "Settings", head: "What does it run on?", about: "The model, the connected services and your invites.", thing: "drill" },
     ],
   },
 ];
 
 const bare = (path: string) => (path === "/" ? "/" : path.replace(/\/$/, ""));
-const HOME_OF: Record<string, string> = { "/application": "/", "/profile/edit": "/profile" };
+const HOME_OF: Record<string, string> = { "/application": "/jobs", "/profile/edit": "/profile" };
 
 export function Header() {
   const path = bare(usePathname() ?? "/");
   const at = HOME_OF[path] ?? path;
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [owner, setOwner] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/me").then(r => r.json()).then(d => {
       if (d.user?.email) setUserEmail(d.user.email);
+      setOwner(!!d.user?.isAdmin);
     }).catch(() => {});
   }, []);
 
@@ -145,7 +152,7 @@ export function Header() {
   return (
     <>
       <header className="bar">
-        <Link href="/" className="brand" aria-label="Career Operating System, the wall"><Logo /></Link>
+        <Link href="/" className="brand" aria-label={`${NAME}, today`}><Logo /></Link>
         <nav className="places" aria-label="Main">
           {PLACES.map(p => <Link key={p.name} href={p.pages[0].href} aria-current={p === place ? "page" : undefined}>{p.name}</Link>)}
         </nav>
@@ -158,6 +165,9 @@ export function Header() {
         )}
         <Link href="/ingest/" className="btn main">Add a job</Link>
       </header>
+      {here && !here.head && place && place.pages.length > 1 && (
+        <div className="tabsrow"><nav className="sub" aria-label={place.name}>{place.pages.map(x => <Link key={x.href} href={x.href} aria-current={x === here ? "page" : undefined}>{x.tab}</Link>)}</nav></div>
+      )}
       {here?.head && place && (
         <div className="head">
           <div className={`head-in${here.thing ? " has-img" : ""}`}>
@@ -165,7 +175,7 @@ export function Header() {
             <p>{here.about}</p>
             {place.pages.length > 1 && (
               <nav className="sub" aria-label={place.name}>
-                {place.pages.map(x => <Link key={x.href} href={x.href} aria-current={x === here ? "page" : undefined}>{x.tab}</Link>)}
+                {place.pages.filter(x => !x.owner || owner).map(x => <Link key={x.href} href={x.href} aria-current={x === here ? "page" : undefined}>{x.tab}</Link>)}
               </nav>
             )}
           </div>
@@ -179,7 +189,7 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="foot fine">
-      Career Operating System v0.1.0. Your jobs and profile stay in this browser.
+      {NAME} v0.3.0. Your jobs, book and profile stay in this browser.
     </footer>
   );
 }

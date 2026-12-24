@@ -32,14 +32,39 @@ const plan = { result:{ recommendedFocus:'Learn enough SQL to answer your own qu
   {name:'SQL',category:'Technical',currentLevel:'novice',targetLevel:'intermediate',demandFromJDs:9,evidence:[],progressPercent:10,nextMilestone:'Answer three questions about your own order data',estimatedWeeks:6,priority:'critical',learningPath:[step(1,'Finish a beginner course','Any free SQL course',2),step(2,'Load last month of orders into a small database','Your own data',1),step(3,'Answer three questions the team really has','Your own data',3)]},
   {name:'Experimentation',category:'Product',currentLevel:'novice',targetLevel:'intermediate',demandFromJDs:6,evidence:[{source:'Greenbasket',description:'Tried two packing screens in two stores and kept the better one'}],progressPercent:30,nextMilestone:'Write up one test with a clear result',estimatedWeeks:4,priority:'high',learningPath:[step(1,'Write up the packing screen test','One page',1),step(2,'Plan a second test with a control store','One page',3)]},
   {name:'User interviews',category:'Product',currentLevel:'advanced',targetLevel:'expert',demandFromJDs:5,evidence:[{source:'Picker app',description:'Spoke to 30 pickers before the first screen was drawn'}],progressPercent:75,nextMilestone:'Teach the method to one other team',estimatedWeeks:3,priority:'medium',learningPath:[step(1,'Write the method down','One page',1)]}] }, generatedAt:day(2) };
+const ago=n=>new Date(Date.now()-n*864e5).toISOString();
+const L=(id,text,key,plain,ask,source)=>({id,text,key,plain,ask,...(source?{source}:{})});
+const book=[
+ {id:'c1',skill:'SQL',title:'Ask your orders a question',world:'Greenbasket',learnedAt:ago(9),lines:[
+  L('c1-0','Every order at Greenbasket is one row in a long list. That list is called a table.','table','Databases keep things of one kind together, one row for each.','What do you call the list that holds one row for every order?'),
+  L('c1-1','You want only the wrong orders from Indiranagar. The word that keeps just those rows is WHERE.','WHERE','WHERE keeps the rows that match and leaves out the rest.','Which word keeps only the rows you want?'),
+  L('c1-2','Say 40 orders were wrong last week. To get one number for each store, you use GROUP BY.','GROUP BY','GROUP BY puts rows with the same value together so you can count them.','You want one number for each store. Which words do that?'),
+  L('c1-3','Pickers are in one table and orders in another. To see who picked what, you JOIN them on the picker number.','JOIN','JOIN connects two tables through a value they share.','Two tables share a picker number. How do you put them together?'),
+  L('c1-4','An order nobody has picked yet has no picker number. That empty box is NULL, and it is not zero.','NULL','NULL means the value is missing.','What do you call an empty box in a table?')]},
+ {id:'c2',skill:'Experimentation',title:'Two screens, two stores',world:'Picker app',learnedAt:ago(1),lines:[
+  L('c2-0','You tried a new packing screen in one store and kept the old one in another. The store you left alone is the control.','control','A control is the group you do not change, so you have something to compare with.','What do you call the store you did not change?'),
+  L('c2-1','Before you start, write down which number should move. For you it was wrong orders. That is your metric.','metric','Choose one measure before the test, so you cannot pick a lucky one after.','You choose one number to watch before the test. What is it called?'),
+  L('c2-2','One good Tuesday can be luck. The more orders you count, the less luck can fool you. That count is the sample.','sample','Small samples swing by chance. Larger ones swing less.','What do you call the set of orders you counted?')]}];
+const bookLog=[{line:'c1-0',at:ago(7),ok:true},{line:'c1-0',at:ago(1),ok:true},{line:'c1-1',at:ago(6),ok:true},{line:'c1-2',at:ago(5),ok:false}];
+const wins=[{id:'w1',text:'Moved the night shift start by 30 minutes. Late trucks fell from 9 to 3 a week.',at:ago(4),kind:'dark'},{id:'w2',text:'Taught six new people the returns desk in two weeks.',at:ago(12),inProfile:true,kind:'lead'}];
+const goal='Leading a product team at a company that feeds cities';
+const lesson={title:'Say the number first',world:'Greenbasket',lines:[
+ {text:'You asked 22 store owners for a rent before they named one. The first number on the table is the anchor.',key:'anchor',plain:'The first number named pulls the rest of the talk towards it.',ask:'What do you call the first number named?'},
+ {text:'Before you talk, decide what you do if they say no. That plan is your walk-away.',key:'walk-away',plain:'Your best option without a deal sets how hard you can push.',ask:'What do you call the plan for a no?'},
+ {text:'Pay is one part. Start date, title and days at home are others. Together they are the package.',key:'package',plain:'Several things can be traded, so both sides can gain.',ask:'What do you call all the parts together?'}]};
+const retold={lines:[{id:'c1-0',text:'Every late truck at Northline is one row in a long list. That list is called a table.',key:'table'}]};
+const plays=[{scene:'offer',title:'The offer is lower than you hoped',kind:'ask',chose:'Ask what the number is based on, and name yours with one reason.',at:ago(3)},{scene:'mistake',title:'You sent the wrong numbers to a client',kind:'fail',chose:'Tell your manager and ask what to do.',at:ago(8)}];
+const moment={kind:'conflict',title:'Three weeks late',story:'It is Monday. The client opens the call with a joke about the launch date. You know it has moved by three weeks. Your manager is on the line, muted.',ask:'How do you say it?',ways:[{do:'Say it in the first minute, with the new date.',week:'A long silence, then practical questions. The call ends early.',years:'They still send you their hard projects. You say bad news first, and people listen.'},{do:'Walk them through the reasons first.',week:'They interrupt twice to ask what you are trying to say.',years:'You are known as thorough, and people brace themselves when you begin.'},{do:'Send it by email after the call.',week:'The call is pleasant. The reply is copied to four people.',years:'The account moved to somebody they could reach by phone.'}],lesson:{text:'Say the bad news in the first minute, with the new date. The reasons come after.',key:'first minute',plain:'People cannot hear reasons while they are waiting for the news.',ask:'When in the call do you say the bad news?'}};
+const playedOut={do:'',week:'They ask for a day to think. You sleep badly.',years:'You learned that a pause is not a no.'};
 const contacts=[{id:'k1',name:'Priya Menon',title:'Head of Product',company:'Lantern Foods',role:'hiring_manager',email:'priya@example.com',linkedinUrl:'https://example.com/priya',location:'London',source:'manual',notes:'Met at the grocery tech meetup.',applicationSlugs:[],tags:[],createdAt:day(9),updatedAt:day(9),lastContactedAt:day(3)},{id:'k2',name:'Tom Adeyemi',title:'Operations Director',company:'Kitewell',role:'referral_candidate',email:'',linkedinUrl:'https://example.com/tom',location:'Bengaluru',source:'exa',notes:'Worked with you at Northline Freight.',applicationSlugs:[],tags:[],createdAt:day(6),updatedAt:day(6)}];
 const notifs=[{id:'n1',type:'pending_outreach',title:'Email Priya at Lantern Foods',body:'A short thank you after the first call.',generatedContent:'Hi Priya,\n\nThank you for the time today. The part about stores that do not trust the stock count is the problem I would most like to work on.\n\nAsha',contactEmail:'priya@example.com',applicationSlug:apps[1].slug,createdAt:day(1),dismissed:false}];
-const J={ '/api/auth/me':{user:{email:'asha@example.com',isAdmin:false}},
+const J={ '/api/auth/me':{user:{email:'asha@example.com',isAdmin:true}},
  '/api/fetch-url':{text:'Fernway. Product Manager, Marketplace. Berlin. Own the seller side of a grocery marketplace.'},
  '/api/parse-jd':{company:'Willowmere',role:'Product Manager, Fresh Food',location:'Amsterdam',sector:'Grocery',seniority:'senior',remote:false},
  '/api/extract-jd':{text:'Text from a photo'}, '/api/extract-pdf':{text:'Text from a PDF'}, '/api/extract-resume':{text:'Asha Nair, operations lead'},
  '/api/score':{totalScore:8.6,bucket:'Product',bucketName:'Product',global:4.3,recommendation:'apply',recommendationLabel:'Worth applying',archetype:{primary:'Operations to product'},scores:R(4,5,4,4,4),legitimacy:apps[0].afScore.legitimacy,parsed:jd},
  '/api/nl-update':{summary:'Second round booked with Priya Menon for Tuesday.',statusChange:true,newStatus:'interview',interview:{round:'second_round',scheduledAt:day(-12).slice(0,10),format:'video',contact:'Priya Menon'},contact:{name:'Priya Menon',title:'Head of Product'},reminderDays:3,noteToAppend:'Second round on Tuesday with Priya.'},
+ '/api/admin/invite':{code:'ASHA2026',codes:[{code:'RIVER742',used:true,usedBy:'tom@example.com',createdAt:day(9)}]},
  '/api/skill-builder':{data:plan.result}, '/api/research-company':{context:'',summary:''},
  '/api/contacts/search':{contacts:[{name:'Lena Fischer',title:'Director of Product',company:'Fernway',linkedinUrl:'https://example.com/lena',email:'lena@example.com',location:'Berlin',source:'exa',confidence:'high',snippet:'Leads the marketplace team.'}]},
  '/api/scan/jobs':{jobs:[{title:'Product Manager, Fresh',company:'Willowmere',location:'Amsterdam',url:'https://example.com/a',snippet:'Own fresh food.',relevance:84,source:'greenhouse'},{title:'Operations Lead',company:'Parcelo',location:'Dubai',url:'https://example.com/b',relevance:52,source:'exa'}],counts:{beforeFiltering:9}},
@@ -69,8 +94,8 @@ if (typeof window !== 'undefined') {
   const root = window.__DEMO_ROOT || '', ls = localStorage;
   if (/index\.html$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/index\.html$/, '') + location.search);
   if (!ls.getItem('careeros_demo')) {
-    const seed = { careeros_apps: apps, careeros_profile: profile, careeros_skill_plan: plan, careeros_contacts: contacts, careeros_notifications: notifs, careeros_integration_settings: { exaApiKey: 'sample', resendApiKey: 'sample', senderEmail: 'asha@example.com', senderName: 'Asha' } };
-    for (const k in seed) ls.setItem(k, JSON.stringify(seed[k])); ls.setItem('careeros_demo', '1'); if (!ls.getItem('careeros-theme')) ls.setItem('careeros-theme', 'light');
+    const seed = { careeros_apps: apps, careeros_profile: profile, careeros_skill_plan: plan, careeros_contacts: contacts, careeros_notifications: notifs, careeros_book: book, careeros_book_log: bookLog, careeros_wins: wins, careeros_plays: plays, careeros_integration_settings: { exaApiKey: 'sample', resendApiKey: 'sample', senderEmail: 'asha@example.com', senderName: 'Asha' } };
+    for (const k in seed) ls.setItem(k, JSON.stringify(seed[k])); ls.setItem('careeros_demo', '1'); ls.setItem('careeros_goal', goal); if (!ls.getItem('careeros-theme')) ls.setItem('careeros-theme', 'light');
   }
   const real = window.fetch.bind(window), wait = (ms) => new Promise((f) => setTimeout(f, ms));
   window.fetch = async (input, init) => {
@@ -79,10 +104,12 @@ if (typeof window !== 'undefined') {
     const path = url.pathname.slice(i).replace(/\/$/, ''); let b = {}; try { b = JSON.parse(init.body); } catch {}
     await wait(path.startsWith('/api/auth') ? 0 : 450);
     let out = J[path] || { ok: true };
+    if (path === '/api/play') out = b.answer ? { way: { ...playedOut, do: b.answer } } : { scene: moment };
+    if (path === '/api/learn') out = b.lines ? retold : lesson;
     if (path === '/api/persona') out = { content: files[url.searchParams.get('file')] || '# Sample file' };
     if (path === '/api/generate') { const a = b.action || b.type || ''; out = a === 'skill-gap' ? { data: gap } : { content: a === 'refine' ? shorter(b) : letters[a] || resume }; }
     return new Response(JSON.stringify(out), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
 }
-if (typeof module !== 'undefined') module.exports = { apps, profile, plan, contacts, notifs, J, resume, gap, letters, files };
+if (typeof module !== 'undefined') module.exports = { plays, moment, book, bookLog, wins, goal, lesson, retold, apps, profile, plan, contacts, notifs, J, resume, gap, letters, files };
 })();

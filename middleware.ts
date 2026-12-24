@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySession, COOKIE_NAME } from "./lib/session";
 
-const PUBLIC_PATHS = ["/login", "/register", "/onboard", "/admin/setup", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/admin/setup"];
+const PUBLIC_PATHS = ["/welcome", "/login", "/register", "/onboard", "/admin/setup", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/admin/setup"];
 
 // Pictures and icons the sign-in and first-visit pages need. Nothing here is personal.
 const PUBLIC_FILES = /^\/(wall\/[\w-]+\.webp|mark\.svg|manifest\.json|icon-(192|512)\.png)$/;
@@ -19,7 +19,8 @@ export async function middleware(req: NextRequest) {
 
   const token = req.cookies.get(COOKIE_NAME)?.value;
   if (!token) {
-    return NextResponse.redirect(new URL("/login", req.url));
+    // Someone new lands on the front page. Someone who followed a link inside goes to sign in.
+    return NextResponse.redirect(new URL(pathname === "/" ? "/welcome" : "/login", req.url));
   }
 
   const session = await verifySession(token);

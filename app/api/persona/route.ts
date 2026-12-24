@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
+import { getSession } from "../../../lib/session";
 
 export const runtime = "nodejs";
 
@@ -8,6 +9,9 @@ export const runtime = "nodejs";
 const ALLOWED_EXT = [".md", ".txt"];
 
 export async function GET(req: NextRequest) {
+  // These files belong to the owner of this installation. People they invite never see them.
+  if (!(await getSession())?.isAdmin) return NextResponse.json({ error: "Only the owner can read these files" }, { status: 403 });
+
   const file = req.nextUrl.searchParams.get("file");
   if (!file) return NextResponse.json({ error: "file param required" }, { status: 400 });
 
@@ -24,7 +28,7 @@ export async function GET(req: NextRequest) {
   const filePath = path.join(personaDir, file);
 
   // Verify the resolved path is still inside personaDir
-  if (!filePath.startsWith(personaDir)) {
+  if (!filePath.startsWith(personaDir + path.sep)) {
     return NextResponse.json({ error: "invalid file path" }, { status: 400 });
   }
 
