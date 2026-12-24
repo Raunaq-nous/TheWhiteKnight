@@ -115,6 +115,7 @@ const PLACES: Place[] = [
   {
     name: "You", pages: [
       { href: "/profile/", tab: "What you have done", head: "What have you done?", about: "Every page and letter is written from these facts, and only these.", thing: "chalkbag" },
+      { href: "/answers/", tab: "Answers", head: "What do forms keep asking?", about: "Type it once. It goes on every application you approve, and nothing here is ever guessed.", thing: "chalkbag" },
       { href: "/portfolio/", tab: "Your work", head: "What can you show them?", about: "Your projects, from your website, GitHub or a PDF. Messages link to these.", thing: "chalkbag" },
       { href: "/start/", tab: "Your plan", head: "", about: "", who: "invited" },
       { href: "/skills/", tab: "What to learn", head: "What should you learn next?", about: "The gaps your saved jobs have in common, hardest first.", thing: "brush" },

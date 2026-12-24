@@ -15,6 +15,7 @@ import { ContactsPanel } from "../contacts-panel";
 import { fetchOutreachBrief } from "../../lib/outreach-client";
 import { briefIsCurrent } from "../../lib/outreach-brief";
 import { FormQASection } from "../form-qa-section";
+import { KitPanel } from "../kit-panel";
 import { ProfileEnrichmentBanner, ProfileSuggestion } from "../profile-enrichment-banner";
 import { ResumeContent } from "../../lib/resume-schema";
 import { resumeContentToMarkdown, restructureContent } from "../../lib/resume-structure";
@@ -67,7 +68,8 @@ function ApplicationDetail() {
   const router = useRouter();
   const slug = searchParams.get("slug") ?? "";
 
-  const [tab, setTab] = useState<Tab>("do");
+  const [tab, setTab] = useState<Tab>(searchParams.get("tab") === "form" ? "form" : "do");
+  const [justSent, setJustSent] = useState(searchParams.get("sent") === "1");
   const [app, setApp] = useState<Application | null>(null);
   const [editingNote, setEditingNote] = useState(false);
   const [noteText, setNoteText] = useState("");
@@ -633,6 +635,12 @@ window.addEventListener('load', function() {
       <div className="page">
         {enrichSuggestions.length > 0 && <ProfileEnrichmentBanner suggestions={enrichSuggestions} onDismiss={() => setEnrichSuggestions([])} />}
 
+        {justSent && (app.status === "sourced" || app.status === "reviewed") && (
+          <section className="panel pad on line apart" style={{ marginBottom: 26 }} role="status">
+            <div><h2>Did you send it?</h2><p>Only say yes once {app.company} showed you a thank-you page.</p></div>
+            <div className="line"><button className="btn main" onClick={() => { handleStatusChange("applied"); setJustSent(false); }}>Yes, I applied</button><button className="btn" onClick={() => setJustSent(false)}>Not yet</button></div>
+          </section>
+        )}
         <div className="tabs" role="tablist" aria-label="About this job">
           {([["do", "What to do"], ["fit", "How you fit"], ["posting", "The posting"], ["form", "Application form"], ["log", `What happened${talks.length ? ` (${talks.length})` : ""}`]] as [Tab, string][]).map(([key, name]) => (
             <button key={key} role="tab" type="button" className="chip" aria-selected={tab === key} onClick={() => setTab(key)}>{name}</button>
@@ -968,6 +976,7 @@ window.addEventListener('load', function() {
               </section>
             )}
 
+            {tab === "form" && <KitPanel app={app} />}
             {tab === "form" && (
               <FormQASection
                 jdRaw={app.jdRaw}

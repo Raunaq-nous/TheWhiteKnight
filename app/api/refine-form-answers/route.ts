@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { candidateFacts } from "../../../lib/prompts";
 import { chatJSON, ProviderSettings } from "../../../lib/ai-client";
 import { screenDraft } from "../../../lib/server/draft-confidentiality";
 import { FormQAResultSchema } from "../../../lib/schemas";
@@ -29,14 +30,7 @@ export async function POST(req: NextRequest) {
       `Q${i + 1}: ${item.question}\nA${i + 1}: ${item.answer}`
     ).join("\n\n");
 
-    const profileSummary = [
-      profile?.headline ? `Headline: ${profile.headline}` : "",
-      profile?.yearsOfExperience ? `YOE: ${profile.yearsOfExperience}` : "",
-      profile?.summary ? `Summary: ${profile.summary}` : "",
-      (profile?.experience ?? []).slice(0, 3).map((e: any) =>
-        `${e.role} at ${e.company}: ${e.description ?? ""}`
-      ).join("\n"),
-    ].filter(Boolean).join("\n");
+    const profileSummary = candidateFacts(profile);
 
     const prompt = `You are a career coach editing application form answers based on a candidate's instruction. Apply the instruction precisely — only change what is asked. Do not rewrite answers that are not affected by the instruction.
 

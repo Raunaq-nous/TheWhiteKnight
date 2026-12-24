@@ -20,6 +20,9 @@ export async function proxy(req: NextRequest) {
   // The scheduler has no login: these routes check CRON_SECRET themselves.
   if (pathname.startsWith("/api/cron/")) return NextResponse.next();
 
+  // The browser extension has no login cookie: these two read-only routes check its own code.
+  if (pathname.startsWith("/api/extension/")) return NextResponse.next();
+
   // Allow static files and Next.js internals
   if (pathname.startsWith("/_next") || pathname.startsWith("/favicon") || pathname === "/api/health") {
     return NextResponse.next();

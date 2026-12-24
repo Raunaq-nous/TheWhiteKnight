@@ -160,6 +160,11 @@ ${profile.voiceNotes ?? ""}
 `.trim();
 }
 
+/** The candidate for a form answer: the full profile, tolerant of a partly filled one. */
+export function candidateFacts(p: Partial<Profile> | null | undefined): string {
+  return buildProfileContext({ name: "", headline: "", email: "", phone: "", location: "", locationsOpenTo: "", yearsOfExperience: "", experience: [], education: [], skills: {}, projects: [], publications: [], certifications: [], voiceNotes: "", createdAt: "", updatedAt: "", ...(p ?? {}) });
+}
+
 export function buildJDContext(app: Application): string {
   const requirements = app.jdParsed?.keyRequirements?.join("\n- ") ?? "Not extracted";
   const techSkills = app.jdParsed?.technicalSkills?.join(", ") ?? "Not extracted";

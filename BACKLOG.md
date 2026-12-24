@@ -317,7 +317,7 @@ Status: DONE in code. The first run with the real AI is a server check.
 - The four old type errors are fixed; `tsc --noEmit` is now clean and the build enforces it.
 
 ## P12 Applying (step 3 of 4)
-Status: PLAN, waiting for approval. Measured 2026-12-24 on live boards: 198 matching jobs in India, UAE, Singapore and London, all on three systems: Ashby 120, Greenhouse 69, Lever 9 (only boards the app can read are counted). 40 Greenhouse forms had 640 questions: about half short text, a third multiple choice, 5% essays.
+Status: parts 1 and 2 DONE and part 3 DONE for Greenhouse (approved 2026-12-24). Next: Ashby (60% of matching jobs), Lever, then Gmail. Measured 2026-12-24 on live boards: 198 matching jobs in India, UAE, Singapore and London, all on three systems: Ashby 120, Greenhouse 69, Lever 9 (only boards the app can read are counted). 40 Greenhouse forms had 640 questions: about half short text, a third multiple choice, 5% essays.
 
 1. Answer sheet. One page per person with the facts forms ask for (work permission per country, notice, pay, relocation, links), typed once by the person. Never guessed; no demographic or legal answer is ever suggested by AI.
 2. Application kit per job. Greenhouse questions are read in advance (public API); each is answered from the sheet, or drafted from the profile for essays, or marked "you answer this". The resume PDF is attached to the kit. The person approves the kit once. An "AI policy" question is shown to the person, never answered for them; a company that asks for no AI help gets no AI drafts.
@@ -325,3 +325,10 @@ Status: PLAN, waiting for approval. Measured 2026-12-24 on live boards: 198 matc
 4. Email from the person's own Gmail, one approval per message, at most 10 new people a day. The first version makes a Gmail draft.
 
 Done when: 10 real applications on each of Greenhouse and Ashby are filled with every required field right or marked, and none is submitted by the software.
+
+Built for Greenhouse:
+- `lib/answer-sheet.ts`: the sheet, and the rules that decide who answers. Law, consent, identity, security and AI-rule questions are always the person's: never answered, drafted, stored or remembered. Work permission is answered only when the job's country is clear and the sheet names countries.
+- `lib/server/services/apply-kit-service.ts`: reads the questions from Greenhouse's public API, drafts essays from the profile (figures not found there are flagged), and records the person's approval of exactly what they saw. Any later change withdraws it. Approval makes the resume PDF through the normal export with all its checks.
+- `extension/` (Chrome, Edge, Brave): fills approved answers by field name and stops. No code to submit (tested). Its code can only read approved kits, lasts 90 days and is stored as a hash. "I have sent it" opens the job in the app, where the person confirms.
+- Checked with the real extension on eight live forms, sending blocked: 74 of 74 approved answers filled correctly. NOT yet checked: the resume upload finishing, because Greenhouse uploads the file as soon as it is attached and that was blocked in the test.
+- Also fixed: the older form-answer writer read profile fields that do not exist, so it never saw the work history.

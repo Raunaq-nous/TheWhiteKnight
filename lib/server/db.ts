@@ -157,6 +157,15 @@ function applySchema(db: Database.Database) {
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_email);
     CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions (expires_at);
 
+    -- Codes for the browser extension. Each can only READ approved kits (app/api/extension).
+    CREATE TABLE IF NOT EXISTS extension_tokens (
+      token_hash  TEXT PRIMARY KEY,
+      user_email  TEXT NOT NULL,
+      created_at  TEXT NOT NULL,
+      expires_at  TEXT NOT NULL,
+      last_used_at TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS invites (
       code        TEXT PRIMARY KEY,
       used        INTEGER NOT NULL DEFAULT 0,

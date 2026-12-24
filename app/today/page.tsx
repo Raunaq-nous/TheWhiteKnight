@@ -69,6 +69,7 @@ export default function TodayPage() {
             {p.limit.stated && <p className="fine">{p.company} limits applications: {p.limit.used} of {p.limit.max} used in {p.limit.days} days. <a href={p.limit.stated.source} target="_blank" rel="noopener noreferrer">Where they say so</a></p>}
             <div className="line">
               <a className="btn main" href={p.url} target="_blank" rel="noopener noreferrer">Open the posting</a>
+              {/greenhouse\.io|gh_jid=/.test(p.url) && <Link className="btn" href={`/application/?slug=${encodeURIComponent(p.slug)}&tab=form`}>Prepare the form</Link>}
               <Link className="btn" href={`/application/?slug=${encodeURIComponent(p.slug)}`}>{p.hasResume ? "See the resume" : "Open this job"}</Link>
               <button className="btn" onClick={() => done(p, { status: "applied", nextAction: "Applied. Follow up in a week." })}>I have applied</button>
               <button className="btn plain" onClick={() => done(p, { dailyPick: null, nextAction: "Skipped from the daily list" })}>Skip</button>

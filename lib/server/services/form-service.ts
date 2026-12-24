@@ -5,6 +5,7 @@ import { applicationRepo } from "../repositories/application-repo";
 import { profileRepo } from "../repositories/profile-repo";
 import { settingsRepo } from "../repositories/settings-repo";
 import { screenDraft } from "../draft-confidentiality";
+import { candidateFacts } from "../../prompts";
 
 export type FormAnswer = { question: string; answer: string; blockedTerms?: string[] };
 
@@ -44,30 +45,12 @@ export async function getFormAnswers(
   // formFields are inert data — join as plain text, never eval.
   const questionsText = formFields.join("\n");
 
-  const headline = profile.headline ?? "";
-  const yoe = profile.yearsOfExperience ?? "";
-  const location = profile.location ?? "";
-  const skills = Object.values(profile.skills ?? {}).join(", ");
-  const experience = (profile.experience ?? []).slice(0, 4).map((e: any) =>
-    `${e.role} at ${e.company} (${e.duration ?? ""}): ${e.description ?? ""}`
-  ).join("\n");
-  const education = (profile.education ?? []).map((e: any) =>
-    `${e.degree} from ${e.institution} (${e.year ?? ""})`
-  ).join(", ");
   const jdSnippet = app.jdRaw ? app.jdRaw.slice(0, 2000) : "";
 
   const prompt = `You are a career coach helping a candidate write compelling application form answers.
 
-CANDIDATE PROFILE:
-- Headline: ${headline}
-- Years of experience: ${yoe}
-- Location: ${location}
-- Skills: ${skills}
-
-EXPERIENCE:
-${experience}
-
-EDUCATION: ${education}
+CANDIDATE FACTS (use nothing about the candidate that is not here):
+${candidateFacts(profile)}
 
 JOB CONTEXT:
 - Company: ${app.company}

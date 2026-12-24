@@ -257,3 +257,8 @@ Deploy as in section P6, then open Today and press RUN IT NOW (10 to 20 minutes)
 su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a; curl -s -X POST -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/automation; echo; pm2 logs careeros --lines 400 --nostream 2>&1 | grep "daily run" | tail -3'
 ```
 Expect `{"ok":true,"started":true}`; when it ends, the log has "daily run finished" with counts for each person.
+
+## P12 Applying on Greenhouse
+1. You, Answers: fill in the sheet, save, download the extension, load it in Chrome, make a code and paste it.
+2. Open a Greenhouse job on the wall, Application form, Prepare the form, check, Approve, Open the form, Fill it in.
+3. Look at: the resume showing as attached, the phone country, every drop-down, and the list of what is left. Then submit or close the page; closing sends no application.

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { chatJSON, ProviderSettings } from "../../../lib/ai-client";
+import { candidateFacts } from "../../../lib/prompts";
 import { screenDraft } from "../../../lib/server/draft-confidentiality";
 import { FormQAResultSchema } from "../../../lib/schemas";
 import { errorResponse } from "../../../lib/server/route-error";
@@ -27,37 +28,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing questionsText" }, { status: 400 });
     }
 
-    const headline = profile?.headline ?? "";
-    const yoe = profile?.yearsOfExperience ?? "";
-    const location = profile?.location ?? "";
-    const skills = Object.values(profile?.skills ?? {}).join(", ");
-    const experience = (profile?.experience ?? []).slice(0, 4).map((e: any) =>
-      `${e.role} at ${e.company} (${e.duration ?? ""}): ${e.description ?? ""}`
-    ).join("\n");
-    const education = (profile?.education ?? []).map((e: any) =>
-      `${e.degree} from ${e.institution} (${e.year ?? ""})`
-    ).join(", ");
-    const summary = profile?.summary ?? "";
-    const achievements = (profile?.achievements ?? []).slice(0, 6).join("\n");
-
     const jdSnippet = jdContext ? jdContext.slice(0, 2000) : "";
 
     const prompt = `You are a career coach helping a candidate write compelling application form answers. Read the questions below and write a tailored response to each one, drawing on the candidate's actual background.
 
-CANDIDATE PROFILE:
-- Headline: ${headline}
-- Years of experience: ${yoe}
-- Location: ${location}
-- Summary: ${summary}
-- Skills: ${skills}
-
-EXPERIENCE:
-${experience}
-
-EDUCATION: ${education}
-
-KEY ACHIEVEMENTS:
-${achievements}
+CANDIDATE FACTS (use nothing about the candidate that is not here):
+${candidateFacts(profile)}
 
 JOB CONTEXT:
 - Company: ${companyName ?? "the company"}
