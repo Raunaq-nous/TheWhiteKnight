@@ -77,7 +77,7 @@ if (typeof window !== 'undefined') {
     const url = new URL(typeof input === 'string' ? input : input.url || input, location.href), i = url.pathname.indexOf('/api/');
     if (i < 0) return real(input, init);
     const path = url.pathname.slice(i).replace(/\/$/, ''); let b = {}; try { b = JSON.parse(init.body); } catch {}
-    await wait(path.startsWith('/api/auth') ? 0 : 900);
+    await wait(path.startsWith('/api/auth') ? 0 : 450);
     let out = J[path] || { ok: true };
     if (path === '/api/persona') out = { content: files[url.searchParams.get('file')] || '# Sample file' };
     if (path === '/api/generate') { const a = b.action || b.type || ''; out = a === 'skill-gap' ? { data: gap } : { content: a === 'refine' ? shorter(b) : letters[a] || resume }; }

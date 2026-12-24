@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header, Footer, Hold } from "../components";
@@ -125,6 +125,7 @@ export default function IngestPage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
 
   const [jdText, setJdText] = useState("");
   const [company, setCompany] = useState("");
@@ -136,6 +137,8 @@ export default function IngestPage() {
   const [sourceUrl, setSourceUrl] = useState("");
 
   const [scoreResult, setScoreResult] = useState<any>(null);
+  // The button is at the foot of the form, so bring the answer to the person.
+  useEffect(() => { if (scoreResult) resultRef.current?.scrollIntoView({ block: "start" }); }, [scoreResult]);
   const [isScoring, setIsScoring] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
@@ -446,7 +449,7 @@ export default function IngestPage() {
           </section>
 
           {scoreResult ? (
-            <section className="panel pad on stack" aria-live="polite">
+            <section ref={resultRef} className="panel pad on stack" style={{ scrollMarginTop: 90 }} aria-live="polite">
               <div>
                 <p className={`num ${scoreResult.global >= 4 ? "is-good" : scoreResult.global >= 3.5 ? "is-mid" : "is-bad"}`}>{scoreResult.global?.toFixed(1)}<small> out of 5</small></p>
                 <h2 style={{ marginTop: 14 }}>{scoreResult.recommendationLabel}</h2>
