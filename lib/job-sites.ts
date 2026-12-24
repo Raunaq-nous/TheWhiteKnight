@@ -6,7 +6,7 @@
 // 2026-12-23). Client-safe.
 
 export type JobSiteAccess = "auto" | "auto-with-key" | "alerts" | "manual";
-export type JobSite = { name: string; url: string; access: JobSiteAccess; why: string; apply: string };
+export type JobSite = { /** Who it is for; absent: the owner's AI search. */ who?: "early" | "design" | "everyone";  name: string; url: string; access: JobSiteAccess; why: string; apply: string };
 
 export const JOB_SITE_ACCESS_LABEL: Record<JobSiteAccess, string> = {
   auto: "Read automatically", "auto-with-key": "Automatic with a free key", alerts: "By email alert", manual: "Open by hand",
@@ -29,4 +29,23 @@ export const JOB_SITES: JobSite[] = [
   { name: "Welcome to the Jungle", url: "https://www.welcometothejungle.com", access: "manual", why: "UK and Europe AI companies, with good matching.", apply: "On the site or the company's form." },
   { name: "Forward Deployed jobs", url: "https://fdedispatch.com/forward-deployed-engineer-jobs/", access: "manual", why: "A board only for forward-deployed and deployment roles.", apply: "Links to the employer." },
   { name: "80,000 Hours", url: "https://jobs.80000hours.org", access: "manual", why: "AI policy and strategy roles; few commercial ones.", apply: "Links to the employer." },
+  // For invited people. Known sites, opened by hand unless their alert emails are ones the app reads.
+  { who: "early", name: "Internshala", url: "https://internshala.com/internships/", access: "manual", why: "Internships in India, with stipends shown.", apply: "Your Internshala profile, with a short answer for each one. Link a project, not just your CV." },
+  { who: "early", name: "Unstop", url: "https://unstop.com/internships", access: "manual", why: "Internships and hiring challenges run by companies for Indian colleges.", apply: "Register for the challenge; doing well in it is the application." },
+  { who: "early", name: "Y Combinator: internships", url: "https://www.workatastartup.com/internships", access: "manual", why: "Small teams where an intern ships real work.", apply: "One profile, then a note to the founders with something you built." },
+  { who: "design", name: "Working Not Working", url: "https://workingnotworking.com", access: "manual", why: "Senior creative roles and freelance leads at studios and brands.", apply: "A portfolio profile; companies also approach you there." },
+  { who: "design", name: "Dribbble jobs", url: "https://dribbble.com/jobs", access: "manual", why: "Product and brand design, many remote.", apply: "The company's own form, with your portfolio first." },
+  { who: "design", name: "Behance jobs", url: "https://www.behance.net/joblist", access: "manual", why: "Brand, art direction and campaign work.", apply: "Your Behance profile; keep the three best projects at the top." },
+  { who: "design", name: "If You Could Jobs", url: "https://ifyoucouldjobs.com", access: "manual", why: "Studios and agencies, strong in the UK and Europe.", apply: "A short note and portfolio to the studio." },
+  { who: "design", name: "Studio websites", url: "https://www.google.com/search?q=design+studio+careers+india", access: "manual", why: "Most studios hire through a note to the founder, not a job post.", apply: "Write to the creative director about one piece of their work and one of yours." },
+  { who: "everyone", name: "Wellfound", url: "https://wellfound.com/jobs", access: "alerts", why: "Startups, with pay shown up front.", apply: "Profile application with a note to the hiring team." },
+  { who: "everyone", name: "Cutshort", url: "https://cutshort.io/jobs", access: "alerts", why: "Indian startups, matched to your profile.", apply: "Your Cutshort profile." },
+  { who: "everyone", name: "Instahyre", url: "https://www.instahyre.com", access: "alerts", why: "Indian technology companies that approach you.", apply: "Accept or decline interest from employers." },
 ];
+
+/** The sites worth showing this person. The owner keeps the AI list. */
+export function jobSitesFor(p: { stage?: string; roleType?: string } | null | undefined): JobSite[] {
+  if (!p?.stage) return JOB_SITES.filter(s => !s.who);
+  const early = p.stage === "student" || p.stage === "early", design = p.roleType === "design" || p.roleType === "creative";
+  return JOB_SITES.filter(s => s.who === "everyone" || (s.who === "early" && early) || (s.who === "design" && design));
+}

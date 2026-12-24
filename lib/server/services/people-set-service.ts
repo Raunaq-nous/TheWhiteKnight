@@ -34,6 +34,7 @@ export async function buildPeopleSet(app: Application, profile: Profile, saved: 
       `${titles.slice(0, 5).join(" or ")} at ${app.company}`,
       `General manager, country head or regional lead at ${app.company}${place ? `, ${place}` : ""}`,
       `Founder or CEO of ${app.company}`,
+      ...(profile.stage === "student" || profile.stage === "early" ? [`University or early careers recruiter at ${app.company}${place ? `, ${place}` : ""}`] : []),
       `${app.role} at ${app.company}${place ? `, ${place}` : ""}`,
       ...g.employers.slice(0, 3).map(e => `works at ${app.company}, previously at ${e}`),
       ...g.schools.slice(0, 2).map(s => `works at ${app.company}, studied at ${s}`),

@@ -278,3 +278,19 @@ Status: DONE in code. Live model and Exa runs are server checks (SERVER-CHECKS.m
   - The pitch button is now a one-page founder pitch on one finding, with a demo to build that is never claimed to exist.
   - Every message is checked against its facts; what is unsupported is listed as "Fix before sending". The live draft had claimed "ten years deploying AI".
   - ASSUMPTION: the search lenses come from two companies researched by hand on 2026-12-24.
+
+## P9 The app for more than one person (step 1 of 4)
+Status: DONE in code. Live AI runs are server checks (SERVER-CHECKS.md section P9).
+
+- An account made with an invite follows its own setup: `profile.stage` is set on every such profile and never on the owner's (lib/server/personal.ts). With a stage, none of the owner's years table, sub-labels, career tracks, score buckets or AI-role search apply. Without one, everything is as before (all owner tests and the 89 real exports unchanged).
+- Career plan (lib/career-plan.ts): stage, 2 to 4 kinds of role with titles, places. Proposed from the profile and answers, agreed by the person, then used for board matching, buckets and scheduled scans. Works from the profile alone if the model is down.
+- Getting started (/start): resume, LinkedIn's own PDF export, portfolio PDF, website, GitHub or free text. Facts are copied; a line not found in the document is set aside, not saved. LinkedIn, Behance, Dribbble and Instagram pages are never fetched.
+- Portfolio per person (lib/portfolio-sources.ts): only the admin account has the two built-in sites.
+- Resume layouts: students get education and projects first; designers get SELECTED WORK. A "design" archetype was added.
+- Outreach: titles for engineering, design and product managers; a campus recruiter for students.
+- Safety: user-typed addresses are fetched only if public, each redirect checked (lib/server/public-fetch.ts); daily AI and search allowance per invited person (USER_DAILY_AI_USD, USER_DAILY_SEARCHES); the owner's search key is shared, the sending key never; delete-my-account removes every row; the owner is no longer emailed about other people's approvals.
+- Found on the way: proxy.ts turned the scheduler away (no login cookie), so /api/cron/* always answered 401. Fixed; the daily run now covers everyone.
+- Known limit, measured 2026-12-24: of 7,816 live postings on the default boards, 225 are early career and none of those is in India; design leadership is thin. A Google Jobs key (SERPAPI_API_KEY or JSEARCH_API_KEY), the companies in each plan, and the listed sites are the way round it.
+- ASSUMPTION: inviting someone means their data sits on the owner's server; the app says so on /start and in Settings.
+
+Later, asked for by the owner: build a portfolio website for someone who has none. Next steps: 2 the daily list (scan and score at volume, tailored drafts, company limits), 3 apply (form-filling extension, Gmail sending), 4 results.

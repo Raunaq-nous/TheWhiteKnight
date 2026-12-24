@@ -1,6 +1,7 @@
 import "server-only";
 import type { ATSPlatform, CompanyTarget } from "../../company-targets";
 import { parseWorkdayBoard } from "./collectors/workday";
+import { publicFetch } from "../public-fetch";
 
 // Detects which public ATS a company uses, from a URL or from the HTML of
 // its careers page. All fetched HTML is untrusted data: it is only ever
@@ -186,12 +187,11 @@ async function fetchPage(url: string, fetchImpl: typeof fetch, timeoutMs: number
       timer = setTimeout(() => { ctrl.abort(); rej(new Error("timeout")); }, timeoutMs);
     });
     const res = await Promise.race([
-      fetchImpl(url, {
-        redirect: "follow",
+      publicFetch(url, {
         signal: ctrl.signal,
         headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "CareerOS-ATS-Detector/1.0" },
         cache: "no-store",
-      } as RequestInit),
+      } as RequestInit, fetchImpl),
       timeout,
     ]);
     const finalUrl = (res as Response).url || url;

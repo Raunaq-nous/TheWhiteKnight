@@ -12,6 +12,7 @@ import "server-only";
 
 import { exaPeopleSearch } from "../../exa-client";
 import { apolloPeopleSearch } from "../../apollo-client";
+import { settingsRepo } from "../repositories";
 import { describeNetworkError } from "../../net-error";
 import type { IntegrationSettings } from "../../integration-settings";
 
@@ -184,8 +185,21 @@ export async function runContactSearch<T>(
  */
 export async function exaKeyForRequest(): Promise<string | null> {
   const { getSession } = await import("../../session");
-  const { settingsRepo } = await import("../repositories");
   const session = await getSession();
   const saved = session ? settingsRepo.getIntegrationSettings(session.email) : {};
-  return providerKey("exa", saved).key;
+  const own = providerKey("exa", saved).key;
+  if (own || !session) return own;
+  return ownerKey("exa");
+}
+
+/** The owner's own saved search key, shared with invited people within their daily allowance (lib/server/usage.ts). Never the sending key. */
+export function ownerKey(provider: Provider): string | null {
+  const owner = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
+  return owner ? providerKey(provider, settingsRepo.getIntegrationSettings(owner)).key : null;
+}
+
+/** This person's integration settings, with the owner's search keys where they have none. */
+export function withOwnerSearchKeys(email: string): IntegrationSettings {
+  const mine = settingsRepo.getIntegrationSettings(email);
+  return { ...mine, exaApiKey: mine.exaApiKey || ownerKey("exa") || undefined, apolloApiKey: mine.apolloApiKey || ownerKey("apollo") || undefined };
 }

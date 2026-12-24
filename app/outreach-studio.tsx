@@ -121,6 +121,7 @@ export function OutreachStudio({ app, profile, onDraft }: {
         <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" }}>
           {people.hiringManager && person(people.hiringManager, "hiring_manager", "LIKELY HIRING MANAGER")}
           {people.otherManagers.map((m, i) => person(m, "hiring_manager", `HIRING MANAGER ${i + 2}`))}
+          {people.recruiter && person(people.recruiter, "hiring_manager", "RECRUITER")}
           {(people.founders ?? []).slice(0, 1).map(f => person(f, "ceo", "FOUNDER"))}
           {people.referrals.map((r, i) => person(r, "referral_candidate", `REFERRAL ${i + 1}`))}
         </div>

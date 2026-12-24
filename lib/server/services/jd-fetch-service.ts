@@ -1,4 +1,5 @@
 import "server-only";
+import { publicFetch } from "../public-fetch";
 import { htmlToText, extractJobPostingFromLdJson, extractLinkedInMetadataFromText } from "../../jd-fetch";
 
 // Extracted from the former app/api/fetch-url/route.ts body so both the
@@ -46,7 +47,7 @@ const BROWSER_HEADERS = {
 /** Direct fetch: JSON-LD JobPosting first, else the page text (LinkedIn: plus its text-metadata fallback). */
 async function fetchDirect(url: string, f: typeof fetch, linkedIn = false): Promise<FetchJdResult> {
   try {
-    const res = await f(url, { headers: BROWSER_HEADERS, redirect: "follow" });
+    const res = await publicFetch(url, { headers: BROWSER_HEADERS }, f);
     if (!res.ok) return { ok: false, status: 422, error: `Page returned ${res.status}` };
     const html = await res.text();
     const ld = extractJobPostingFromLdJson(html);

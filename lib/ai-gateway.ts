@@ -65,6 +65,8 @@ export type GatewayHooks = {
   caps?: () => Partial<Record<GatewayProvider, number | null>> | null;
   /** Spend so far this calendar month (UTC) for a provider, in USD. */
   monthlySpend?: (provider: GatewayProvider) => number;
+  /** Runs before every call: who is asking, and are they within their daily allowance? Throws to refuse. */
+  before?: () => Promise<void>;
   /** Persist one call record. */
   record?: (r: AiCallRecord) => void;
 };
@@ -107,6 +109,11 @@ export function endRunBudget(): Readonly<RunBudget> | null {
 export function assertRunBudget(): void {
   const b = g.__careeros_run_budget;
   if (b && b.spentUsd >= b.limitUsd) throw new RunBudgetError(b.limitUsd, b.spentUsd);
+}
+
+/** Asks the server whether this caller may make another call. */
+export async function assertCallerAllowed(): Promise<void> {
+  await hooks().before?.();
 }
 
 export function setGatewayHooks(hooks: GatewayHooks | null): void {

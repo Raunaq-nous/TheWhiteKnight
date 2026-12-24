@@ -51,6 +51,29 @@ export async function createUser(email: string, password: string, role: Role = "
   return { email: e, role, createdAt };
 }
 
+/** Everyone with an account; the ADMIN_EMAIL account is first, even if it has not signed in yet. */
+export function listUsers(): string[] {
+  const owner = normaliseEmail(process.env.ADMIN_EMAIL ?? "");
+  const rows = (getDb().prepare("SELECT email FROM users ORDER BY created_at").all() as { email: string }[]).map(r => r.email);
+  return [...new Set([...(owner ? [owner] : []), ...rows])];
+}
+
+/** Removes a person and every row stored for them, in every table that has their address. */
+export function deleteAccount(email: string): void {
+  const e = normaliseEmail(email);
+  const db = getDb();
+  const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]).map(t => t.name);
+  db.transaction(() => {
+    for (const t of tables) {
+      if (!(db.prepare(`PRAGMA table_info("${t}")`).all() as { name: string }[]).some(c => c.name === "user_email")) continue;
+      // The AI call log keeps its costs for the monthly caps, without saying whose they were.
+      db.prepare(t === "ai_calls" ? "UPDATE ai_calls SET user_email = NULL WHERE user_email = ?" : `DELETE FROM "${t}" WHERE user_email = ?`).run(e);
+    }
+    db.prepare("UPDATE invites SET used_by = NULL WHERE used_by = ?").run(e);
+    db.prepare("DELETE FROM users WHERE email = ?").run(e);
+  })();
+}
+
 /** Removes a user and every session of theirs. Their data rows are left alone. */
 export function deleteUser(email: string): void {
   const e = normaliseEmail(email);

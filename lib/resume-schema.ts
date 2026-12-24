@@ -126,6 +126,8 @@ export const ResumeContentSchema = z.object({
   name: z.string(),
   // location | phone | email
   contactLine: z.string(),
+  // Which section order and headings (lib/resume-structure.ts). Absent: the standard one.
+  layout: z.enum(["standard", "early", "portfolio"]).nullable().optional(),
   links: z.array(ResumeLinkSchema).nullable().optional(),
   summary: z.string(),
   targetPriorities: z.array(z.string()).nullable().optional(),

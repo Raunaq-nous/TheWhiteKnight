@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountBox } from "../account-box";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Header, Footer } from "../components";
@@ -479,12 +480,7 @@ export default function SettingsPage() {
           )}
         </div>
 
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: isAdmin ? 24 : 0 }}>
-          <div className="label" style={{ marginBottom: 12 }}>DATA</div>
-          <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", lineHeight: 1.5 }}>
-            All your data (profile, applications, skill plans) is stored in your browser's local storage. Nothing is sent to a server except the content of each AI request.
-          </p>
-        </div>
+        <AccountBox />
 
         {isAdmin && (
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>

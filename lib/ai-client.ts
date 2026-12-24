@@ -2,7 +2,7 @@
 import { ZodSchema } from "zod";
 import { describeNetworkError } from "./net-error";
 import { getModelMetadata, planReasoning, budgetFor, retryPlan, type ReasoningMeta, type ReasoningPlan } from "./ai-models";
-import { assertRunBudget, chainNameForTask, resolveChain, overSpendCap, recordAiCall, estimateCostUsd, type GatewayProvider } from "./ai-gateway";
+import { assertRunBudget, assertCallerAllowed, chainNameForTask, resolveChain, overSpendCap, recordAiCall, estimateCostUsd, type GatewayProvider } from "./ai-gateway";
 
 const TOGETHER_BASE = "https://api.together.xyz/v1";
 const ANTHROPIC_BASE = "https://api.anthropic.com/v1";
@@ -606,6 +606,7 @@ function buildAttempts(messages: ChatMessage[], opts: ChatOptions, provider?: Pr
 export async function chat(messages: ChatMessage[], opts: ChatOptions = {}, provider?: ProviderSettings): Promise<string> {
   // A run-scoped cap (e2e smoke test) refuses before any request is made.
   assertRunBudget();
+  await assertCallerAllowed();
   // Spend guard: a provider at its monthly cap is skipped.
   const all = buildAttempts(messages, opts, provider);
   const attempts = all.filter(a => !overSpendCap(a.provider));
@@ -690,6 +691,7 @@ export async function chatJSON<T>(
 
 export async function visionExtract(base64: string, mimeType: string, instruction: string): Promise<string> {
   assertRunBudget();
+  await assertCallerAllowed();
   const primaryModel = process.env.AI_VISION_MODEL ?? DEFAULT_VISION_MODEL;
   const modelsToTry = [primaryModel, ...FALLBACK_VISION_MODELS.filter(m => m !== primaryModel)];
 

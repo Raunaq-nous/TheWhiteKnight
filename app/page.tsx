@@ -46,7 +46,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!hasProfile()) {
-      window.location.href = "/onboard";
+      window.location.href = "/start";
       return;
     }
     setApps(getApplications());

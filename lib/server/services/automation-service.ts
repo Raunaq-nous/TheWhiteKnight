@@ -20,6 +20,8 @@ import { ghostFlags, rememberFingerprint, type FingerprintIndex, type GhostFlag 
 import { namesMatch } from "../../profile-merge";
 import { getUserSingleton, setUserSingleton } from "../user-singletons";
 import { trackScanPlan } from "../../track-scan";
+import { matchPlanTitle, type CareerPlan } from "../../career-plan";
+import { bucketsFor, planFor, withStage } from "../personal";
 import { annotateApplication } from "./track-service";
 import type { Region } from "../../company-targets";
 import { feedbackRepo } from "../repositories/feedback-repo";
@@ -155,6 +157,16 @@ export function buildScanParams(profile: Profile): { query: string; roleKeywords
   return { query, roleKeywords, excludeKeywords };
 }
 
+/** The same scan inputs, from a career plan instead of the latest job title. */
+export function planScanParams(plan: CareerPlan): { query: string; roleKeywords: string[]; excludeKeywords: string[] } {
+  const junior = plan.stage === "student" || plan.stage === "early";
+  return {
+    query: [...new Set(plan.paths.flatMap(p => p.titles.slice(0, 3)))].join(" "),
+    roleKeywords: plan.paths.flatMap(p => p.keywords),
+    excludeKeywords: junior ? ["senior", "staff", "principal", "director", "head of", "vp", "chief"] : ["intern", "junior", "entry-level", "fresher", "trainee"],
+  };
+}
+
 // Full description when the ATS feed already returned one (free, no extra
 // request); otherwise a best-effort fetch of the job's own page; otherwise
 // fall back to whatever title/company/snippet the scan already has. Scoring
@@ -261,7 +273,8 @@ export async function runAutomation(
     return skippedRun(id, startedAt, "Not due yet per the configured schedule");
   }
 
-  const profile = profileRepo.get(userEmail);
+  const stored = profileRepo.get(userEmail);
+  const profile = stored && withStage(userEmail, stored);
   if (!profile) {
     const run = { ...skippedRun(id, startedAt, "No profile found"), status: "error" as AutomationRunStatus, ...(opts.dryRun ? { dryRun: true } : {}) };
     if (!opts.dryRun) settingsRepo.appendAutomationRun(userEmail, run);
@@ -276,7 +289,8 @@ export async function runAutomation(
     ? { provider: modelSettings.provider, model: modelSettings.model, apiKey: modelSettings.apiKey }
     : undefined;
 
-  const baseParams = buildScanParams(profile);
+  const career = planFor(userEmail, profile);
+  const baseParams = career ? planScanParams(career) : buildScanParams(profile);
   // Track-aware: active career tracks add their titles, keywords, target
   // companies and preferred sources.
   const plan = trackScanPlan(
@@ -320,6 +334,8 @@ export async function runAutomation(
   }
 
   errors.push(...(scanResult.errors ?? []));
+  // Someone with a career plan sees only jobs their plan names, at their level.
+  if (career) scanResult = { ...scanResult, jobs: scanResult.jobs.filter(j => matchPlanTitle(j.title, career)) };
 
   // JOB-ALERT INBOX: alerts resolved to company-direct postings join the
   // scan's results (deduped); unresolved ones are logged with why.
@@ -428,7 +444,7 @@ export async function runAutomation(
         seniority: "senior",
         sector: "",
         remote: /remote/i.test(job.location ?? ""),
-        buckets: settingsRepo.getBuckets(userEmail).map(b => ({ id: b.id, name: b.name, description: b.description })),
+        buckets: bucketsFor(userEmail, profile).map(b => ({ id: b.id, name: b.name, description: b.description })),
         profile,
         providerSettings,
       });
@@ -515,7 +531,7 @@ export async function runAutomation(
 
       // Career track and skill demand (rules, model-confirmed when close).
       try {
-        Object.assign(newApp, await annotateApplication(newApp, providerSettings, { useModel: true }));
+        if (!career) Object.assign(newApp, await annotateApplication(newApp, providerSettings, { useModel: true }));
       } catch (e: any) {
         errors.push(`Track/skill annotation failed for ${newApp.company}: ${e.message}`);
       }

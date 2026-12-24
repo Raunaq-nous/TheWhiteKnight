@@ -4,13 +4,13 @@
 // judged in lib/problem-research.ts; this file turns one into messages and
 // checks what was written. Pure and client-safe.
 
-import { bestVideoLink, PORTFOLIO_SITE, toolLinks, type CatalogTool } from "./portfolio-catalog";
+import { bestVideoLink, toolLinks, type CatalogTool } from "./portfolio-catalog";
 import type { ContactProfile } from "./prompts";
 import type { Profile } from "./profile";
 import type { Application } from "./store";
 
 export type BriefSource = { title: string; url: string; date?: string; text: string; isJd?: boolean };
-export type BriefTool = Pick<CatalogTool, "id" | "site" | "name" | "line" | "links" | "videoSeconds"> & { problem?: string; what: string[]; shows?: string };
+export type BriefTool = Pick<CatalogTool, "id" | "site" | "name" | "line" | "links" | "videoSeconds" | "home"> & { problem?: string; what: string[]; shows?: string };
 export type OutreachAngle = {
   problem: string;
   whyItMatters: string;
@@ -47,7 +47,7 @@ export function quoteIsIn(quote: string, source: string, minWords = 5): boolean 
 
 export function toBriefTool(t: CatalogTool): BriefTool {
   return {
-    id: t.id, site: t.site, name: t.name, line: t.line, links: t.links, videoSeconds: t.videoSeconds,
+    id: t.id, site: t.site, name: t.name, line: t.line, links: t.links, videoSeconds: t.videoSeconds, ...(t.home ? { home: t.home } : {}),
     problem: t.problem, what: t.what.slice(0, 5), ...(t.transcript ? { shows: t.transcript.slice(0, 700) } : {}),
   };
 }
@@ -71,11 +71,12 @@ const WORDS: Record<OutreachKind, number> = { "outreach-hm": 140, "linkedin-dm":
 
 const minutes = (s?: number) => (s ? `${Math.round(s / 5) * 5}-second` : "short");
 
+const hasVideo = (t: BriefTool) => !!(t.links.walkthrough || t.links.film);
+
 export function toolFacts(t: BriefTool): string {
   return `${t.name}: ${t.line}
 ${t.problem ? `Built because: ${t.problem}\n` : ""}What it does: ${t.what.join("; ")}
-${t.shows ? `What the ${minutes(t.videoSeconds)} video says and shows: ${t.shows}\n` : ""}Video link: ${bestVideoLink(t)}
-${t.links.demo ? `Try it in the browser: ${t.links.demo}\n` : ""}`;
+${t.shows ? `What the ${minutes(t.videoSeconds)} video says and shows: ${t.shows}\n` : ""}${bestVideoLink(t) ? `${hasVideo(t) ? "Video link" : "Link to it"}: ${bestVideoLink(t)}\n` : "There is no link to it: describe it, and do not promise one.\n"}${t.links.demo ? `Try it in the browser: ${t.links.demo}\n` : ""}`;
 }
 
 const TASK: Record<OutreachKind, (app: Application, first: string) => string> = {
@@ -131,7 +132,7 @@ ${TASK[kind](app, first)}
 
 RULES
 1. At most ${WORDS[kind]} words, not counting the subject and sign-off.
-2. Use only these links, exactly as written: ${allowedLinks(profile, app, angle).join(" , ")}. The video link must appear once.
+2. Use only these links, exactly as written: ${allowedLinks(profile, app, angle).join(" , ") || "(none)"}.${bestVideoLink(angle.tool) ? ` The ${hasVideo(angle.tool) ? "video link" : "link to the work"} must appear once.` : ""}
 3. Say where you read about the problem in passing ("In your post on ...", "Your job description says ..."). Do not claim to know anything else about ${app.company} or ${first}.
 4. Be straight about what the tool is: something you built, with made-up example data. Never say ${app.company} or any named client uses it.
 5. Never name the current employer, never say where the sender works now, and never describe work done there. Past employers may be named.
@@ -145,7 +146,7 @@ Return only the message.`;
 
 export function allowedLinks(profile: Pick<Profile, "linkedin">, app: Pick<Application, "sourceUrl">, angle: OutreachAngle): string[] {
   const li = profile.linkedin?.trim();
-  return [...new Set([bestVideoLink(angle.tool), ...toolLinks(angle.tool), `${PORTFOLIO_SITE}/`, ...(li ? [/^https?:/.test(li) ? li : `https://${li}`] : []), ...(app.sourceUrl ? [app.sourceUrl] : [])])];
+  return [...new Set([bestVideoLink(angle.tool), ...toolLinks(angle.tool), ...(angle.tool.home ? [angle.tool.home] : []), ...(li ? [/^https?:/.test(li) ? li : `https://${li}`] : []), ...(app.sourceUrl ? [app.sourceUrl] : [])])].filter(Boolean);
 }
 
 const URLS = /https?:\/\/[^\s)\]>"']+/g;
@@ -158,7 +159,7 @@ export function linkProblems(text: string, profile: Pick<Profile, "linkedin">, a
   const video = norm(bestVideoLink(angle.tool));
   return [
     ...[...new Set(found.filter(u => !ok.has(u)))].map(u => `The link ${u} was not one of the allowed links; use only those.`),
-    ...(found.includes(video) ? [] : [`The video link ${bestVideoLink(angle.tool)} is missing.`]),
+    ...(!video || found.includes(video) ? [] : [`The video link ${bestVideoLink(angle.tool)} is missing.`]),
   ];
 }
 
@@ -167,9 +168,9 @@ export function repairLinks(text: string, profile: Pick<Profile, "linkedin">, ap
   const ok = new Set(allowedLinks(profile, app, angle).map(norm));
   let out = text.replace(URLS, u => (ok.has(norm(u)) ? u : "")).replace(/[ \t]+\n/g, "\n");
   const video = bestVideoLink(angle.tool);
-  if (!(out.match(URLS) ?? []).map(norm).includes(norm(video))) {
+  if (video && !(out.match(URLS) ?? []).map(norm).includes(norm(video))) {
     const blocks = out.trimEnd().split(/\n\s*\n/);
-    blocks.splice(Math.max(1, blocks.length - 1), 0, `${angle.tool.name}, the ${minutes(angle.tool.videoSeconds)} video: ${video}`);
+    blocks.splice(Math.max(1, blocks.length - 1), 0, hasVideo(angle.tool) ? `${angle.tool.name}, the ${minutes(angle.tool.videoSeconds)} video: ${video}` : `${angle.tool.name}: ${video}`);
     out = blocks.join("\n\n");
   }
   return out;

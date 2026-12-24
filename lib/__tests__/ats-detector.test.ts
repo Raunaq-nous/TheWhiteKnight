@@ -113,7 +113,8 @@ describe("detectAts", () => {
     });
     expect(f).toHaveBeenCalledTimes(1);
     expect(f.mock.calls[0][0]).toBe("https://acme.com");
-    expect(f.mock.calls[0][1].redirect).toBe("follow");
+    // Redirects are followed by hand, so each hop is checked to be a public address (public-fetch.test.ts).
+    expect(f.mock.calls[0][1].redirect).toBe("manual");
   });
 
   it("falls through to /careers then /jobs, max 3 fetches", async () => {

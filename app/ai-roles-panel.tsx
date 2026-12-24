@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AI_ROLE_FAMILY_LABEL, type AiRoleFamily } from "../lib/ai-roles";
-import { JOB_SITES, JOB_SITE_ACCESS_LABEL } from "../lib/job-sites";
+import { getProfile } from "../lib/profile";
+import { jobSitesFor, JOB_SITE_ACCESS_LABEL } from "../lib/job-sites";
 import { getModelSettings } from "../lib/model-settings";
 
-type Role = { url: string; title: string; company: string; location?: string; publishedDate?: string; family: AiRoleFamily; fit: number; inPlace: boolean; inPipeline: boolean; otherPostings?: number };
+type Role = { url: string; title: string; company: string; location?: string; publishedDate?: string; label?: string; fit: number; inPlace: boolean; inPipeline: boolean; otherPostings?: number };
 type Board = { company: string; board: string; postings: number; matched: number; error?: string };
 type Search = { ranAt: string; roles: Role[]; boards: Board[] };
 type Result = { url: string; company: string; title: string; saved: boolean; score?: number; recommendation?: string; reason?: string };
@@ -14,7 +14,7 @@ const MAX_PICK = 10;
 const mono = { fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--text-tertiary)" } as const;
 const box = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 } as const;
 
-/** AI deployment, strategy and transformation roles from every target company's own board; chosen ones are scored and added to the pipeline. */
+/** Roles that fit this person (their plan, or the owner's AI search) from every target company's own board; chosen ones are scored and added to the pipeline. */
 export function AiRolesPanel() {
   const [search, setSearch] = useState<Search | null>(null);
   const [busy, setBusy] = useState<"" | "find" | "save">("");
@@ -46,15 +46,17 @@ export function AiRolesPanel() {
     return next;
   });
 
-  const roles = useMemo(() => (search?.roles ?? []).filter(r => everywhere || r.inPlace), [search, everywhere]);
+  // Nothing local: show what exists elsewhere, and say so, rather than an empty list.
+  const noneHere = !!search && search.roles.length > 0 && !search.roles.some(r => r.inPlace);
+  const roles = useMemo(() => (search?.roles ?? []).filter(r => everywhere || noneHere || r.inPlace), [search, everywhere, noneHere]);
   const failed = (search?.boards ?? []).filter(b => b.error);
 
   return (
     <>
       <section style={box}>
-        <div className="label" style={{ marginBottom: 8 }}>AI ROLES AT YOUR TARGET COMPANIES</div>
+        <div className="label" style={{ marginBottom: 8 }}>ROLES AT YOUR TARGET COMPANIES</div>
         <p style={{ fontSize: "0.8125rem", color: "var(--text-secondary)", marginBottom: 12 }}>
-          Reads each company&apos;s own job board for AI deployment, strategy and transformation roles. Choose up to {MAX_PICK} to score and add to your pipeline.
+          Reads each company&apos;s own job board for the kinds of role you are going for. Choose up to {MAX_PICK} to score and add to your pipeline.
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <button className="btn btn-primary" onClick={() => post({ action: "find" }, "find")} disabled={!!busy}>{busy === "find" ? "READING BOARDS..." : search ? "SEARCH AGAIN" : "FIND ROLES"}</button>
@@ -66,12 +68,14 @@ export function AiRolesPanel() {
           <div key={r.url} style={{ ...mono, color: r.saved ? "var(--success)" : "var(--error)" }}>{r.company}: {r.title}. {r.saved ? (r.score !== undefined ? `Added, ${r.score}/10, ${r.recommendation}.` : `Added; ${r.reason}.`) : `Not added: ${r.reason}.`}</div>
         ))}</div>}
         {search && <div style={{ ...mono, margin: "12px 0" }}>{search.boards.length} boards read {new Date(search.ranAt).toLocaleString()}. {search.roles.filter(r => r.inPlace).length} roles in your locations, {search.roles.length} in all.</div>}
+        {noneHere && <p style={{ fontSize: "0.8125rem", color: "var(--text-secondary)", marginBottom: 8 }}>None of these are in your locations today. The sites below are more likely to have local ones; these are the matches elsewhere.</p>}
+        {search && !search.roles.length && <p style={{ fontSize: "0.8125rem", color: "var(--text-secondary)" }}>No board has one of your job titles today. Add more titles to your <a href="/start/" style={{ color: "var(--accent)" }}>career plan</a>, or use the sites below.</p>}
         {roles.slice(0, limit).map(r => (
           <label key={r.url} style={{ display: "flex", gap: 10, padding: "10px 0", borderTop: "1px solid var(--border-light)", alignItems: "flex-start", cursor: r.inPipeline ? "default" : "pointer" }}>
             <input type="checkbox" checked={picked.has(r.url)} disabled={r.inPipeline || !!busy} onChange={() => toggle(r.url)} style={{ marginTop: 3 }} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ fontSize: "0.8125rem", color: "var(--text-primary)" }}><strong>{r.company}</strong> {r.title}</span>
-              <span style={{ ...mono, display: "block", marginTop: 2 }}>{r.location ?? "Location not stated"}{r.otherPostings ? ` (and ${r.otherPostings} more posting${r.otherPostings === 1 ? "" : "s"})` : ""} · {AI_ROLE_FAMILY_LABEL[r.family]}{r.publishedDate ? ` · ${new Date(r.publishedDate).toLocaleDateString()}` : ""}{r.inPipeline ? " · in your pipeline" : ""}</span>
+              <span style={{ ...mono, display: "block", marginTop: 2 }}>{r.location ?? "Location not stated"}{r.otherPostings ? ` (and ${r.otherPostings} more posting${r.otherPostings === 1 ? "" : "s"})` : ""} · {r.label ?? "Matches your plan"}{r.publishedDate ? ` · ${new Date(r.publishedDate).toLocaleDateString()}` : ""}{r.inPipeline ? " · in your pipeline" : ""}</span>
             </span>
             <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ ...mono, color: "var(--accent)" }}>OPEN</a>
           </label>
@@ -81,7 +85,7 @@ export function AiRolesPanel() {
       </section>
       <section style={box}>
         <div className="label" style={{ marginBottom: 8 }}>OTHER JOB SITES, AND HOW TO APPLY</div>
-        {JOB_SITES.map(s => (
+        {jobSitesFor(getProfile()).map(s => (
           <div key={s.name} style={{ padding: "10px 0", borderTop: "1px solid var(--border-light)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
               <a href={s.url} target={s.url.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" style={{ fontSize: "0.8125rem", color: "var(--accent)" }}>{s.name}</a>

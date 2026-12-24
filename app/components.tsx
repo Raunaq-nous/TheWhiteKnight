@@ -91,6 +91,7 @@ const NAV_LINKS = [
   { href: "/companies/", label: "Companies" },
   { href: "/batch/", label: "Batch" },
   { href: "/persona/", label: "Persona" },
+  { href: "/start/", label: "Career plan" },
   { href: "/config/", label: "Config" },
   { href: "/settings/", label: "Settings" },
 ];

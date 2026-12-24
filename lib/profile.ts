@@ -1,3 +1,4 @@
+import type { CareerStage } from "./career-plan";
 import { getCache, wt_saveProfile } from "./data-cache";
 import { showToast } from "./toast";
 
@@ -127,6 +128,9 @@ export type Profile = {
   portfolio?: string;
   yearsOfExperience: string;
   roleType?: RoleType;
+  // Set for everyone except the app owner: this profile follows its own
+  // career plan (lib/career-plan.ts), and none of the owner's rules apply.
+  stage?: CareerStage;
   experience: ExperienceEntry[];
   education: EducationEntry[];
   skills: Record<string, string>;

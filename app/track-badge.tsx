@@ -2,10 +2,12 @@
 // Shows a job's career track, or OFF-TRACK when no track fits with reasonable
 // confidence (the resume then uses the general archetype). Hover for why.
 import { OFF_TRACK, type TrackAssignment } from "../lib/career-tracks";
+import { isPersonal } from "../lib/career-plan";
+import { getProfile } from "../lib/profile";
 import { trackLabel } from "../lib/track-fit";
 
 export function TrackBadge({ track, compact = false }: { track: Pick<TrackAssignment, "id" | "closest" | "why" | "confidence"> | null | undefined; compact?: boolean }) {
-  if (!track) return null;
+  if (!track || isPersonal(getProfile())) return null;
   const off = track.id === OFF_TRACK;
   if (compact && !off) return null; // lists only flag the exception
   const title = off

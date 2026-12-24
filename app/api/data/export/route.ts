@@ -9,6 +9,9 @@ import {
   settingsRepo,
 } from "../../../../lib/server/repositories";
 
+import { savedPlan } from "../../../../lib/server/personal";
+import { getSources } from "../../../../lib/server/services/portfolio-catalog-service";
+
 export const runtime = "nodejs";
 
 export async function GET() {
@@ -33,6 +36,8 @@ export async function GET() {
     automationSettings:  settingsRepo.getAutomationSettings(email),
     automationRuns:      settingsRepo.getAutomationRuns(email),
     buckets:             settingsRepo.getBuckets(email),
+    careerPlan:          savedPlan(email),
+    portfolioSources:    getSources(email),
   };
 
   return new NextResponse(JSON.stringify(payload, null, 2), {

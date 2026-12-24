@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "../../../../lib/session";
 import { checkRateLimit } from "../../../../lib/rate-limit";
-import { profileRepo, settingsRepo } from "../../../../lib/server/repositories";
+import { profileRepo } from "../../../../lib/server/repositories";
+import { withOwnerSearchKeys } from "../../../../lib/server/services/contact-search-service";
+import { withStage } from "../../../../lib/server/personal";
+import { takeSearches } from "../../../../lib/server/usage";
 import { buildPeopleSet } from "../../../../lib/server/services/people-set-service";
 import { manualPeopleSearches } from "../../../../lib/people-set";
 import { errorResponse } from "../../../../lib/server/route-error";
@@ -21,9 +24,10 @@ export async function POST(req: NextRequest) {
     if (!app?.company || !app.role) return NextResponse.json({ error: "Missing job" }, { status: 400 });
     const profile = profileRepo.get(session.email);
     if (!profile) return NextResponse.json({ error: "Add your profile first" }, { status: 400 });
+    takeSearches(session.email, 10);
     const manual = manualPeopleSearches(app.company, profile);
     try {
-      return NextResponse.json({ set: await buildPeopleSet(app, profile, settingsRepo.getIntegrationSettings(session.email)), manual });
+      return NextResponse.json({ set: await buildPeopleSet(app, withStage(session.email, profile), withOwnerSearchKeys(session.email)), manual });
     } catch (e) {
       return NextResponse.json({ error: (e as Error).message, manual }, { status: 502 });
     }

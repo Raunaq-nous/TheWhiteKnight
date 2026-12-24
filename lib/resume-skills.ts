@@ -19,8 +19,10 @@ export type SkillEvidence = { skill: string; sourceBulletId: string };
 export function evidenceFor(skill: string, bullets: EvidenceBullet[]): string | null {
   const pattern = EVIDENCE.get(skill.toLowerCase());
   const words = [...tokens(skill)];
+  // "Go", "C", "R", "UX": too short to be a token, so the exact word, in its own capitals.
+  const exact = words.length ? null : new RegExp(`(^|[^A-Za-z0-9+#])${skill.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Za-z0-9+#]|$)`);
   for (const b of bullets) {
-    if (pattern ? pattern.test(b.text) : words.length > 0 && words.filter(w => tokens(b.text).has(w)).length / words.length >= 0.5) {
+    if (pattern ? pattern.test(b.text) : exact ? !!skill.trim() && exact.test(b.text) : words.length > 0 && words.filter(w => tokens(b.text).has(w)).length / words.length >= 0.5) {
       return b.sourceBulletId;
     }
   }

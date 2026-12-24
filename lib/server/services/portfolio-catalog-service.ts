@@ -12,8 +12,14 @@ import {
 } from "../../portfolio-catalog";
 import { getUserSingleton, setUserSingleton } from "../user-singletons";
 import { settingsRepo } from "../repositories";
+import { isAdminAccount } from "../usage";
+import { readSources } from "./portfolio-sources-service";
+import { hasSources, type PortfolioSources } from "../../portfolio-sources";
+import type { ProviderSettings } from "../../ai-client";
 
 export const CATALOG_MAX_AGE_MS = 6 * 3600_000;
+// Reading a personal site costs an AI call, so it is re-read daily.
+export const PERSONAL_MAX_AGE_MS = 24 * 3600_000;
 const KEY = "portfolio_catalog";
 const CONCURRENCY = 8;
 
@@ -91,19 +97,40 @@ export async function keepOpenLinks(tools: CatalogTool[]): Promise<CatalogTool[]
   });
 }
 
+const SOURCES_KEY = "portfolio_sources";
+/** Where this person's work is read from. Only the owner starts with the two built-in sites. */
+export function getSources(userEmail: string): PortfolioSources {
+  return getUserSingleton<PortfolioSources>(userEmail, SOURCES_KEY) ?? (isAdminAccount(userEmail) ? { builtIn: true } : {});
+}
+export function saveSources(userEmail: string, s: PortfolioSources): void {
+  // Nobody else can point themselves at the owner's sites.
+  setUserSingleton(userEmail, SOURCES_KEY, { ...s, builtIn: isAdminAccount(userEmail) && s.builtIn === true });
+}
+
+async function readFor(userEmail: string, now: Date, providerSettings?: ProviderSettings): Promise<PortfolioCatalog> {
+  const s = getSources(userEmail);
+  const [own, mine] = await Promise.all([
+    s.builtIn ? fetchCatalog(portfolioToken(userEmail), now) : null,
+    s.website || s.github || s.pdfText ? readSources(s, providerSettings) : null,
+  ]);
+  return { tools: [...(own?.tools ?? []), ...(mine?.tools ?? [])], readAt: now.toISOString(), problems: [...(own?.problems ?? []), ...(mine?.problems ?? [])] };
+}
+
 export type CatalogState = PortfolioCatalog & { stale?: boolean; changes?: { added: string[]; removed: string[] } };
 
 /** The saved catalogue, re-read when old, missing or asked for. */
-export async function getCatalog(userEmail: string, opts: { refresh?: boolean; now?: Date } = {}): Promise<CatalogState> {
+export async function getCatalog(userEmail: string, opts: { refresh?: boolean; now?: Date; providerSettings?: ProviderSettings } = {}): Promise<CatalogState> {
   const now = opts.now ?? new Date();
+  const sources = getSources(userEmail);
+  if (!hasSources(sources)) return { tools: [], readAt: now.toISOString(), problems: ["No portfolio is connected yet. Add your website, GitHub or a PDF of your work on the Portfolio page."] };
   const saved = getUserSingleton<PortfolioCatalog>(userEmail, KEY);
-  if (saved && !opts.refresh && now.getTime() - new Date(saved.readAt).getTime() < CATALOG_MAX_AGE_MS) return saved;
+  if (saved && !opts.refresh && now.getTime() - new Date(saved.readAt).getTime() < (sources.builtIn ? CATALOG_MAX_AGE_MS : PERSONAL_MAX_AGE_MS)) return saved;
   let fresh: PortfolioCatalog | null = null;
   let why = "";
-  try { fresh = await fetchCatalog(portfolioToken(userEmail), now); } catch (e) { why = (e as Error).message; }
+  try { fresh = await readFor(userEmail, now, opts.providerSettings); } catch (e) { why = (e as Error).message; }
   // A site that could not be read at all never wipes its tools from the saved copy.
   const lost = (site: string) => !!saved?.tools.some(t => t.site === site) && !fresh?.tools.some(t => t.site === site);
-  if (!fresh || !fresh.tools.length || lost("portfolio") || lost("spurlabs")) {
+  if (!fresh || !fresh.tools.length || (sources.builtIn && (lost("portfolio") || lost("spurlabs")))) {
     const problems = [...(fresh?.problems ?? []), ...(why ? [why] : [])];
     if (saved) return { ...saved, stale: true, problems: [`Could not re-read the sites; using the copy from ${saved.readAt.slice(0, 16).replace("T", " ")}.`, ...problems] };
     return fresh ?? { tools: [], readAt: now.toISOString(), problems };

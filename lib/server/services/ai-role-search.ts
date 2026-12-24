@@ -1,5 +1,7 @@
 import "server-only";
-// FIND AI ROLES: reads the public board of every enabled target company,
+// FIND ROLES. For the owner: AI deployment, strategy and transformation work
+// (lib/ai-roles.ts). For everyone else: the roles in their own career plan
+// (lib/career-plan.ts). Reads the public board of every enabled target company,
 // keeps the postings whose title is AI deployment, strategy or
 // transformation work (lib/ai-roles.ts, no model call), and marks which are
 // in a place the profile is open to. Chosen ones are then scored with the
@@ -7,7 +9,9 @@ import "server-only";
 // or sent.
 
 import { randomUUID } from "crypto";
-import { matchAiRole, type AiRoleFamily } from "../../ai-roles";
+import { AI_ROLE_FAMILY_LABEL, matchAiRole } from "../../ai-roles";
+import { matchPlanTitle, STAGE_LABEL, type CareerPlan } from "../../career-plan";
+import { bucketsFor, planFor, withStage } from "../personal";
 import type { CompanyTarget } from "../../company-targets";
 import { htmlToText } from "../../jd-fetch";
 import type { Profile } from "../../profile";
@@ -15,8 +19,9 @@ import type { Application } from "../../store";
 import type { ProviderSettings } from "../../ai-client";
 import { applicationRepo, profileRepo, settingsRepo } from "../repositories";
 import { getUserSingleton, setUserSingleton } from "../user-singletons";
-import { ATS_COLLECTORS, hackerNewsCollector, type JobCollector, type JobResult } from "./collectors";
+import { ATS_COLLECTORS, GOOGLE_JOBS_COLLECTORS, hackerNewsCollector, REMOTE_BOARD_COLLECTORS, type JobCollector, type JobResult } from "./collectors";
 import type { JobSource } from "../../job-sources";
+import { dbSourceBudget } from "../source-budget";
 import { isDuplicateJob } from "./automation-service";
 import { scoreJob } from "./scoring-service";
 import { annotateApplication } from "./track-service";
@@ -30,7 +35,8 @@ export const MAX_SAVE = 10;
 
 export type FoundRole = {
   url: string; title: string; company: string; location?: string; source: JobSource; publishedDate?: string;
-  family: AiRoleFamily; fit: number;
+  /** The kind of role it is, in words. */
+  label: string; fit: number;
   /** True when the posting's location is one the profile is open to (or remote / not stated). */
   inPlace: boolean;
   /** The same title at the same company posted for this many other locations. */
@@ -40,6 +46,11 @@ export type BoardReport = { company: string; board: string; postings: number; ma
 export type AiRoleSearch = { ranAt: string; roles: FoundRole[]; boards: BoardReport[] };
 type Saved = AiRoleSearch & { jd: Record<string, string> };
 
+// One place, several names: postings and people use either.
+const SAME_PLACE: string[][] = [["bangalore", "bengaluru"], ["gurgaon", "gurugram"], ["mumbai", "bombay"], ["delhi", "new delhi", "ncr"], ["chennai", "madras"], ["kolkata", "calcutta"], ["pune", "poona"],
+  ["uae", "united arab emirates", "emirates"], ["uk", "united kingdom", "england", "great britain"], ["us", "usa", "united states"], ["ksa", "saudi arabia", "saudi"], ["new york", "nyc"], ["san francisco", "sf", "bay area"]];
+const names = (place: string) => SAME_PLACE.find(g => g.includes(place)) ?? [place];
+
 /** In a place the profile is open to. "Remote" alone counts; "Remote - US" counts only for someone open to the US. */
 export function isInPlace(location: string | undefined, profile: Pick<Profile, "location" | "locationsOpenTo">): boolean {
   const listed = `${profile.location ?? ""},${profile.locationsOpenTo ?? ""}`.toLowerCase().split(/[,/|;()]+/).map(x => x.trim()).filter(Boolean);
@@ -48,25 +59,34 @@ export function isInPlace(location: string | undefined, profile: Pick<Profile, "
   const loc = (location ?? "").toLowerCase();
   const bare = loc.replace(/\b(remote|hybrid|on-?site|friendly|only|anywhere|worldwide|global)\b/g, " ").replace(/[^a-z]+/g, " ").trim();
   if (!bare || !listed.length || open.some(o => /^(remote )?(anywhere|worldwide|global)$|open to relocat/.test(o))) return true;
-  return open.some(o => new RegExp(`(^|[^a-z])${o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(loc));
+  return open.flatMap(names).some(o => new RegExp(`(^|[^a-z])${o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(loc));
 }
 
 const isAiCompany = (c: CompanyTarget) => c.sector === "ai-emerging";
 
 export async function findAiRoles(
-  input: { targets: CompanyTarget[]; profile: Profile; now?: Date },
+  input: { targets: CompanyTarget[]; profile: Profile; now?: Date; plan?: CareerPlan | null },
   collectors: Partial<Record<string, JobCollector>> = ATS_COLLECTORS,
   hn: JobCollector | null = hackerNewsCollector,
+  remote: JobCollector[] = REMOTE_BOARD_COLLECTORS,
+  google: { source: "serpapi" | "jsearch"; envKey: string; collector: JobCollector }[] = GOOGLE_JOBS_COLLECTORS,
 ): Promise<{ search: AiRoleSearch; jobs: Map<string, JobResult> }> {
   const now = input.now ?? new Date();
   const boards: BoardReport[] = [];
-  const found = new Map<string, { job: JobResult; family: AiRoleFamily; fit: number }>();
+  const plan = input.plan ?? null;
+  const match = (title: string, aiCompany: boolean): { label: string; fit: number } | null => {
+    if (plan) return matchPlanTitle(title, plan);
+    const m = matchAiRole(title, { aiCompany });
+    return m && { label: AI_ROLE_FAMILY_LABEL[m.family], fit: m.fit };
+  };
+  const where: Pick<Profile, "location" | "locationsOpenTo"> = plan ? { location: "", locationsOpenTo: [...plan.places, ...(plan.remote ? ["Remote"] : [])].join(", ") } : input.profile;
+  const found = new Map<string, { job: JobResult; label: string; fit: number }>();
   const take = (jobs: JobResult[], company: string | undefined, aiCompany: boolean): number => {
     let n = 0;
     for (const job of jobs) {
-      const m = matchAiRole(job.title, { aiCompany });
+      const m = match(job.title, aiCompany);
       if (!m || !job.url || found.has(job.url)) continue;
-      found.set(job.url, { job: { ...job, company: job.company ?? company }, ...m });
+      found.set(job.url, { job: { ...job, company: job.company ?? company }, label: m.label, fit: m.fit });
       n++;
     }
     return n;
@@ -78,7 +98,7 @@ export async function findAiRoles(
     const careersUrl = c.ats === "workday" && /myworkdayjobs\.com/.test(c.careersUrl) ? c.careersUrl : undefined;
     if (!tenant && !careersUrl) return [];
     return [async () => {
-      const r = await collectors[c.ats]!.collect({ tenant, careersUrl, companyName: c.name, query: "AI" });
+      const r = await collectors[c.ats]!.collect({ tenant, careersUrl, companyName: c.name, query: plan ? plan.paths[0]?.titles[0]?.replace(/\s+intern$/i, "") ?? "" : "AI" });
       boards.push({ company: c.name, board: `${c.ats}${tenant ? `:${tenant}` : ""}`, postings: r.jobs.length, matched: take(r.jobs, c.name, isAiCompany(c)), ...(r.error ? { error: r.error } : {}) });
     }];
   });
@@ -87,9 +107,31 @@ export async function findAiRoles(
     // The thread is mostly startups, but not all AI: the title must say so itself.
     boards.push({ company: "Hacker News: Who is hiring", board: "hackernews", postings: r.jobs.length, matched: take(r.jobs, undefined, false), ...(r.error ? { error: r.error } : {}) });
   });
+  // Remote boards are searched by title, so they help every field; the owner's search never used them.
+  if (plan?.remote) for (const b of remote.filter(x => x !== hn)) queue.push(async () => {
+    const seenHere: JobResult[] = [];
+    let error: string | undefined;
+    for (const query of [...new Set(plan.paths.map(p => p.titles[0]))].slice(0, 2)) { const r = await b.collect({ query }); seenHere.push(...r.jobs); error ??= r.error; }
+    boards.push({ company: b.name, board: b.name, postings: seenHere.length, matched: take(seenHere, undefined, false), ...(error && !seenHere.length ? { error } : {}) });
+  });
+  // Google Jobs by the person's own titles and places (first configured key only, within its monthly budget): the
+  // way to roles whose employers have no board of their own to read.
+  const g = plan ? google.find(x => process.env[x.envKey]) : undefined;
+  if (plan && g) queue.push(async () => {
+    const budget = dbSourceBudget();
+    const seenHere: JobResult[] = [];
+    let error: string | undefined;
+    for (const query of [...new Set(plan.paths.flatMap(p => p.titles.slice(0, 2)))].slice(0, 4)) {
+      if (budget.remaining(g.source) <= 0) { error = "this month's search budget is used up"; break; }
+      budget.consume(g.source, 1);
+      const r = await g.collector.collect({ apiKey: process.env[g.envKey], query, location: plan.places[0], maxPages: 1, numResults: 20 });
+      seenHere.push(...r.jobs); error ??= r.error;
+    }
+    boards.push({ company: "Google Jobs", board: g.source, postings: seenHere.length, matched: take(seenHere, undefined, false), ...(error && !seenHere.length ? { error } : {}) });
+  });
   await Promise.all(Array.from({ length: CONCURRENCY }, async () => { for (let f = queue.shift(); f; f = queue.shift()) await f(); }));
 
-  const inPlace = new Set([...found.values()].filter(f => isInPlace(f.job.location, input.profile)).map(f => f.job.url));
+  const inPlace = new Set([...found.values()].filter(f => isInPlace(f.job.location, where)).map(f => f.job.url));
   const age = (d?: string) => (d ? now.getTime() - new Date(d).getTime() : Number.MAX_SAFE_INTEGER) || Number.MAX_SAFE_INTEGER;
   const sorted = [...found.values()].sort((a, b) =>
     Number(inPlace.has(b.job.url)) - Number(inPlace.has(a.job.url)) || b.fit - a.fit || age(a.job.publishedDate) - age(b.job.publishedDate));
@@ -106,7 +148,7 @@ export async function findAiRoles(
   return {
     search: {
       ranAt: now.toISOString(),
-      roles: kept.map(({ job, family, fit }) => ({ url: job.url, title: job.title, company: job.company ?? "Unknown", location: job.location, source: job.source, publishedDate: job.publishedDate, family, fit, inPlace: inPlace.has(job.url), ...(postings.get(roleKey(job))! > 1 ? { otherPostings: postings.get(roleKey(job))! - 1 } : {}) })),
+      roles: kept.map(({ job, label, fit }) => ({ url: job.url, title: job.title, company: job.company ?? "Unknown", location: job.location, source: job.source, publishedDate: job.publishedDate, label, fit, inPlace: inPlace.has(job.url), ...(postings.get(roleKey(job))! > 1 ? { otherPostings: postings.get(roleKey(job))! - 1 } : {}) })),
       boards: boards.sort((a, b) => b.matched - a.matched || a.company.localeCompare(b.company)),
     },
     jobs: new Map(kept.map(f => [f.job.url, f.job])),
@@ -117,13 +159,13 @@ export async function findAiRoles(
 export async function runAiRoleSearch(userEmail: string): Promise<AiRoleSearch> {
   const profile = profileRepo.get(userEmail);
   if (!profile) throw new Error("Add your profile first");
-  const { search, jobs } = await findAiRoles({ targets: settingsRepo.getCompanyTargets(userEmail), profile });
+  const { search, jobs } = await findAiRoles({ targets: settingsRepo.getCompanyTargets(userEmail), profile, plan: planFor(userEmail, profile) });
   const jd = Object.fromEntries([...jobs].map(([url, j]) => [url, j.descriptionHtml ? htmlToText(j.descriptionHtml).slice(0, JD_CHARS) : ""]));
   setUserSingleton(userEmail, KEY, { ...search, jd } satisfies Saved);
   return search;
 }
 
-export type AiRoleSearchView = AiRoleSearch & { roles: (FoundRole & { inPipeline: boolean })[] };
+export type AiRoleSearchView = Omit<AiRoleSearch, "roles"> & { roles: (FoundRole & { inPipeline: boolean })[] };
 
 export function withPipeline(userEmail: string, s: AiRoleSearch): AiRoleSearchView {
   const apps = applicationRepo.list(userEmail);
@@ -140,9 +182,11 @@ export type SaveResult = { url: string; company: string; title: string; saved: b
 /** Scores the chosen roles one by one and saves them. Only roles from the last search can be saved (a URL from the browser is a key, never fetched blindly). */
 export async function saveAiRoles(userEmail: string, urls: string[], providerSettings?: ProviderSettings): Promise<SaveResult[]> {
   const s = getUserSingleton<Saved>(userEmail, KEY);
-  const profile = profileRepo.get(userEmail);
-  if (!s || !profile) throw new Error("Run the search first");
-  const buckets = settingsRepo.getBuckets(userEmail).map(b => ({ id: b.id, name: b.name, description: b.description }));
+  const raw = profileRepo.get(userEmail);
+  if (!s || !raw) throw new Error("Run the search first");
+  const profile = withStage(userEmail, raw), plan = planFor(userEmail, profile);
+  const sector = plan?.field ?? "AI", seniority = plan ? plan.stage : "senior";
+  const buckets = bucketsFor(userEmail, profile).map(b => ({ id: b.id, name: b.name, description: b.description }));
   const out: SaveResult[] = [];
   for (const url of [...new Set(urls)].slice(0, MAX_SAVE)) {
     const role = s.roles.find(r => r.url === url);
@@ -159,7 +203,7 @@ export async function saveAiRoles(userEmail: string, urls: string[], providerSet
     let score: Awaited<ReturnType<typeof scoreJob>> | null = null;
     let why = "";
     try {
-      score = await scoreJob({ jdText: jdRaw, company: role.company, role: role.title, location: role.location ?? "", seniority: "senior", sector: "AI", remote, buckets, profile, providerSettings });
+      score = await scoreJob({ jdText: jdRaw, company: role.company, role: role.title, location: role.location ?? "", seniority: plan ? STAGE_LABEL[plan.stage] : seniority, sector, remote, buckets, profile, providerSettings });
     } catch (e) { why = (e as Error).message; }
     const at = new Date().toISOString();
     const app: Application = {
@@ -167,13 +211,14 @@ export async function saveAiRoles(userEmail: string, urls: string[], providerSet
       slug: `${role.company.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${role.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
       company: role.company, role: role.title, location: role.location ?? "", remote, status: "sourced",
       score: score?.totalScore ?? 0, bucket: score?.bucket ?? "unscored", bucketName: score?.bucketName ?? "Unscored (AI scoring failed)",
-      sector: "AI", seniority: "senior", sourceUrl: url, source: role.source, capturedAt: at.slice(0, 10), jdRaw, jdParsed: score?.parsed ?? null,
+      sector, seniority, sourceUrl: url, source: role.source, capturedAt: at.slice(0, 10), jdRaw, jdParsed: score?.parsed ?? null,
       ...(score ? { afScore: { archetype: score.archetype, scores: score.scores, global: score.global, recommendation: score.recommendation, legitimacy: score.legitimacy } } : {}),
       nextAction: score ? "Find the hiring manager and referrals before applying" : "AI scoring failed: score it again from the application page",
-      contacts: [], interviews: [], reminders: [], resumeVersions: [], notes: "Found on the company's own board by the AI role search.", emailEvents: [],
+      contacts: [], interviews: [], reminders: [], resumeVersions: [], notes: "Found on the company's own board by the role search.", emailEvents: [],
       createdAt: at, updatedAt: at,
     };
-    try { Object.assign(app, await annotateApplication(app, providerSettings, { useModel: false })); } catch { /* the track label is optional */ }
+    // Career tracks are the owner's; a planned job is judged by the plan.
+    if (!plan) try { Object.assign(app, await annotateApplication(app, providerSettings, { useModel: false })); } catch { /* the track label is optional */ }
     applicationRepo.save(userEmail, app);
     out.push({ ...base, saved: true, ...(score ? { score: score.totalScore, recommendation: score.recommendationLabel } : { reason: `saved without a score: ${why}` }) });
   }

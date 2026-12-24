@@ -67,8 +67,9 @@ function domainOf(userEmail: string, company: string): string | null {
 export async function makeOutreachBrief(userEmail: string, app: Application, exaKey: string | null, providerSettings?: ProviderSettings, opts: { ownProblem?: string; now?: Date; search?: Search } = {}): Promise<OutreachBrief> {
   const now = opts.now ?? new Date();
   const search = opts.search ?? exaSearch;
-  const catalog = await getCatalog(userEmail);
+  const catalog = await getCatalog(userEmail, { providerSettings });
   const tools = catalog.tools.filter(t => t.shareable);
+  if (!catalog.tools.length && !catalog.problems.some(p => /could not|answered/i.test(p))) throw new Error("Connect your work first: add your website, GitHub or a PDF on the Portfolio page.");
   if (!tools.length) throw new Error(`The portfolio could not be read. ${catalog.problems[0] ?? ""}`.trim());
 
   if (opts.ownProblem?.trim()) {

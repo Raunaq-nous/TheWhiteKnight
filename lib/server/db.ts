@@ -117,7 +117,8 @@ function applySchema(db: Database.Database) {
       reasoning_tokens  INTEGER NOT NULL DEFAULT 0,
       cost_usd          REAL NOT NULL DEFAULT 0,
       ok                INTEGER NOT NULL DEFAULT 1,
-      error             TEXT
+      error             TEXT,
+      user_email        TEXT
     );
 
     CREATE INDEX IF NOT EXISTS idx_ai_calls_task ON ai_calls (task, at DESC);
@@ -173,6 +174,9 @@ function applySchema(db: Database.Database) {
       db.exec(`ALTER TABLE approvals ADD COLUMN ${col}`);
     }
   }
+  // Whose AI call it was (daily allowance per person).
+  if (!(db.prepare("PRAGMA table_info(ai_calls)").all() as { name: string }[]).some(r => r.name === "user_email")) db.exec("ALTER TABLE ai_calls ADD COLUMN user_email TEXT");
+  db.exec("CREATE INDEX IF NOT EXISTS idx_ai_calls_user ON ai_calls (user_email, at)");
 }
 
 export function getDb(): Database.Database {

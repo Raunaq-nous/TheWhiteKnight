@@ -15,7 +15,9 @@ export const SPURLABS_SITE = "https://spurlabsai.com";
 export type CatalogTool = {
   /** "portfolio:needle" or "spurlabs:risk-analysis". */
   id: string;
-  site: "portfolio" | "spurlabs";
+  site: "portfolio" | "spurlabs" | "website" | "github" | "pdf";
+  /** The person's own site, for the message to link besides the piece itself. */
+  home?: string;
   slug: string;
   name: string;
   line: string;
@@ -136,7 +138,7 @@ export function buildCatalog(files: CatalogFiles, now: Date): PortfolioCatalog {
     const live = s(b.live) ?? s(tour?.live);
     const code = s(b.github) ?? (s(tour?.repo) ? `https://github.com/${tour.repo}` : undefined);
     tools.push(withShareable({
-      id: `portfolio:${slug}`, site: "portfolio", slug,
+      id: `portfolio:${slug}`, site: "portfolio", slug, home: `${PORTFOLIO_SITE}/`,
       name: s(studio.name) ?? s(b.name) ?? slug,
       line: s(studio.line) ?? s(lines[slug]) ?? s(b.punchline) ?? "",
       problem: s(tour?.problem),
@@ -167,7 +169,7 @@ export function buildCatalog(files: CatalogFiles, now: Date): PortfolioCatalog {
     const cap = vtt ? readCaptions(vtt) : null;
     const film = cap ? `${SPURLABS_SITE}/films/${id}.mp4` : undefined;
     tools.push(withShareable({
-      id: `spurlabs:${id}`, site: "spurlabs", slug: id, name,
+      id: `spurlabs:${id}`, site: "spurlabs", slug: id, name, home: `${PORTFOLIO_SITE}/`,
       line: s(t.line) ?? s(t.does) ?? "",
       problem: s(t.problem),
       what: [s(t.value), ...(Array.isArray(t.features) ? t.features.map((f: unknown) => (Array.isArray(f) ? f.filter(x => typeof x === "string").join(": ") : s(f))) : [])].filter((x): x is string => !!x),
@@ -180,7 +182,7 @@ export function buildCatalog(files: CatalogFiles, now: Date): PortfolioCatalog {
   return { tools, readAt: now.toISOString(), problems };
 }
 
-/** The one link worth sending: the narrated walkthrough, else the film, else the page. */
+/** The one link worth sending: the narrated walkthrough, else the film, else the page. Empty for work that only exists in a PDF. */
 export function bestVideoLink(t: Pick<CatalogTool, "links">): string {
   return t.links.walkthrough ?? t.links.film ?? t.links.page;
 }

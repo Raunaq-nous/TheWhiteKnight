@@ -64,7 +64,25 @@ export const RESUME_HEADINGS: Record<ResumeSectionKey, string> = {
   skills: "SKILLS AND CERTIFICATIONS",
   education: "EDUCATION AND PUBLICATIONS",
 };
-/** The headings in their one order. */
+export type ResumeLayout = "standard" | "early" | "portfolio";
+/**
+ * The standard structure is the owner's (Part B) and the default. "early": a
+ * student or first-jobber, education and projects before experience.
+ * "portfolio": a designer, whose projects are selected work.
+ */
+const LAYOUTS: Record<ResumeLayout, { order: ResumeSectionKey[]; headings: Record<ResumeSectionKey, string> }> = {
+  standard: { order: [...RESUME_SECTION_KEYS], headings: RESUME_HEADINGS },
+  early: { order: ["summary", "education", "builds", "experience", "skills", "sectors"], headings: { ...RESUME_HEADINGS, builds: "PROJECTS", education: "EDUCATION" } },
+  portfolio: { order: ["summary", "experience", "builds", "sectors", "skills", "education"], headings: { ...RESUME_HEADINGS, builds: "SELECTED WORK", sectors: "INDUSTRIES", education: "EDUCATION" } },
+};
+export function headingsFor(layout?: ResumeLayout | null): Record<ResumeSectionKey, string> { return LAYOUTS[layout ?? "standard"].headings; }
+export function headingOrderFor(layout?: ResumeLayout | null): string[] { const l = LAYOUTS[layout ?? "standard"]; return l.order.map(k => l.headings[k]); }
+export function layoutFor(profile: Pick<Profile, "stage" | "roleType">): ResumeLayout {
+  if (!profile.stage) return "standard";
+  if (profile.stage === "student" || profile.stage === "early") return "early";
+  return profile.roleType === "design" || profile.roleType === "creative" ? "portfolio" : "standard";
+}
+/** The headings in their one order (the standard layout). */
 export const RESUME_HEADING_ORDER: string[] = RESUME_SECTION_KEYS.map(k => RESUME_HEADINGS[k]);
 
 export const MIN_BUILDS = 3;
@@ -81,7 +99,7 @@ export function sectionsToRender(content: ResumeContent): ResumeSectionKey[] {
     skills: content.skills.length > 0 || (content.certifications?.length ?? 0) > 0,
     education: content.education.length > 0 || (content.publications?.length ?? 0) > 0,
   };
-  return RESUME_SECTION_KEYS.filter(k => has[k]);
+  return LAYOUTS[content.layout ?? "standard"].order.filter(k => has[k]);
 }
 
 // ─── Header ─────────────────────────────────────────────────────────────────
@@ -131,7 +149,7 @@ export const publicationText = (p: NonNullable<ResumeContent["publications"]>[nu
 /** The whole resume as ordered render instructions. Every renderer draws exactly this. */
 export function buildResumePlan(content: ResumeContent): ResumePlanNode[] {
   const plan: ResumePlanNode[] = [{ kind: "header", name: content.name, contactLine: content.contactLine, links: content.links ?? [] }];
-  const heading = (key: ResumeSectionKey) => plan.push({ kind: "heading", key, text: RESUME_HEADINGS[key] });
+  const heading = (key: ResumeSectionKey) => plan.push({ kind: "heading", key, text: headingsFor(content.layout)[key] });
   for (const key of sectionsToRender(content)) {
     heading(key);
     if (key === "summary") plan.push({ kind: "paragraph", text: content.summary.trim() });
@@ -310,8 +328,10 @@ const yearsIn = (tenure: string) => {
 };
 
 /** The role's sub-label switch: the person's choice, else on for the current role and off for every other role. */
-export function splitsSubLabels(entry: ExperienceEntry, profile: Pick<Profile, "experience">): boolean {
+export function splitsSubLabels(entry: ExperienceEntry, profile: Pick<Profile, "experience" | "stage">): boolean {
   if (typeof entry.splitSubLabels === "boolean") return entry.splitSubLabels;
+  // The sub-labels (consulting engagements, AI builds) describe the owner's work.
+  if (profile.stage) return false;
   return rolesNewestFirst(profile as Profile)[0]?.id === entry.id;
 }
 
@@ -387,6 +407,8 @@ function sectorsFromProfile(input: AssembleInput): ResumeSector[] {
 function skillsFromProfile(input: AssembleInput): ResumeSkillGroup[] {
   // A listed skill must be evidenced somewhere in the profile's own bullets or builds.
   const evidence = listProfileBullets(input.profile).map(b => ({ sourceBulletId: b.id, text: b.text }));
+  // What a project was built with is evidence of the tool (not used for the owner, whose rule is the bullets alone).
+  if (input.profile.stage) for (const p of input.profile.projects ?? []) if (p.stack?.trim()) evidence.push({ sourceBulletId: p.id, text: p.stack });
   const groups = Object.entries(input.profile.skills ?? {}).map(([category, raw]) => ({
     category: category.trim(),
     items: splitItems(raw).filter(item => evidenceFor(item, evidence) !== null && (!input.isTextAllowed || input.isTextAllowed(item))),
@@ -463,8 +485,10 @@ export function assembleResume(input: AssembleInput): AssembleResult {
   }
 
   const header = headerFromProfile(profile);
+  const layout = layoutFor(profile);
   let content: ResumeContent = {
     ...header,
+    ...(layout === "standard" ? {} : { layout }),
     summary: input.summary,
     experience: reorder(roles.map(role => ({
       company: role.company, role: role.role, tenure: role.tenure, location: role.location || null,

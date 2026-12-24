@@ -9,6 +9,8 @@ import {
   settingsRepo,
 } from "../../../../lib/server/repositories";
 
+import { bucketsFor, withStage } from "../../../../lib/server/personal";
+
 export const runtime = "nodejs";
 
 // Returns all user data in one payload. Client calls this once on mount.
@@ -22,9 +24,10 @@ export async function GET() {
   // Seed admin profile from private/admin-profile.json if first run.
   profileRepo.seedIfEmpty(email, adminEmail);
 
+  const profile = profileRepo.get(email);
   return NextResponse.json({
     applications: applicationRepo.list(email),
-    profile:      profileRepo.get(email),
+    profile:      profile && withStage(email, profile),
     contacts:     contactRepo.list(email),
     skillPlan:    skillRepo.getPlan(email),
     skillStatus:  skillRepo.getStatuses(email),
@@ -34,6 +37,6 @@ export async function GET() {
     companyTargets:      settingsRepo.getCompanyTargets(email),
     batchState:          settingsRepo.getBatchState(email),
     automationSettings:  settingsRepo.getAutomationSettings(email),
-    buckets:             settingsRepo.getBuckets(email),
+    buckets:             bucketsFor(email, profile),
   });
 }

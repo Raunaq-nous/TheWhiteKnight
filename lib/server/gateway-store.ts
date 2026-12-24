@@ -6,6 +6,7 @@ import "server-only";
 // a reserved singleton owner) because the provider keys are server env vars.
 
 import { getDb } from "./db";
+import { assertAiAllowance, currentUser } from "./usage";
 import {
   setGatewayHooks, CHAIN_NAMES, PAID_PROVIDERS,
   type AiCallRecord, type ChainName, type GatewayProvider,
@@ -68,7 +69,7 @@ export const gatewayStore = {
   },
   record(r: AiCallRecord): void {
     const db = getDb();
-    db.prepare(`
+    const row = db.prepare(`
       INSERT INTO ai_calls (at, task, provider, model_requested, model_served, prompt_tokens, completion_tokens, reasoning_tokens, cost_usd, ok, error)
       VALUES (@at, @task, @provider, @modelRequested, @modelServed, @promptTokens, @completionTokens, @reasoningTokens, @costUsd, @ok, @error)
     `).run({
@@ -76,6 +77,8 @@ export const gatewayStore = {
       promptTokens: r.promptTokens, completionTokens: r.completionTokens, reasoningTokens: r.reasoningTokens,
       costUsd: r.costUsd, ok: r.ok ? 1 : 0, error: r.error ?? null,
     });
+    // Whose call it was is known a moment later (the session read is async).
+    void currentUser().then(who => { if (who) db.prepare("UPDATE ai_calls SET user_email = ? WHERE id = ?").run(who, row.lastInsertRowid); }).catch(() => {});
     db.prepare(`DELETE FROM ai_calls WHERE id <= (SELECT MAX(id) FROM ai_calls) - ?`).run(MAX_CALLS_KEPT);
   },
   monthlySpend(provider: GatewayProvider, now: Date = new Date()): number {
@@ -110,6 +113,7 @@ export function registerGatewayHooks(): void {
     caps: () => gatewayStore.getSettings().caps,
     monthlySpend: p => gatewayStore.monthlySpend(p),
     record: r => gatewayStore.record(r),
+    before: assertAiAllowance,
   });
 }
 

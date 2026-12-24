@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
+import { getSession } from "../../../lib/session";
 import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
@@ -9,6 +10,8 @@ export const runtime = "nodejs";
 const ALLOWED_EXT = [".md", ".txt"];
 
 export async function GET(req: NextRequest) {
+  // These files are the owner's own writing.
+  if (!(await getSession())?.isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const file = req.nextUrl.searchParams.get("file");
   if (!file) return NextResponse.json({ error: "file param required" }, { status: 400 });
 

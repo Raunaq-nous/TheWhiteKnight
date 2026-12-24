@@ -28,7 +28,7 @@
 // this gate exists to catch.
 
 import type { ResumeContent } from "./resume-schema";
-import { sectionsToRender, RESUME_HEADINGS } from "./resume-structure";
+import { sectionsToRender, headingsFor } from "./resume-structure";
 
 export type PdfExtractionResult = {
   ok: boolean;
@@ -49,7 +49,7 @@ export const PAGE_TWO_MIN_FILL_PERCENT = 50;
 
 /** The headings this exact resume must show, in order: the Part B headings of every section with data (lib/resume-structure.ts). */
 export function expectedSectionHeadings(content: ResumeContent, _archetype?: unknown): string[] {
-  return sectionsToRender(content).map(k => RESUME_HEADINGS[k]);
+  return sectionsToRender(content).map(k => headingsFor(content.layout)[k]);
 }
 
 /**

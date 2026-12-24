@@ -16,6 +16,8 @@ export type PersonCard = {
 export type FoundPerson = PersonCard & { text?: string };
 export type RankedPerson = PersonCard & { score: number; reasons: string[]; connection?: string };
 export type PeopleSet = {
+  /** For a student: whoever runs campus or early-career hiring there. */
+  recruiter?: RankedPerson | null;
   hiringManager: RankedPerson | null; otherManagers: RankedPerson[]; founders?: RankedPerson[]; referrals: RankedPerson[];
   /** How many were left out because they have worked at the current employer. */
   leftOut?: number;
@@ -36,7 +38,13 @@ export function managerTitles(role: string): string[] {
   if (/applied ai|architect|solution/.test(r)) out.push("Head of Applied AI", "Director of Solutions", "Head of Solutions Architecture");
   if (/transform|adoption|outcome|success/.test(r)) out.push("Head of AI Transformation", "Head of Customer Success", "Director of AI Outcomes");
   if (/strateg|engagement|consult/.test(r)) out.push("Head of Strategy", "Director of Professional Services", "Head of Engagement Management");
-  if (!out.length) out.push(`Head of ${role}`, `Director ${role}`);
+  if (/\b(brand|art director|creative|copy)\b/.test(r)) out.push("Head of Brand", "Creative Director", "Chief Marketing Officer", "Head of Design");
+  else if (/design|\bux\b|\bui\b/.test(r)) out.push("Head of Design", "VP Design", "Design Director", "Chief Product Officer");
+  if (/software|engineer|developer|backend|frontend|full.?stack|sde/.test(r) && !/deploy|forward|applied ai|solution/.test(r)) out.push("Engineering Manager", "Head of Engineering", "Director of Engineering");
+  if (/data|machine learning/.test(r) && !out.length) out.push("Head of Data", "Machine Learning Lead", "Director of Data Science");
+  if (/product manager|product management/.test(r)) out.push("Head of Product", "Group Product Manager", "Director of Product");
+  const plain = role.replace(/\b(senior|junior|intern(ship)?|trainee|graduate|new grad)\b/gi, "").replace(/\s+/g, " ").trim();
+  if (!out.length) out.push(`Head of ${plain}`, `Director ${plain}`);
   return [...new Set([...out, "Regional General Manager"])].slice(0, 6);
 }
 
@@ -90,6 +98,9 @@ export function rankPeople(people: FoundPerson[], ctx: { profile: Profile; role:
   }).sort((a, b) => b.score - a.score);
   const hiringManager = managers[0]?.score >= 30 ? managers[0] : null;
 
+  const student = ctx.profile.stage === "student" || ctx.profile.stage === "early";
+  const campus = student ? unique.filter(p => RECRUITER.test(p.title ?? "")).sort((a, b) => Number(/campus|university|early|graduate/i.test(b.title ?? "")) - Number(/campus|university|early|graduate/i.test(a.title ?? "")))[0] : undefined;
+  const recruiter: RankedPerson | null = campus ? { ...strip(campus), score: 40, reasons: [`${campus.title}: runs or works on hiring there`] } : null;
   const founders: RankedPerson[] = unique.filter(p => FOUNDER.test(p.title ?? "")).slice(0, 2).map(p => ({ ...strip(p), score: 50, reasons: [`${p.title}: write only with a problem worth their time`] }));
   const taken = new Set([...managers.slice(0, 3), ...founders].map(p => p.name));
 
@@ -117,7 +128,7 @@ export function rankPeople(people: FoundPerson[], ctx: { profile: Profile; role:
   if (leftOut) notes.push(`${leftOut} ${leftOut === 1 ? "person was" : "people were"} left out for having worked at your current employer.`);
   if (avoid.length && [...managers.slice(0, 3), ...founders, ...referrals].some(r => !unique.find(u => u.name === r.name)?.history)) notes.push(`Some profiles showed no work history: look for ${avoid[0]} on their page before writing.`);
   if (referrals.length && !referrals.some(r => r.connection)) notes.push("Nobody found shares an employer or school with you, so these are warm at best: ask a question before asking for a referral.");
-  return { hiringManager, otherManagers: managers.filter(m => m !== hiringManager).slice(0, 2), founders, referrals, leftOut, notes, madeAt: (ctx.now ?? new Date()).toISOString() };
+  return { hiringManager, otherManagers: managers.filter(m => m !== hiringManager).slice(0, 2), founders, ...(recruiter ? { recruiter } : {}), referrals, leftOut, notes, madeAt: (ctx.now ?? new Date()).toISOString() };
 }
 
 /** LinkedIn people searches for the person to open by hand (the app never fetches LinkedIn). */

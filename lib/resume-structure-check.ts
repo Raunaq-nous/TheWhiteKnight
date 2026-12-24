@@ -11,7 +11,7 @@
 
 import type { Profile } from "./profile";
 import { listProfileBullets } from "./profile-bullets";
-import { RESUME_HEADING_ORDER, rolesNewestFirst, MIN_BUILDS, maximumFor, BUILDS_MAX } from "./resume-structure";
+import { headingOrderFor, headingsFor, layoutFor, rolesNewestFirst, MIN_BUILDS, maximumFor, BUILDS_MAX } from "./resume-structure";
 import { CONSULTING_ENGAGEMENTS_LABEL, AI_BUILDS_LABEL } from "./resume-sublabels";
 import { sameEngagementAcross, isConfirmedSideBuild } from "./project-kind";
 import { repairEmDashes } from "./confidentiality-rules";
@@ -98,14 +98,16 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
   // Data warnings: something in the profile to fix, not a structure failure.
   const warnings: string[] = [];
   const texts = paragraphs.map(p => p.text.trim());
-  const headingSet = new Set(RESUME_HEADING_ORDER);
+  const layout = layoutFor(profile);
+  const ORDER = headingOrderFor(layout), H = headingsFor(layout);
+  const headingSet = new Set(ORDER);
   const headingIdx = texts.map((t, i) => (headingSet.has(t) ? i : -1)).filter(i => i >= 0);
   const headings = headingIdx.map(i => texts[i]);
 
   // Heading order: exactly Part B (a section with no profile data is the only allowed gap).
-  const expected = RESUME_HEADING_ORDER.filter(h => headings.includes(h));
+  const expected = ORDER.filter(h => headings.includes(h));
   if (JSON.stringify(headings) !== JSON.stringify(expected)) errors.push(`heading order ${headings.join(" > ")} is not ${expected.join(" > ")}`);
-  const missing = RESUME_HEADING_ORDER.filter(h => !headings.includes(h) && sectionHasProfileData(h, profile));
+  const missing = ORDER.filter(h => !headings.includes(h) && sectionHasProfileData(h, profile, H));
   if (missing.length) errors.push(`missing section(s) the profile has data for: ${missing.join(", ")}`);
   if (new Set(headings).size !== headings.length) errors.push("a heading appears twice");
 
@@ -167,7 +169,7 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
   });
 
   // Builds: at least three when the profile has three side builds.
-  const buildIdx = section("INDEPENDENT BUILDS").filter(i => paragraphs[i].isBullet);
+  const buildIdx = section(H.builds).filter(i => paragraphs[i].isBullet);
   const builds = buildIdx.length;
   const buildNames = buildIdx.map(i => texts[i].split(":")[0]);
   // Builds come only from projects confirmed as side builds; fewer than 3 confirmed is a DATA warning, not a structure failure.
@@ -177,7 +179,7 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
   if (builds > BUILDS_MAX) errors.push(`${builds} builds (at most ${BUILDS_MAX})`);
 
   // Certifications line.
-  if ((profile.certifications ?? []).some(c => c.name?.trim()) && !section("SKILLS AND CERTIFICATIONS").some(i => texts[i].startsWith("Certifications:"))) {
+  if ((profile.certifications ?? []).some(c => c.name?.trim()) && !section(H.skills).some(i => texts[i].startsWith("Certifications:"))) {
     errors.push("no Certifications line");
   }
 
@@ -200,7 +202,7 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
   const items: SectionItem[] = [
     ...expIdx.filter(i => paragraphs[i].isBullet).map(i => ({ section: "EXPERIENCE", text: texts[i] })),
     ...buildIdx.map(i => { const [name, ...rest] = texts[i].split(": "); return { section: "INDEPENDENT BUILDS", text: rest.join(": ") || texts[i], name }; }),
-    ...section("EDUCATION AND PUBLICATIONS").filter(i => texts[i] && !paragraphs[i].text.includes("\t")).map(i => ({ section: "EDUCATION AND PUBLICATIONS", text: texts[i] })),
+    ...section(H.education).filter(i => texts[i] && !paragraphs[i].text.includes("\t")).map(i => ({ section: "EDUCATION AND PUBLICATIONS", text: texts[i] })),
   ];
   const duplicates = crossSectionDuplicates(items);
   errors.push(...duplicates);
@@ -208,13 +210,13 @@ export function checkResumeStructure(paragraphs: DocxParagraph[], profile: Profi
   return { ok: errors.length === 0, errors, headings, roleLines, bulletsPerRole: roles.map((r, k) => ({ company: r.company, bullets: perRole[k] })), builds, buildNames, duplicates, warnings };
 }
 
-function sectionHasProfileData(heading: string, p: Profile): boolean {
+function sectionHasProfileData(heading: string, p: Profile, H: ReturnType<typeof headingsFor>): boolean {
   switch (heading) {
-    case "EXPERIENCE": return p.experience.some(e => !e.excludeFromResume);
-    case "INDEPENDENT BUILDS": return (p.projects ?? []).some(x => x.description?.trim());
-    case "SECTOR EXPERIENCE": return (p.sectorExperience ?? []).some(s => s.sector?.trim());
-    case "SKILLS AND CERTIFICATIONS": return Object.keys(p.skills ?? {}).length > 0 || (p.certifications ?? []).length > 0;
-    case "EDUCATION AND PUBLICATIONS": return (p.education ?? []).length > 0 || (p.publications ?? []).length > 0;
+    case H.experience: return p.experience.some(e => !e.excludeFromResume);
+    case H.builds: return (p.projects ?? []).some(x => x.description?.trim());
+    case H.sectors: return (p.sectorExperience ?? []).some(s => s.sector?.trim());
+    case H.skills: return Object.keys(p.skills ?? {}).length > 0 || (p.certifications ?? []).length > 0;
+    case H.education: return (p.education ?? []).length > 0 || (p.publications ?? []).length > 0;
     default: return false; // PROFILE is model-written; checked separately
   }
 }

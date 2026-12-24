@@ -90,6 +90,13 @@ export type SkillBuilderResult = {
   recommendedFocus: string;
 };
 
+/** What the third sentence of the profile paragraph is about, for someone other than the owner. */
+function personalThird(p: Profile): string {
+  if (p.stage === "student" || p.stage === "early") return "the strongest thing they have built or done themselves, and what it does";
+  if (p.stage === "lead") return "the team or function they have led and what it shipped";
+  return "the piece of their own work that best fits this job";
+}
+
 export function buildProfileContext(profile: Profile): string {
   // ALL experiences, ALL bullets — never slice
   const expFull = profile.experience.map(e => {
@@ -302,9 +309,9 @@ EMPHASIS FOR THIS KIND OF ROLE (${spec.label}):
 - Language: ${spec.languageConventions}
 
 PROFILE PARAGRAPH ("summary"): exactly three sentences, at most ${SUMMARY_MAX_WORDS} words in total.
-1. Sentence 1: identity framed to this role (${app.role}), ${profile.yearsOfExperience ? `"${profile.yearsOfExperience}" years of experience (use exactly this figure)` : "years of experience"}, and current role (${currentPosition || "the current role"}).
+1. Sentence 1: identity framed to this role (${app.role}), ${profile.yearsOfExperience ? `"${profile.yearsOfExperience}" years of experience (use exactly this figure)` : profile.stage ? "no years figure at all" : "years of experience"}, and current role (${currentPosition || "the current role"}).
 2. Sentence 2: the work, sectors and regions most relevant to this job, the most relevant listed first, stated concretely.
-3. Sentence 3: building and deploying AI tools${venture ? `, and the venture founded (${venture.company})` : ""}.
+3. Sentence 3: ${profile.stage ? personalThird(profile) : "building and deploying AI tools"}${venture ? `, and the venture founded (${venture.company})` : ""}.
 - No meta-commentary about fit or about how past firms "match" this role. No adjectives about the candidate.
 - NEVER use any of these words or phrases (the checker rejects each one, even inside a longer word): "first principles", "approaches every engagement", ${bannedSummaryPhrases().map(p => `"${p}"`).join(", ")}.
 - NEVER a figure (a $, %, or count) that also appears in a bullet. ${summaryFigures.length ? `The bullets already carry these numbers, so none of them may appear in the paragraph: ${summaryFigures.join(", ")}. ` : ""}Only the years claim in sentence 1 may contain a number.
@@ -438,7 +445,7 @@ PROBLEMS: ${input.violations.join("; ")}
 
 RULES:
 - At most 3 sentences and about 60 words.
-- Sentence 1: professional identity framed to the target role (${input.role} at ${input.company}), "${input.yearsClaim}" years of experience, current position (${input.currentPosition}).
+- Sentence 1: professional identity framed to the target role (${input.role} at ${input.company}), ${input.yearsClaim ? `"${input.yearsClaim}" years of experience` : "no years figure"}, current position (${input.currentPosition}).
 - Sentences 2-3: the specific experiences that answer these requirements, stated concretely: ${input.requirements.join("; ") || "(the role's core work)"}.
 - No numbers other than the years of experience. None of these words or phrases: "first principles", "approaches every engagement", ${bannedSummaryPhrases().map(p => `"${p}"`).join(", ")}. No em dashes, no meta-commentary about fit, no JD wording copied wholesale (no run of six words taken from the JD).
 
@@ -491,7 +498,7 @@ ${RESUME_BASE_RULES}
 
 You change only what the instruction asks: the ranking of bullet ids (code selects whole bullets from it, with their exact profile text), the PROFILE paragraph, or the order of builds, sectors and skills. Bullets the current resume shows keep high relevance unless the instruction says otherwise. The structure, headings and page count are fixed; you cannot change them.
 
-PROFILE PARAGRAPH ("summary"): exactly three sentences, at most ${SUMMARY_MAX_WORDS} words: identity, years and current role; the most relevant work, sectors and regions; building and deploying AI tools and the founded venture. No meta-commentary, no em dashes, none of: ${bannedSummaryPhrases().map(p => `"${p}"`).join(", ")}.
+PROFILE PARAGRAPH ("summary"): exactly three sentences, at most ${SUMMARY_MAX_WORDS} words: identity, years and current role; the most relevant work, sectors and regions; ${profile.stage ? personalThird(profile) : "building and deploying AI tools and the founded venture"}. No meta-commentary, no em dashes, none of: ${bannedSummaryPhrases().map(p => `"${p}"`).join(", ")}.
 
 OUTPUT: a single JSON object, exactly this shape:
 {

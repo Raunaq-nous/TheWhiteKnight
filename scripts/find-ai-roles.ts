@@ -9,7 +9,7 @@ import { profileRepo, settingsRepo } from "../lib/server/repositories";
 import { getSeedProfile } from "../lib/profile";
 import { DEFAULT_COMPANY_TARGETS } from "../lib/company-targets";
 import { findAiRoles, runAiRoleSearch, saveAiRoles, withPipeline } from "../lib/server/services/ai-role-search";
-import { AI_ROLE_FAMILY_LABEL } from "../lib/ai-roles";
+import { planFor } from "../lib/server/personal";
 
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 
@@ -20,10 +20,10 @@ async function main() {
   if (save && !profile) throw new Error("--save needs an account with a profile (set ADMIN_EMAIL)");
   const search = save
     ? withPipeline(email, await runAiRoleSearch(email))
-    : (await findAiRoles({ targets: email ? settingsRepo.getCompanyTargets(email) : DEFAULT_COMPANY_TARGETS, profile: profile ?? { ...getSeedProfile(), locationsOpenTo: arg("--places") ?? "" } })).search;
+    : (await findAiRoles({ targets: email ? settingsRepo.getCompanyTargets(email) : DEFAULT_COMPANY_TARGETS, profile: profile ?? { ...getSeedProfile(), locationsOpenTo: arg("--places") ?? "" }, plan: profile ? planFor(email, profile) : null })).search;
   const here = search.roles.filter(r => r.inPlace);
   console.log(`find:ai-roles   ${search.boards.length} boards read, ${search.roles.length} matching roles, ${here.length} in places you are open to`);
-  for (const r of process.argv.includes("--all") ? search.roles : here.slice(0, 60)) console.log(`  ${String(r.fit).padStart(3)}  ${r.company.padEnd(16)} ${r.title.slice(0, 62).padEnd(62)} ${(r.location ?? "").slice(0, 34).padEnd(34)} ${AI_ROLE_FAMILY_LABEL[r.family]}\n       ${r.url}`);
+  for (const r of process.argv.includes("--all") ? search.roles : here.slice(0, 60)) console.log(`  ${String(r.fit).padStart(3)}  ${r.company.padEnd(16)} ${r.title.slice(0, 62).padEnd(62)} ${(r.location ?? "").slice(0, 34).padEnd(34)} ${r.label}\n       ${r.url}`);
   console.log("Boards:"); for (const b of search.boards) console.log(`  ${b.error ? "!" : " "} ${b.company.padEnd(28)} ${b.board.padEnd(40)} ${b.postings} postings, ${b.matched} matched${b.error ? `   ${b.error}` : ""}`);
   if (save) {
     const free = (search.roles as { url: string; company: string; inPlace: boolean; inPipeline?: boolean }[]).filter(r => r.inPlace && !r.inPipeline);

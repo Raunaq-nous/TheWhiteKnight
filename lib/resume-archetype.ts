@@ -29,6 +29,7 @@ export type ResumeArchetype =
   | "product"
   | "ai_ml_engineering"
   | "finance_ib"
+  | "design"
   | "general";
 
 export const RESUME_ARCHETYPE_LABELS: Record<ResumeArchetype, string> = {
@@ -37,6 +38,7 @@ export const RESUME_ARCHETYPE_LABELS: Record<ResumeArchetype, string> = {
   product: "Product Management",
   ai_ml_engineering: "AI / ML / Engineering",
   finance_ib: "Finance / Investment Banking",
+  design: "Design / Brand",
   general: "General",
 };
 
@@ -105,6 +107,14 @@ export const RESUME_SPECS: Record<ResumeArchetype, ResumeSpec> = {
     quantifiedImpactMeaning: "Transaction size ($M/$B), deals executed, valuation methods applied (DCF, LBO, comparables), model complexity.",
     languageConventions: "Formulaic, information-dense, specifics then result.",
   },
+  design: {
+    label: RESUME_ARCHETYPE_LABELS.design,
+    emphasize: "Named work and brands, the brief and the idea, what shipped, team led, and what it changed for the business.",
+    omit: "Lists of software and generic 'creative' language with no named project.",
+    whatScreenersWant: "The portfolio first; then taste shown through named clients and projects, scope of ownership, and people led.",
+    quantifiedImpactMeaning: "Launches, reach, conversion or sales change, brands or campaigns shipped, team size, budgets, awards.",
+    languageConventions: "Plain and specific. Name the project and the role played in it. No superlatives.",
+  },
   general: {
     label: RESUME_ARCHETYPE_LABELS.general,
     emphasize: "Whatever the JD's key requirements call for most directly.",
@@ -122,7 +132,11 @@ export const RESUME_SPECS: Record<ResumeArchetype, ResumeSpec> = {
 const AI_ML_TITLE = /\b(machine learning|\bml\b|\bai\b|software engineer|backend engineer|full[\s-]?stack|data scientist|ml engineer)\b/i;
 const AI_ML_PHRASE = /\b(machine learning|ml engineer|software engineer|backend engineer|full[\s-]?stack|data scientist)\b/i;
 
+const DESIGN_TITLE = /\b(designer|art director|creative director|design (director|lead|manager)|head of (brand )?design|brand (strategist|designer|design))\b/i;
+const NEVER = /(?!)/;
+
 const KEYWORD_RULES: { archetype: ResumeArchetype; pattern: RegExp; titlePattern?: RegExp }[] = [
+  { archetype: "design", pattern: NEVER, titlePattern: DESIGN_TITLE },
   { archetype: "vc_investing", pattern: /\b(venture capital|vc associate|vc analyst|growth equity|investment associate|portfolio (?:company|management)|fund (?:manager|associate)|\bvc\b)\b/i },
   { archetype: "finance_ib", pattern: /\b(investment bank(?:ing)?|m&a|mergers (?:and|&) acquisitions|corporate finance|equity research|ib analyst|\bib\b)\b/i },
   { archetype: "consulting", pattern: /\b(strategy consult(?:ing|ants?)?|management consult(?:ing|ants?)?|consulting services|mckinsey|global strategy consultancy|bcg|boston consulting)\b/i },
@@ -276,11 +290,16 @@ const TARGET_LABEL: Record<TargetArchetypeKey, string> = {
  *      startup roles;
  *   4. no row matches: the profile's own years field, else the legacy 7+.
  */
-export function resolveYearsClaim(profile: Pick<Profile, "yearsOfExperience">, app: Application, archetype: ResumeArchetype): YearsClaim {
+export function resolveYearsClaim(profile: Pick<Profile, "yearsOfExperience" | "stage">, app: Application, archetype: ResumeArchetype): YearsClaim {
   const override = (app.yearsOverride ?? "").trim();
   if (override) return { years: override, source: "override", reason: "your override for this application" };
   const jdText = [app.jdRaw ?? "", ...(app.jdParsed?.keyRequirements ?? [])].join("\n");
-  if (SIX_TO_EIGHT.test(jdText)) return { years: "6-8", source: "jd_band", reason: "the job description states the 6-8 years band" };
+  if (!profile.stage && SIX_TO_EIGHT.test(jdText)) return { years: "6-8", source: "jd_band", reason: "the job description states the 6-8 years band" };
+  // The table and the legacy default describe the owner's career; anyone else gets their own figure or none.
+  if (profile.stage) {
+    const mine = (profile.yearsOfExperience ?? "").trim();
+    return mine && profile.stage !== "student" ? { years: mine, source: "profile", reason: "your profile's years field" } : { years: "", source: "profile", reason: "no years of experience are claimed" };
+  }
   const key = resolveTargetArchetypeKey(app, archetype);
   const configured = key ? CONFIG.yearsByArchetype?.[key] : undefined;
   if (key && configured) {

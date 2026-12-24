@@ -91,7 +91,9 @@ describe("round 3, item 8: only scheduled scans count towards the pause", () => 
     const auto = fs.readFileSync(path.join(__dirname, "../server/services/automation-service.ts"), "utf-8");
     expect(auto).toContain("countTowardsPause: !!opts.scheduled && !opts.dryRun");
     const cron = fs.readFileSync(path.join(__dirname, "../../app/api/cron/automation/route.ts"), "utf-8");
-    expect(cron).toContain("runAutomation(userEmail, new Date(), { scheduled: true })");
+    expect(cron).toContain("runDaily()");
+    const daily = fs.readFileSync(path.join(__dirname, "../server/services/daily-service.ts"), "utf-8");
+    expect(daily).toContain("deps.automation(email, now, { scheduled: true })");
     const probe = fs.readFileSync(path.join(__dirname, "../../scripts/probe-sources.ts"), "utf-8");
     expect(probe).not.toMatch(/scanJobs|record\(/);
   });

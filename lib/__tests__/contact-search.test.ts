@@ -52,7 +52,9 @@ describe("keys: trimmed on save and on read, never taken from the browser", () =
   it("the route ignores keys in the request body and reads the saved settings server-side", () => {
     const route = fs.readFileSync(path.join(__dirname, "../../app/api/contacts/search/route.ts"), "utf-8");
     expect(route).not.toMatch(/body\.(exaApiKey|apolloApiKey)|\{[^}]*exaApiKey[^}]*\}\s*=\s*body/);
-    expect(route).toContain("settingsRepo.getIntegrationSettings(session.email)");
+    expect(route).toContain("withOwnerSearchKeys(session.email)");
+    const service = fs.readFileSync(path.join(__dirname, "../server/services/contact-search-service.ts"), "utf-8");
+    expect(service.slice(service.indexOf("export function withOwnerSearchKeys"))).toContain("settingsRepo.getIntegrationSettings(email)");
     const panel = fs.readFileSync(path.join(__dirname, "../../app/contacts-panel.tsx"), "utf-8");
     expect(panel).not.toMatch(/exaApiKey|apolloApiKey/);
   });

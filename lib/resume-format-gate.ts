@@ -24,7 +24,7 @@
 
 import { ResumeContent } from "./resume-schema";
 import { OUTCOME_MARKER_PATTERN } from "./resume-budget";
-import { buildResumePlan, RESUME_HEADING_ORDER } from "./resume-structure";
+import { buildResumePlan, headingOrderFor } from "./resume-structure";
 
 export type FormatGateSeverity = "hard" | "warn";
 export type FormatGateViolation = { location: string; reason: string; severity: FormatGateSeverity };
@@ -153,10 +153,11 @@ export function runFormatGate(content: ResumeContent): FormatGateResult {
 
   // Structure: the headings this content renders must be the Part B headings, in the one order.
   const headings = buildResumePlan(content).filter(n => n.kind === "heading").map(n => (n as { text: string }).text);
+  const order = headingOrderFor(content.layout);
   let at = -1;
   for (const h of headings) {
-    const i = RESUME_HEADING_ORDER.indexOf(h);
-    if (i <= at) hardFailures.push({ location: "structure", reason: `heading "${h}" is not one of ${RESUME_HEADING_ORDER.join(", ")} in that order`, severity: "hard" });
+    const i = order.indexOf(h);
+    if (i <= at) hardFailures.push({ location: "structure", reason: `heading "${h}" is not one of ${order.join(", ")} in that order`, severity: "hard" });
     at = Math.max(at, i);
   }
 

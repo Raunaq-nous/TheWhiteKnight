@@ -5,6 +5,7 @@ import { AFScoreResultSchema } from "../../schemas";
 import { computeGlobalScore, deriveRecommendation } from "../../scoring-weights";
 import type { Profile } from "../../profile";
 import { assessTrackFit, assignmentFromFit, trackLabel } from "../../track-fit";
+import { isPersonal } from "../../career-plan";
 import { OFF_TRACK, type TrackAssignment } from "../../career-tracks";
 
 export type ScoreJobInput = {
@@ -67,7 +68,8 @@ export async function scoreJob(input: ScoreJobInput): Promise<ScoreJobOutput> {
 
   // Does the job fit a career track? By the same rules as the saved label, so the score and the job agree.
   const track = assignmentFromFit(assessTrackFit({ role, jdRaw: jdText, jdParsed: result.jdParsed as { keywords?: string[] } | null }));
-  const trackNote = track.id === OFF_TRACK
+  // Career tracks describe the owner's search; for anyone else the plan's buckets say what fits.
+  const trackNote = isPersonal(profile) ? "" : track.id === OFF_TRACK
     ? `Off-track: ${track.why}. The resume uses the general archetype.`
     : `Career track: ${trackLabel(track)} (confidence ${track.confidence}).`;
 
