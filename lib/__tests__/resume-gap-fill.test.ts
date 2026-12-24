@@ -12,19 +12,18 @@ function baseResumeContent(overrides: Partial<ResumeContent> = {}): ResumeConten
     name: "Jordan Lee",
     contactLine: "jordan@example.com | 555-0100",
     summary: "",
-    sectionOrder: "experience-first",
     experience: [
       {
         company: "Global Strategy Consultancy",
         role: "Consultant",
         tenure: "2020 - Present",
         location: "",
-        bullets: [{ text: "Led capital project reviews", priority: 1 }],
+        bullets: [{ sourceBulletId: "b-led", text: "Led capital project reviews", priority: 1 }],
       },
     ],
     education: [],
     skills: [],
-    projects: [{ name: "Cost Tracker", description: "Built a capital spend dashboard" }],
+    projects: [{ sourceBulletId: "p-cost", name: "Cost Tracker", description: "Built a capital spend dashboard" }],
     ...overrides,
   };
 }
@@ -62,8 +61,8 @@ describe("injectGapAnswerIntoResume — experience", () => {
   it("only injects into the FIRST matching entry, not every entry", () => {
     const content = baseResumeContent({
       experience: [
-        { company: "Global Strategy Consultancy", role: "Consultant", tenure: "2020", location: "", bullets: [{ text: "A", priority: 1 }] },
-        { company: "Global Strategy Consultancy Capital", role: "Analyst", tenure: "2018", location: "", bullets: [{ text: "B", priority: 1 }] },
+        { company: "Global Strategy Consultancy", role: "Consultant", tenure: "2020", location: "", bullets: [{ sourceBulletId: "b-a", text: "A", priority: 1 }] },
+        { company: "Global Strategy Consultancy Capital", role: "Analyst", tenure: "2018", location: "", bullets: [{ sourceBulletId: "b-b", text: "B", priority: 1 }] },
       ],
     });
     const { content: next } = injectGapAnswerIntoResume(content, "experience", "Global Strategy Consultancy", "New detail");

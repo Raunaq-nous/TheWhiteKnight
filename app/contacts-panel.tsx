@@ -27,10 +27,10 @@ type ContactCard = {
 };
 
 const SEARCH_LABELS: Record<SearchType, string> = {
-  hiring_manager: "HIRING MANAGER",
-  referral_candidate: "REFERRAL",
+  hiring_manager: "Hiring manager",
+  referral_candidate: "Referral",
   ceo: "CEO",
-  executive: "EXECUTIVE",
+  executive: "Executive",
 };
 
 export function ContactsPanel({ app, profile, onClose }: { app: Application; profile: Profile; onClose: () => void }) {
@@ -125,120 +125,53 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
     }
   };
 
+  const draft = (c: ContactCard, key: string, action: "dm" | "referral" | "outreach" | "ceo-email", label: string) => (
+    <button className="btn small" onClick={() => saveAndDraft(c, action)} disabled={!!drafting}>{drafting === `${key}-${action}` ? "Writing..." : label}</button>
+  );
+
   return (
-    <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <div className="label" style={{ color: "var(--accent)" }}>FIND CONTACTS AT {app.company.toUpperCase()}</div>
-        <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={onClose}>CLOSE</button>
+    <section className="panel pad on stack">
+      <div className="line apart"><h2>Who can open the door at {app.company}?</h2><button className="btn small" onClick={onClose}>Close</button></div>
+      <div className="line apart">
+        <div className="chips">
+          {(Object.keys(SEARCH_LABELS) as SearchType[]).map(t => <button key={t} className="chip" aria-pressed={searchType === t} onClick={() => setSearchType(t)}>{SEARCH_LABELS[t]}</button>)}
+        </div>
+        <button className="btn main" onClick={search} disabled={loading}>{loading ? "Searching..." : "Search"}</button>
       </div>
-
       <OutreachStudio app={app} profile={profile} onDraft={(c, action, as, forApp) => saveAndDraft(c, action, as, forApp)} />
-
-      <div className="label" style={{ margin: "20px 0 8px" }}>SEARCH FOR SOMEONE ELSE</div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-        {(["hiring_manager", "referral_candidate", "ceo", "executive"] as SearchType[]).map(t => (
-          <button
-            key={t}
-            className="btn"
-            onClick={() => setSearchType(t)}
-            style={{
-              fontSize: "0.625rem",
-              padding: "5px 10px",
-              borderColor: searchType === t ? "var(--accent)" : "var(--border)",
-              color: searchType === t ? "var(--accent)" : "var(--text-secondary)",
-            }}
-          >
-            {SEARCH_LABELS[t]}
-          </button>
-        ))}
-        <button className="btn btn-primary" onClick={search} disabled={loading} style={{ marginLeft: "auto" }}>
-          {loading ? "SEARCHING..." : "SEARCH"}
-        </button>
-      </div>
-
-      {error && <div style={{ color: "var(--error)", fontSize: "0.75rem", fontFamily: "var(--font-mono)", marginBottom: 8 }}>{error}</div>}
+      {error && <p className="say bad" role="alert">{error}</p>}
       <EvaluationPanel evaluation={lastEvaluation} />
-
       {results.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 500, overflowY: "auto" }}>
-          {results.map((c, i) => {
-            const cardKey = c.linkedinUrl ?? c.email ?? `${c.name}-${i}`;
-            const isSaved = savedIds.has(cardKey);
-            return (
-              <div key={cardKey} style={{ border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: 12, background: "var(--bg-primary)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: "0.8125rem", color: "var(--text-primary)", fontWeight: 500 }}>{c.name}</div>
-                    {c.title && <div style={{ fontSize: "0.7rem", color: "var(--text-secondary)" }}>{c.title}</div>}
-                    {c.location && <div style={{ fontSize: "0.65rem", color: "var(--text-tertiary)" }}>{c.location}</div>}
+        <>
+          <ul className="rows scroll">
+            {results.map((c, i) => {
+              const key = c.linkedinUrl ?? c.email ?? c.name;
+              return (
+                <li key={`${key}-${i}`}>
+                  <div className="grow stack tight">
+                    <div className="line apart start">
+                      <div><h3>{c.name}</h3>{c.title && <p>{c.title}</p>}{c.location && <small>{c.location}</small>}</div>
+                      <span className="line"><span className={`tag ${c.confidence === "high" ? "is-good" : ""}`}>{c.confidence} confidence</span><span className="tag">{c.source}</span></span>
+                    </div>
+                    {c.snippet && <p className="fine">{c.snippet}</p>}
+                    <div className="line">
+                      {c.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noopener noreferrer">LinkedIn</a>}
+                      {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+                      {savedIds.has(key) && <span className="is-good">Saved</span>}
+                    </div>
+                    <div className="line">
+                      {(searchType === "hiring_manager" || searchType === "executive") && <>{draft(c, key, "outreach", "Draft email")}{draft(c, key, "dm", "Draft DM")}</>}
+                      {searchType === "referral_candidate" && draft(c, key, "referral", "Draft referral DM")}
+                      {searchType === "ceo" && draft(c, key, "ceo-email", "Draft CEO cold email")}
+                    </div>
                   </div>
-                  <div style={{ display: "flex", gap: 4 }}>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5rem", color: c.confidence === "high" ? "var(--success)" : c.confidence === "medium" ? "var(--accent)" : "var(--text-tertiary)", border: "1px solid currentColor", padding: "2px 5px", borderRadius: 3 }}>{c.confidence.toUpperCase()}</span>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5rem", color: "var(--text-tertiary)", border: "1px solid var(--border)", padding: "2px 5px", borderRadius: 3 }}>{c.source.toUpperCase()}</span>
-                  </div>
-                </div>
-                {c.snippet && <div style={{ fontSize: "0.65rem", color: "var(--text-tertiary)", lineHeight: 1.4, marginBottom: 8 }}>{c.snippet}</div>}
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                  {c.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noopener noreferrer" style={smallLink}>LINKEDIN ↗</a>}
-                  {c.email && <a href={`mailto:${c.email}`} style={smallLink}>{c.email}</a>}
-                  {isSaved && <span style={{ fontSize: "0.5rem", color: "var(--success)", fontFamily: "var(--font-mono)" }}>✓ SAVED</span>}
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
-                  {searchType === "hiring_manager" && (
-                    <>
-                      <button className="btn" onClick={() => saveAndDraft(c, "outreach")} disabled={!!drafting} style={draftBtn}>
-                        {drafting === `${cardKey}-outreach` ? "DRAFTING..." : "DRAFT EMAIL"}
-                      </button>
-                      <button className="btn" onClick={() => saveAndDraft(c, "dm")} disabled={!!drafting} style={draftBtn}>
-                        {drafting === `${cardKey}-dm` ? "DRAFTING..." : "DRAFT DM"}
-                      </button>
-                    </>
-                  )}
-                  {searchType === "referral_candidate" && (
-                    <button className="btn" onClick={() => saveAndDraft(c, "referral")} disabled={!!drafting} style={draftBtn}>
-                      {drafting === `${cardKey}-referral` ? "DRAFTING..." : "DRAFT REFERRAL DM"}
-                    </button>
-                  )}
-                  {searchType === "ceo" && (
-                    <button className="btn" onClick={() => saveAndDraft(c, "ceo-email")} disabled={!!drafting} style={{ ...draftBtn, borderColor: "var(--error)", color: "var(--error)" }}>
-                      {drafting === `${cardKey}-ceo-email` ? "DRAFTING..." : "DRAFT CEO COLD EMAIL"}
-                    </button>
-                  )}
-                  {searchType === "executive" && (
-                    <>
-                      <button className="btn" onClick={() => saveAndDraft(c, "outreach")} disabled={!!drafting} style={draftBtn}>
-                        {drafting === `${cardKey}-outreach` ? "DRAFTING..." : "DRAFT EMAIL"}
-                      </button>
-                      <button className="btn" onClick={() => saveAndDraft(c, "dm")} disabled={!!drafting} style={draftBtn}>DRAFT DM</button>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="fine">Drafts wait in your inbox, top right. Read them and send them from there.</p>
+        </>
       )}
-
-      {results.length > 0 && (
-        <div style={{ marginTop: 12, fontSize: "0.625rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
-          Drafted messages appear in your INBOX (top right). Review and send from there.
-        </div>
-      )}
-    </div>
+    </section>
   );
 }
-
-const smallLink: React.CSSProperties = {
-  fontSize: "0.5rem",
-  color: "var(--accent)",
-  textDecoration: "none",
-  fontFamily: "var(--font-mono)",
-  border: "1px solid var(--border)",
-  padding: "2px 6px",
-  borderRadius: 3,
-};
-
-const draftBtn: React.CSSProperties = {
-  fontSize: "0.625rem",
-  padding: "4px 10px",
-};

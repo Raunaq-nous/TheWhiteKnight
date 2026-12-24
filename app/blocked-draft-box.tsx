@@ -33,14 +33,14 @@ export function BlockedDraftBox({ app, onChanged }: { app: Application; onChange
   return (
     <div style={{ background: "var(--surface)", border: "1px solid var(--error, #e55)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
       <div className="label" style={{ color: "var(--error, #e55)", marginBottom: 6 }}>{blocked.kind.toUpperCase()} NOT STAGED: CONFIDENTIALITY</div>
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-secondary)", marginBottom: 8 }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text-secondary)", marginBottom: 8 }}>
         {blocked.reason}{blocked.terms.length ? ` Term(s): ${blocked.terms.join(", ")}.` : ""}
       </div>
       <textarea value={text} onChange={e => setText(e.target.value)} rows={10}
-        style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", borderRadius: 4 }} />
-      {error && <div style={{ color: "var(--error, #e55)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", marginTop: 6 }}>{error}</div>}
-      <button className="btn btn-primary" style={{ marginTop: 8, fontSize: "0.75rem", padding: "6px 14px" }} disabled={busy || !text.trim()} onClick={restage}>
-        {busy ? "CHECKING..." : "RE-STAGE FOR APPROVAL"}
+        style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "1rem", borderRadius: 4 }} />
+      {error && <div style={{ color: "var(--error, #e55)", fontFamily: "var(--font-mono)", fontSize: "0.9rem", marginTop: 6 }}>{error}</div>}
+      <button className="btn btn-primary" style={{ marginTop: 8, fontSize: "0.9rem", padding: "6px 14px" }} disabled={busy || !text.trim()} onClick={restage}>
+        {busy ? "Checking..." : "Re-stage for approval"}
       </button>
     </div>
   );

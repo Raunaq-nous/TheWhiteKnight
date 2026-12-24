@@ -20,7 +20,7 @@ export function TrackBadge({ track, compact = false }: { track: Pick<TrackAssign
       title={title}
       style={{ border: `1px solid ${off ? "var(--error, #e55)" : "var(--border)"}`, color: off ? "var(--error, #e55)" : "var(--text-secondary)", padding: "1px 6px", borderRadius: "var(--radius)", whiteSpace: "nowrap" }}
     >
-      {off ? "OFF-TRACK" : trackLabel(track).toUpperCase()}
+      {off ? "Off-track" : trackLabel(track).toUpperCase()}
     </span>
   );
 }

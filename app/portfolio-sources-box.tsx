@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 type View = { builtIn: boolean; website: string; github: string; pdfName: string; owner: boolean };
 const field = { width: "100%", padding: "8px 10px", background: "transparent", border: "1px solid var(--border)", borderRadius: "var(--radius)" } as const;
-const mono = { fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--text-tertiary)" } as const;
+const mono = { fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text-tertiary)" } as const;
 
 /** Where this person's work is read from: their website, GitHub or a PDF. */
 export function PortfolioSourcesBox({ onRead }: { onRead: () => void }) {
@@ -35,16 +35,16 @@ export function PortfolioSourcesBox({ onRead }: { onRead: () => void }) {
   };
   return (
     <section style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
-      <div className="label" style={{ marginBottom: 10 }}>WHERE YOUR WORK IS</div>
+      <div className="label" style={{ marginBottom: 10 }}>Where your work is</div>
       {v.builtIn && <p style={{ ...mono, marginBottom: 10 }}>Your portfolio and SpurLabs sites are already connected. Anything here is added to them.</p>}
       <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", marginBottom: 12 }}>
-        <label><span style={mono}>WEBSITE</span><input style={field} value={v.website} onChange={e => setV({ ...v, website: e.target.value })} placeholder="yourname.com" autoCapitalize="none" /></label>
-        <label><span style={mono}>GITHUB USER NAME</span><input style={field} value={v.github} onChange={e => setV({ ...v, github: e.target.value })} placeholder="yourname" autoCapitalize="none" /></label>
+        <label><span style={mono}>Website</span><input style={field} value={v.website} onChange={e => setV({ ...v, website: e.target.value })} placeholder="yourname.com" autoCapitalize="none" /></label>
+        <label><span style={mono}>GitHub user name</span><input style={field} value={v.github} onChange={e => setV({ ...v, github: e.target.value })} placeholder="yourname" autoCapitalize="none" /></label>
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <button className="btn btn-primary" onClick={() => save()} disabled={busy}>{busy ? "READING..." : "SAVE AND READ"}</button>
-        <label className="btn" style={{ cursor: "pointer" }}>{v.pdfName ? "REPLACE PDF" : "ADD A PDF"}<input type="file" accept="application/pdf,.pdf" onChange={e => { void pdf(e.target.files?.[0]); e.target.value = ""; }} disabled={busy} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} /></label>
-        {v.pdfName && <><span style={mono}>{v.pdfName}</span><button className="btn" onClick={() => save({ removePdf: true })} disabled={busy}>REMOVE PDF</button></>}
+        <button className="btn btn-primary" onClick={() => save()} disabled={busy}>{busy ? "Reading..." : "Save and read"}</button>
+        <label className="btn" style={{ cursor: "pointer" }}>{v.pdfName ? "Replace PDF" : "Add a PDF"}<input type="file" accept="application/pdf,.pdf" onChange={e => { void pdf(e.target.files?.[0]); e.target.value = ""; }} disabled={busy} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} /></label>
+        {v.pdfName && <><span style={mono}>{v.pdfName}</span><button className="btn" onClick={() => save({ removePdf: true })} disabled={busy}>Remove PDF</button></>}
       </div>
       {msg.map(m => <div key={m} role="status" style={{ ...mono, marginTop: 8 }}>{m}</div>)}
     </section>

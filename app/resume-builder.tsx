@@ -233,28 +233,28 @@ export function ResumeBuilder({
     <div style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.6)", overflow: "auto", padding: "24px 0" }}>
       <div style={{ maxWidth: 820, margin: "0 auto", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <div className="section-title">RESUME BUILDER — {app.company} · {app.role}</div>
-          <button className="btn" style={{ fontSize: "0.75rem" }} onClick={onClose}>CLOSE</button>
+          <div className="section-title">Resume for {app.company} · {app.role}</div>
+          <button className="btn" style={{ fontSize: "0.9rem" }} onClick={onClose}>Close</button>
         </div>
 
-        {error && <div style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.8rem", marginBottom: 16 }}>{error}</div>}
+        {error && <div style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "1rem", marginBottom: 16 }}>{error}</div>}
 
         {/* Step 1: JD Requirement Map */}
         <div style={{ marginBottom: 24 }}>
-          <div className="label" style={{ marginBottom: 8, color: "var(--accent)" }}>JD REQUIREMENT MAP</div>
+          <div className="label" style={{ marginBottom: 8, color: "var(--accent)" }}>JD requirement map</div>
           {requirements.length === 0 && phase === "map" && !error && (
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "var(--text-tertiary)" }}>Analyzing JD against your profile...</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-tertiary)" }}>Analyzing JD against your profile...</div>
           )}
           {requirements.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {liveCoverage.map(req => (
-                <div key={req.requirement} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontFamily: "var(--font-mono)", fontSize: "0.75rem", borderBottom: "1px solid var(--border-light)", paddingBottom: 6 }}>
-                  <span style={{ color: RATING_COLOR[req.liveRating], fontWeight: 700, minWidth: 60, textTransform: "uppercase" }}>{req.liveRating}</span>
+                <div key={req.requirement} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontFamily: "var(--font-mono)", fontSize: "0.9rem", borderBottom: "1px solid var(--border-light)", paddingBottom: 6 }}>
+                  <span style={{ color: RATING_COLOR[req.liveRating], fontWeight: 700, minWidth: 60,  }}>{req.liveRating}</span>
                   <div style={{ flex: 1 }}>
                     <div style={{ color: "var(--text-primary)" }}>{req.requirement}{req.status === "removed_by_user" && <span style={{ color: "var(--error)" }}>: you unchecked its evidence</span>}{req.status === "left_out_by_system" && <span style={{ color: "var(--accent)" }}>: left out for relevance or space</span>}</div>
-                    {req.evidence && <div style={{ color: "var(--text-tertiary)", fontSize: "0.6875rem", marginTop: 2 }}>{req.evidence.sourceId}: "{req.evidence.bulletText}"</div>}
+                    {req.evidence && <div style={{ color: "var(--text-tertiary)", fontSize: "0.9rem", marginTop: 2 }}>{req.evidence.sourceId}: "{req.evidence.bulletText}"</div>}
                     {req.terminologyMismatch && (
-                      <div style={{ color: "var(--accent)", fontSize: "0.6875rem", marginTop: 2 }}>
+                      <div style={{ color: "var(--accent)", fontSize: "0.9rem", marginTop: 2 }}>
                         DIFFERENT WORDING: JD says "{req.terminologyMismatch.jdTerm}", your profile says "{req.terminologyMismatch.profileTerm}"
                       </div>
                     )}
@@ -264,16 +264,16 @@ export function ResumeBuilder({
             </div>
           )}
           {requirements.length > 0 && phase === "map" && (
-            <button className="btn btn-primary" style={{ marginTop: 16, padding: "8px 16px" }} onClick={buildDraft}>GENERATE DRAFT</button>
+            <button className="btn btn-primary" style={{ marginTop: 16, padding: "8px 16px" }} onClick={buildDraft}>Generate draft</button>
           )}
-          {phase === "drafting" && <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "var(--accent)", marginTop: 12 }}>Drafting resume...</div>}
+          {phase === "drafting" && <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--accent)", marginTop: 12 }}>Drafting resume...</div>}
         </div>
 
         {/* Confidentiality: what was left out or repaired, and why. */}
         {draft && confidentiality && (confidentiality.excluded.length > 0 || confidentiality.emDashRepairs.length > 0 || confidentiality.blocking.length > 0) && (
-          <div style={{ marginBottom: 24, background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 14, fontFamily: "var(--font-mono)", fontSize: "0.75rem", lineHeight: 1.5 }}>
+          <div style={{ marginBottom: 24, background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 14, fontFamily: "var(--font-mono)", fontSize: "0.9rem", lineHeight: 1.5 }}>
             <div className="label" style={{ color: confidentiality.blocking.length ? "var(--error)" : "var(--accent)", marginBottom: 6 }}>
-              CONFIDENTIALITY: {confidentiality.status === "ok" ? "OK" : confidentiality.status}
+              Confidentiality: {confidentiality.status === "ok" ? "OK" : confidentiality.status}
             </div>
             {confidentiality.excluded.map((x, i) => (
               <div key={`x${i}`} style={{ color: "var(--text-secondary)" }}>
@@ -293,36 +293,36 @@ export function ResumeBuilder({
         {draft && (
           <div style={{ marginBottom: 24, background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <div className="label" style={{ color: "var(--accent)" }}>ADVERSARIAL SCORE — HIRING SIDE</div>
+              <div className="label" style={{ color: "var(--accent)" }}>How the hiring side would see it</div>
               {auditPhase !== "loading" && (
-                <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 8px" }} onClick={() => runAudit(draft, archetype)}>RE-SCORE</button>
+                <button className="btn small" onClick={() => runAudit(draft, archetype)}>Re-score</button>
               )}
             </div>
 
             {auditPhase === "loading" && (
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "var(--text-tertiary)" }}>Scoring like a skeptical screener would...</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-tertiary)" }}>Scoring like a skeptical screener would...</div>
             )}
             {auditPhase === "error" && (
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "var(--error)" }}>{auditError}</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--error)" }}>{auditError}</div>
             )}
 
             {audit && auditPhase === "done" && (
               <div>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 10 }}>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: "1.75rem", fontWeight: 700, color: VERDICT_COLOR[audit.verdict] }}>{audit.overallScore}/10</span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", color: VERDICT_COLOR[audit.verdict] }}>{audit.verdict.replace(/_/g, " ")}</span>
-                  {atsReadable === false && <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--error)" }}>ATS PARSE ISSUES FOUND</span>}
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", fontWeight: 700, color: VERDICT_COLOR[audit.verdict] }}>{audit.verdict.replace(/_/g, " ")}</span>
+                  {atsReadable === false && <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--error)" }}>ATS parse issues found</span>}
                 </div>
 
-                <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-secondary)", marginBottom: 12, lineHeight: 1.5 }}>{audit.summary}</p>
+                <p style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-secondary)", marginBottom: 12, lineHeight: 1.5 }}>{audit.summary}</p>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
                   {audit.categories.map(c => (
-                    <div key={c.category} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontFamily: "var(--font-mono)", fontSize: "0.75rem", borderBottom: "1px solid var(--border-light)", paddingBottom: 6 }}>
+                    <div key={c.category} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontFamily: "var(--font-mono)", fontSize: "0.9rem", borderBottom: "1px solid var(--border-light)", paddingBottom: 6 }}>
                       <span style={{ minWidth: 32, fontWeight: 700, color: c.score >= 4 ? "var(--success)" : c.score >= 3 ? "var(--accent)" : "var(--error)" }}>{c.score}/5</span>
                       <div style={{ flex: 1 }}>
                         <div style={{ color: "var(--text-primary)" }}>{c.label}</div>
-                        {c.evidence.length > 0 && <div style={{ color: "var(--text-tertiary)", fontSize: "0.6875rem", marginTop: 2 }}>{c.evidence.join(" · ")}</div>}
+                        {c.evidence.length > 0 && <div style={{ color: "var(--text-tertiary)", fontSize: "0.9rem", marginTop: 2 }}>{c.evidence.join(" · ")}</div>}
                       </div>
                     </div>
                   ))}
@@ -330,11 +330,11 @@ export function ResumeBuilder({
 
                 {audit.deductions.length > 0 && (
                   <div style={{ marginBottom: 12 }}>
-                    <div className="label" style={{ fontSize: "0.625rem", color: "var(--error)", marginBottom: 6 }}>DEDUCTIONS</div>
+                    <div className="label" style={{ fontSize: "0.9rem", color: "var(--error)", marginBottom: 6 }}>Deductions</div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                       {audit.deductions.map((d, i) => (
-                        <div key={i} style={{ display: "flex", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>
-                          <span style={{ color: SEVERITY_COLOR[d.severity], textTransform: "uppercase", minWidth: 46 }}>{d.severity}</span>
+                        <div key={i} style={{ display: "flex", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.9rem" }}>
+                          <span style={{ color: SEVERITY_COLOR[d.severity], minWidth: 46 }}>{d.severity}</span>
                           <span style={{ color: "var(--text-secondary)" }}>{d.detail}</span>
                         </div>
                       ))}
@@ -344,10 +344,10 @@ export function ResumeBuilder({
 
                 {audit.bonusPoints.length > 0 && (
                   <div>
-                    <div className="label" style={{ fontSize: "0.625rem", color: "var(--success)", marginBottom: 6 }}>BONUS POINTS</div>
+                    <div className="label" style={{ fontSize: "0.9rem", color: "var(--success)", marginBottom: 6 }}>Bonus points</div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                       {audit.bonusPoints.map((b, i) => (
-                        <div key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                        <div key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text-secondary)" }}>
                           <span style={{ color: "var(--success)", fontWeight: 700 }}>{b.reason}:</span> {b.detail}
                         </div>
                       ))}
@@ -362,15 +362,15 @@ export function ResumeBuilder({
         {/* Step 4: gaps needing a targeted question — shown from the start for weak/none, and live for anything that just lost coverage */}
         {needsAttention.length > 0 && (
           <div style={{ marginBottom: 24, background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 14 }}>
-            <div className="label" style={{ marginBottom: 8, color: "var(--error)" }}>NEEDS ATTENTION</div>
+            <div className="label" style={{ marginBottom: 8, color: "var(--error)" }}>Needs attention</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {needsAttention.map(req => (
                 <div key={req.requirement}>
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-primary)", marginBottom: 6 }}>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-primary)", marginBottom: 6 }}>
                     {coverageMessage(req, app.jdRaw)}
                   </div>
                   {req.status === "left_out_by_system" && req.addBackId && (
-                    <button className="btn" style={{ fontSize: "0.75rem", padding: "6px 12px" }} disabled={!draft} onClick={() => addBack(req)}>ADD IT BACK</button>
+                    <button className="btn small" disabled={!draft} onClick={() => addBack(req)}>Add it back</button>
                   )}
                   {req.status === "not_in_profile" && (
                   <div style={{ display: "flex", gap: 8 }}>
@@ -379,15 +379,15 @@ export function ResumeBuilder({
                       value={answers[req.requirement] ?? ""}
                       onChange={e => setAnswers(prev => ({ ...prev, [req.requirement]: e.target.value }))}
                       placeholder="Your answer..."
-                      style={{ flex: 1, padding: 8, background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", borderRadius: 4 }}
+                      style={{ flex: 1, padding: 8, background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "1rem", borderRadius: 4 }}
                     />
                     <button
                       className="btn btn-primary"
-                      style={{ fontSize: "0.75rem", padding: "6px 12px" }}
+                      style={{ fontSize: "0.9rem", padding: "6px 12px" }}
                       disabled={submitting === req.requirement || !answers[req.requirement]?.trim() || !draft}
                       onClick={() => submitAnswer(req)}
                     >
-                      {submitting === req.requirement ? "ADDING..." : "ADD & RECHECK"}
+                      {submitting === req.requirement ? "Adding..." : "Add & recheck"}
                     </button>
                   </div>
                   )}
@@ -400,19 +400,19 @@ export function ResumeBuilder({
         {/* Step 2/3: checkbox draft */}
         {draft && checked && applied && (
           <div style={{ marginBottom: 24 }}>
-            <div className="label" style={{ marginBottom: 8, color: "var(--accent)" }}>DRAFT: UNCHECK A BULLET OR BUILD TO EXCLUDE IT</div>
+            <div className="label" style={{ marginBottom: 8, color: "var(--accent)" }}>Draft: uncheck a bullet or build to exclude it</div>
 
-            <div style={{ marginBottom: 6, fontFamily: "var(--font-mono)", fontSize: "0.8125rem" }}>
-              PROFILE: {draft.summary}
+            <div style={{ marginBottom: 6, fontFamily: "var(--font-mono)", fontSize: "1rem" }}>
+              Profile: {draft.summary}
             </div>
 
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", fontWeight: 700 }}>EXPERIENCE</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", fontWeight: 700 }}>Experience</div>
               {draft.experience.map((e, entryIdx) => (
                 <div key={entryIdx} style={{ paddingLeft: 24, marginBottom: 6 }}>
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)" }}>{e.company} | {e.role}</div>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", fontWeight: 700, color: "var(--text-secondary)" }}>{e.company} | {e.role}</div>
                   {e.bullets.map((b, bulletIdx) => (
-                    <label key={b.sourceBulletId || bulletIdx} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem", paddingLeft: 8 }}>
+                    <label key={b.sourceBulletId || bulletIdx} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.9rem", paddingLeft: 8 }}>
                       <input type="checkbox" checked={checked.experience[entryIdx]?.[bulletIdx] ?? true} onChange={() => toggleBullet(entryIdx, bulletIdx)} />
                       {b.text.replace(/\*\*/g, "")}
                     </label>
@@ -423,10 +423,10 @@ export function ResumeBuilder({
 
             {(draft.projects?.length ?? 0) > 0 && (
               <div style={{ marginBottom: 10 }}>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", fontWeight: 700 }}>INDEPENDENT BUILDS</div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", fontWeight: 700 }}>Independent builds</div>
                 <div style={{ paddingLeft: 24 }}>
                   {(draft.projects ?? []).map((p, i) => (
-                    <label key={`pr-${i}`} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>
+                    <label key={`pr-${i}`} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-mono)", fontSize: "0.9rem" }}>
                       <input type="checkbox" checked={checked.projects[i] ?? true} onChange={() => toggleProject(i)} />
                       {p.name}: {p.description}
                     </label>
@@ -435,12 +435,12 @@ export function ResumeBuilder({
               </div>
             )}
 
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text-tertiary)" }}>
               Sector experience, skills and education always render; the structure is fixed.
             </div>
 
             <button className="btn btn-primary" style={{ marginTop: 16, padding: "10px 20px", width: "100%" }} onClick={handleConfirm}>
-              CONFIRM & GENERATE PDF
+              Confirm & generate PDF
             </button>
           </div>
         )}

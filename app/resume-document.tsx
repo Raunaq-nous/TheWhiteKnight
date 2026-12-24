@@ -247,11 +247,11 @@ export function ResumeExportView({
         gap: 10, padding: "10px 16px", background: "#2d2f31", boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
       }}>
         <button onClick={handleExport} className="btn btn-primary" style={{ fontSize: "0.75rem" }} disabled={exportState === "exporting"}>
-          {exportState === "exporting" ? "GENERATING DOCX + PDF..." : "EXPORT DOCX + PDF"}
+          {exportState === "exporting" ? "Generating DOCX + PDF..." : "Export DOCX + PDF"}
         </button>
         {exportState === "done" && pageCount !== null && (
           <span style={{ color: "#8fd19e", fontFamily: "var(--font-mono)", fontSize: "0.7rem", alignSelf: "center" }}>
-            MEASURED: {pageCount} PAGE{pageCount === 1 ? "" : "S"}
+            Measured: {pageCount} PAGE{pageCount === 1 ? "" : "S"}
             {pageCount === 2 && pageTwoFillPercent !== null && ` — PAGE 2 ~${pageTwoFillPercent}% FULL`}
           </span>
         )}
@@ -265,13 +265,13 @@ export function ResumeExportView({
             {exportError}
           </span>
         )}
-        <button onClick={onClose} className="btn" style={{ fontSize: "0.75rem" }}>CLOSE</button>
+        <button onClick={onClose} className="btn" style={{ fontSize: "0.75rem" }}>Close</button>
       </div>
 
       {exportState === "done" && warnings.length > 0 && (
         <div style={{ maxWidth: 700, margin: "16px auto 0", background: "var(--surface, #2d2f31)", border: "1px solid var(--border, #444)", borderRadius: "var(--radius, 6px)", padding: 14 }}>
           <div className="label" style={{ color: "var(--accent, #e8b339)", marginBottom: 8, fontSize: "0.625rem" }}>
-            EXPORTED WITH {warnings.length} WARNING{warnings.length === 1 ? "" : "S"} — DOCUMENT IS STILL YOURS TO SEND
+            Exported with {warnings.length} WARNING{warnings.length === 1 ? "" : "S"} — DOCUMENT IS STILL YOURS TO SEND
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: outcomeWarnings.length > 0 ? 14 : 0 }}>
             {warnings.map((w, i) => (
@@ -310,7 +310,7 @@ export function ResumeExportView({
                             disabled={submittingKey === key || !answers[key]?.trim()}
                             onClick={() => submitOutcomeAnswer(w)}
                           >
-                            {submittingKey === key ? "SAVING..." : "SAVE TO PROFILE"}
+                            {submittingKey === key ? "Saving..." : "Save to profile"}
                           </button>
                         </div>
                       )}

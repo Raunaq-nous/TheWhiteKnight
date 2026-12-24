@@ -1,187 +1,54 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Header, Footer } from "../components";
-import { TargetBucket } from "../../lib/store";
+import type { TargetBucket } from "../../lib/store";
 import { getBuckets, saveBuckets, resetBuckets } from "../../lib/buckets";
 
-const profile = {
-  name: "",
-  email: "",
-  phone: "",
-  location: "",
-  linkedin: "",
-  portfolio: "",
-  github: "",
-};
+const toCsv = (a: string[]) => a.join(", ");
+const fromCsv = (s: string) => s.split(",").map(x => x.trim()).filter(Boolean);
+const empty = (): TargetBucket => ({ id: `bucket-${Date.now().toString(36)}`, name: "", description: "", titlesMatch: [], titlesExclude: [], sectorsPreferred: [], geographies: [], keywordsRequired: [], keywordsBoost: [], targetCompanies: [], seniority: [], weight: 0.2 });
+const LISTS = [["titlesMatch", "Job titles"], ["titlesExclude", "Titles to leave out"], ["seniority", "Seniority"], ["geographies", "Places"], ["sectorsPreferred", "Sectors"], ["keywordsRequired", "Words it must have"], ["keywordsBoost", "Words that help"], ["targetCompanies", "Companies"]] as const;
 
-const portals = [
-  { name: "LinkedIn Jobs", url: "linkedin.com/jobs", status: "active", lastScan: "2026-04-27" },
-  { name: "Greenhouse", url: "greenhouse.io", status: "active", lastScan: "2026-04-27" },
-  { name: "Lever", url: "lever.co", status: "active", lastScan: "2026-04-26" },
-  { name: "Ashby", url: "ashbyhq.com", status: "configured", lastScan: "never" },
-];
-
-// Comma-separated <-> string[] helpers for the plain-text editing fields below.
-function toCsv(arr: string[]): string { return arr.join(", "); }
-function fromCsv(s: string): string[] { return s.split(",").map(x => x.trim()).filter(Boolean); }
-
-function emptyBucket(): TargetBucket {
-  return {
-    id: `bucket-${Date.now().toString(36)}`,
-    name: "", description: "",
-    titlesMatch: [], titlesExclude: [], sectorsPreferred: [], geographies: [],
-    keywordsRequired: [], keywordsBoost: [], targetCompanies: [], seniority: [],
-    weight: 0.2,
-  };
+/** A box that keeps what you type and turns it into a list when you leave it, so a comma can be typed. */
+function List({ label, value, onChange }: { label: string; value: string[]; onChange: (v: string[]) => void }) {
+  const [text, setText] = useState(toCsv(value));
+  return <label className="field"><span>{label}</span><input value={text} onChange={e => { setText(e.target.value); onChange(fromCsv(e.target.value)); }} /></label>;
 }
 
-function BucketEditor({ bucket, onChange, onRemove }: { bucket: TargetBucket; onChange: (b: TargetBucket) => void; onRemove: () => void }) {
-  const field = (label: string, key: keyof TargetBucket, isCsv = true) => (
-    <div>
-      <span className="label" style={{ fontSize: "0.625rem" }}>{label}: </span>
-      <input
-        type="text"
-        value={isCsv ? toCsv(bucket[key] as string[]) : (bucket[key] as string)}
-        onChange={e => onChange({ ...bucket, [key]: isCsv ? fromCsv(e.target.value) : e.target.value })}
-        style={{ width: "100%", marginTop: 4, padding: "6px 8px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", borderRadius: 4 }}
-      />
-    </div>
-  );
-
-  return (
-    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 8 }}>
-        <input
-          type="text"
-          value={bucket.name}
-          onChange={e => onChange({ ...bucket, name: e.target.value })}
-          placeholder="Bucket name"
-          style={{ flex: 1, fontWeight: 500, textTransform: "uppercase", padding: "6px 8px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem", borderRadius: 4 }}
-        />
-        <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px", color: "var(--error, #e55)" }} onClick={onRemove}>REMOVE</button>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {field("DESCRIPTION", "description", false)}
-        {field("TITLES MATCH", "titlesMatch")}
-        {field("TITLES EXCLUDE", "titlesExclude")}
-        {field("SENIORITY", "seniority")}
-        {field("GEOGRAPHIES", "geographies")}
-        {field("SECTORS PREFERRED", "sectorsPreferred")}
-        {field("KEYWORDS REQUIRED", "keywordsRequired")}
-        {field("KEYWORDS BOOST", "keywordsBoost")}
-        {field("TARGET COMPANIES", "targetCompanies")}
-        <div>
-          <span className="label" style={{ fontSize: "0.625rem" }}>WEIGHT (0-1): </span>
-          <input
-            type="number" min={0} max={1} step={0.05}
-            value={bucket.weight}
-            onChange={e => onChange({ ...bucket, weight: Math.max(0, Math.min(1, parseFloat(e.target.value) || 0)) })}
-            style={{ width: 80, marginTop: 4, padding: "6px 8px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", borderRadius: 4 }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
+// The kinds of job every score is measured against (lib/buckets.ts), one list for adding a job, searching and the daily list.
 export default function ConfigPage() {
   const [buckets, setBuckets] = useState<TargetBucket[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
-
+  const [round, setRound] = useState(0);
   useEffect(() => { setBuckets(getBuckets()); }, []);
-
-  const updateBucket = (id: string, next: TargetBucket) => {
-    setBuckets(prev => prev.map(b => b.id === id ? next : b));
-    setDirty(true);
-  };
-  const removeBucket = (id: string) => {
-    setBuckets(prev => prev.filter(b => b.id !== id));
-    setDirty(true);
-  };
-  const addBucket = () => {
-    setBuckets(prev => [...prev, emptyBucket()]);
-    setDirty(true);
-  };
-  const handleSave = async () => {
-    const ok = await saveBuckets(buckets);
-    if (ok) { setDirty(false); setSaved(true); setTimeout(() => setSaved(false), 2000); }
-  };
-  const handleReset = async () => {
-    const ok = await resetBuckets();
-    if (ok) { setBuckets(getBuckets()); setDirty(false); }
-  };
+  const change = (next: TargetBucket[]) => { setBuckets(next); setDirty(true); };
+  const set = (id: string, x: Partial<TargetBucket>) => change(buckets.map(b => (b.id === id ? { ...b, ...x } : b)));
+  const save = async () => { if (await saveBuckets(buckets)) { setDirty(false); setSaved(true); setTimeout(() => setSaved(false), 2000); } };
+  const reset = async () => { if (confirm("Go back to the original list? Your changes will be lost.") && await resetBuckets()) { setBuckets(getBuckets()); setRound(r => r + 1); setDirty(false); } };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <>
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
-        <div className="section-header">
-          <span className="section-title">CONFIGURATION</span>
-          <span className="label">USER LAYER</span>
-        </div>
-
-        <div className="config-grid">
-          {/* Profile */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-            <div className="label" style={{ marginBottom: 16 }}>PROFILE</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {Object.entries(profile).map(([key, val]) => (
-                <div key={key}>
-                  <div className="label" style={{ fontSize: "0.625rem", marginBottom: 2 }}>{key.toUpperCase()}</div>
-                  <div className="mono" style={{ fontSize: "0.8125rem" }}>{val}</div>
-                </div>
-              ))}
+      <main className="page stack">
+        <div className="line apart"><div><h2>Kinds of job</h2><p className="fine" style={{ marginTop: 8 }}>Every job is scored against these. Separate items with commas.</p></div>
+          <div className="line">{saved && <span className="is-good" role="status">Saved</span>}<button className="btn" onClick={reset}>Start over</button><button className="btn" onClick={() => change([...buckets, empty()])}>Add one</button><button className="btn main" onClick={save} disabled={!dirty}>Save</button></div></div>
+        {buckets.map(b => (
+          <section className="panel pad stack" key={`${b.id}-${round}`}>
+            <div className="line apart"><h3>{b.name || "New kind of job"}</h3><button className="btn small bad" onClick={() => change(buckets.filter(x => x.id !== b.id))} aria-label={`Remove ${b.name || "this kind"}`}>Remove</button></div>
+            <div className="two">
+              <label className="field"><span>Name</span><input value={b.name} onChange={e => set(b.id, { name: e.target.value })} /></label>
+              <label className="field"><span>How much it matters <small>(0 to 1)</small></span><input type="number" min={0} max={1} step={0.05} value={b.weight} onChange={e => set(b.id, { weight: Math.max(0, Math.min(1, parseFloat(e.target.value) || 0)) })} /></label>
+              <label className="field span"><span>What it is</span><textarea rows={2} value={b.description} onChange={e => set(b.id, { description: e.target.value })} /></label>
+              {LISTS.map(([k, l]) => <List key={k} label={l} value={b[k]} onChange={v => set(b.id, { [k]: v })} />)}
             </div>
-          </div>
-
-          {/* Portals */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-            <div className="label" style={{ marginBottom: 16 }}>JOB PORTALS</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {portals.map(p => (
-                <div key={p.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border-light)" }}>
-                  <div>
-                    <div className="mono" style={{ fontSize: "0.8125rem" }}>{p.name}</div>
-                    <div className="label" style={{ fontSize: "0.625rem" }}>{p.url}</div>
-                  </div>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <span className="label" style={{ fontSize: "0.625rem" }}>SCAN: {p.lastScan}</span>
-                    <span className={`pill ${p.status === "active" ? "pill-offer" : "pill-sourced"}`}>
-                      {p.status.toUpperCase()}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Target role buckets — the ONE persisted source of truth, consumed
-            by both ingest (app/ingest/page.tsx) and batch scan
-            (app/batch/page.tsx) via lib/buckets.ts's getBuckets(). Editing
-            here changes scoring in both places the next time either runs. */}
-        <div className="section-header">
-          <span className="section-title">TARGET ROLE BUCKETS</span>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <span className="label">{buckets.length} CONFIGURED</span>
-            {saved && <span className="label" style={{ color: "var(--success)" }}>SAVED</span>}
-            <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={handleReset}>RESET TO DEFAULTS</button>
-            <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={addBucket}>+ ADD BUCKET</button>
-            <button className="btn btn-primary" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={handleSave} disabled={!dirty}>
-              SAVE CHANGES
-            </button>
-          </div>
-        </div>
-
-        <div className="config-grid">
-          {buckets.map(b => (
-            <BucketEditor key={b.id} bucket={b} onChange={next => updateBucket(b.id, next)} onRemove={() => removeBucket(b.id)} />
-          ))}
-        </div>
+          </section>
+        ))}
+        <p className="fine">Who you are is under <Link href="/profile/">What you have done</Link>. The companies it reads are under <Link href="/companies/">Companies</Link>.</p>
       </main>
       <Footer />
-    </div>
+    </>
   );
 }

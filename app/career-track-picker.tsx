@@ -20,7 +20,7 @@ export function CareerTrackPicker({ onChange }: { onChange?: (active: string[]) 
     <div data-testid="career-track-picker" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
       {CAREER_TRACKS.map(t => (
         <button key={t.id} className="btn" onClick={() => toggle(t.id)}
-          style={{ fontSize: "0.6875rem", borderColor: active.includes(t.id) ? "var(--accent)" : undefined, color: active.includes(t.id) ? "var(--accent)" : undefined }}>
+          style={{ fontSize: "0.9rem", borderColor: active.includes(t.id) ? "var(--accent)" : undefined, color: active.includes(t.id) ? "var(--accent)" : undefined }}>
           {active.includes(t.id) ? "✓ " : ""}{t.label}
         </button>
       ))}

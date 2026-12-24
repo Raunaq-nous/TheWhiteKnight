@@ -91,14 +91,14 @@ export function ProfileMergeReview({
         <div key={item.id} style={{ background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "12px 14px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 6 }}>
             <div>
-              <span className="label" style={{ fontSize: "0.5625rem", color: item.action === "conflict" ? "var(--error, #e55)" : "var(--accent)", marginRight: 8 }}>
-                {ENTITY_LABELS[item.entityType]} · {item.action === "conflict" ? "CONFLICT" : item.action === "add" ? "MISSING FROM PROFILE" : "NEW DETAIL"}
+              <span className="label" style={{ fontSize: "0.9rem", color: item.action === "conflict" ? "var(--error, #e55)" : "var(--accent)", marginRight: 8 }}>
+                {ENTITY_LABELS[item.entityType]} · {item.action === "conflict" ? "CONFLICT" : item.action === "add" ? "Missing from profile" : "New detail"}
               </span>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-primary)", marginTop: 4 }}>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-primary)", marginTop: 4 }}>
                 {item.summary}
               </div>
               {item.confidentiality && (
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--error, #e55)", marginTop: 4 }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--error, #e55)", marginTop: 4 }}>
                   {item.confidentiality.blockOnly
                     ? `Contains ${item.confidentiality.findings.filter(f => f.substitute === null).map(f => f.label).join(", ")}, which has no substitute. It cannot be saved as is.`
                     : `Contains ${item.confidentiality.findings.map(f => f.label).join(", ")}. Approving saves it with the mandated substitute shown below.`}
@@ -108,25 +108,25 @@ export function ProfileMergeReview({
             <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
               <button
                 className="btn btn-primary"
-                style={{ fontSize: "0.625rem", padding: "4px 10px" }}
+                style={{ fontSize: "0.9rem", padding: "4px 10px" }}
                 disabled={busy === item.id || !!item.confidentiality?.blockOnly}
                 title={item.confidentiality?.blockOnly ? "Contains a term with no substitute: reword it in your profile instead" : undefined}
                 onClick={() => accept(item)}
               >
-                {busy === item.id ? "SAVING..." : "APPROVE"}
+                {busy === item.id ? "Saving..." : "APPROVE"}
               </button>
               <button
                 className="btn"
-                style={{ fontSize: "0.625rem", padding: "4px 10px" }}
+                style={{ fontSize: "0.9rem", padding: "4px 10px" }}
                 disabled={busy === item.id}
                 onClick={() => skip(item)}
               >
-                REJECT
+                Reject
               </button>
             </div>
           </div>
           <pre style={{
-            whiteSpace: "pre-wrap", fontFamily: "var(--font-mono)", fontSize: "0.6875rem",
+            whiteSpace: "pre-wrap", fontFamily: "var(--font-mono)", fontSize: "0.9rem",
             color: "var(--text-tertiary)", margin: 0, lineHeight: 1.5,
           }}>
             {item.preview}

@@ -39,7 +39,7 @@ export default function ToastHost() {
             borderRadius: "var(--radius)",
             padding: "10px 14px",
             fontFamily: "var(--font-mono)",
-            fontSize: "0.75rem",
+            fontSize: "0.9rem",
             boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
           }}
         >

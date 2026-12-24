@@ -23,7 +23,7 @@ type TrackView = { id: string; label: string; jobs: number; recentJobs: number; 
 type View = { active: string[]; unclassified: number; tracks: TrackView[] };
 
 const RATING_COLOR = { strong: "var(--success)", weak: "var(--champagne, #e8b339)", none: "var(--error)" } as const;
-const mono: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "0.75rem" };
+const mono: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "0.9rem" };
 
 function providerSettings() {
   const s = getModelSettings();
@@ -59,11 +59,11 @@ export function SkillTracks() {
 
   return (
     <div data-testid="skill-tracks" style={{ marginBottom: 40 }}>
-      <div className="label" style={{ marginBottom: 8 }}>CAREER TRACKS</div>
+      <div className="label" style={{ marginBottom: 8 }}>Career tracks</div>
       <CareerTrackPicker onChange={() => load()} />
       <div style={{ ...mono, color: "var(--text-tertiary)", margin: "8px 0 16px" }}>
         {view.active.length ? "" : "No track selected: showing all four. "}Demand counts jobs in your pipeline over the last 90 days; EMERGING means the skill's share of jobs in the last 30 days rose against the previous 60.
-        {" "}<button className="btn" style={{ fontSize: "0.625rem" }} onClick={refineWithModel} disabled={busy === "refine"}>{busy === "refine" ? "EXTRACTING..." : "REFINE WITH MODEL (10 JOBS)"}</button>
+        {" "}<button className="btn" style={{ fontSize: "0.9rem" }} onClick={refineWithModel} disabled={busy === "refine"}>{busy === "refine" ? "Extracting..." : "Refine with model (10 jobs)"}</button>
         {msg && <span style={{ marginLeft: 8 }}>{msg}</span>}
       </div>
       {view.tracks.map(t => (
@@ -77,7 +77,7 @@ export function SkillTracks() {
               <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap", ...mono }}>
                 <span style={{ color: "var(--text-primary)", minWidth: 200 }}>{s.skill}</span>
                 {!t.fromSeed && <span style={{ color: "var(--text-tertiary)" }}>{s.count} job{s.count === 1 ? "" : "s"} · {Math.round(s.share * 100)}%</span>}
-                {s.emerging && <span style={{ color: "var(--accent)" }}>EMERGING</span>}
+                {s.emerging && <span style={{ color: "var(--accent)" }}>Emerging</span>}
                 <span style={{ color: RATING_COLOR[s.coverage.rating] }}>{s.coverage.rating.toUpperCase()}</span>
                 {s.coverage.evidence && <span style={{ color: "var(--text-tertiary)" }} title={s.coverage.evidence.bulletText}>evidence: {s.coverage.evidence.company}</span>}
               </div>
@@ -101,7 +101,7 @@ function Pathway({ trackId, skill, pathway, busy, act }: { trackId: string; skil
   if (!pathway) {
     return (
       <div style={{ ...mono, marginTop: 6 }}>
-        <button className="btn" style={{ fontSize: "0.625rem" }} disabled={busy} onClick={() => act(trackId, skill, { kind: "generate" })}>{busy ? "DRAFTING..." : "DRAFT A PATHWAY"}</button>
+        <button className="btn" style={{ fontSize: "0.9rem" }} disabled={busy} onClick={() => act(trackId, skill, { kind: "generate" })}>{busy ? "Drafting..." : "Draft a pathway"}</button>
       </div>
     );
   }
@@ -127,14 +127,14 @@ function Pathway({ trackId, skill, pathway, busy, act }: { trackId: string; skil
   return (
     <div data-testid="pathway" style={{ ...mono, marginTop: 8, paddingLeft: 12, borderLeft: "2px solid var(--border)" }}>
       <div style={{ marginBottom: 4, color: "var(--text-secondary)" }}>
-        PATHWAY{pathway.status === "draft" ? <span style={{ color: "var(--accent)" }}> · DRAFT</span> : pathway.origin === "seed" ? " · seeded" : " · accepted"} · {pathway.estimate}
+        Pathway{pathway.status === "draft" ? <span style={{ color: "var(--accent)" }}> · DRAFT</span> : pathway.origin === "seed" ? " · seeded" : " · accepted"} · {pathway.estimate}
       </div>
       {editing ? (
         <div style={{ display: "grid", gap: 6 }}>
           <textarea rows={4} value={draft.steps} onChange={e => setDraft({ ...draft, steps: e.target.value })} style={mono} />
           <input value={draft.proof} onChange={e => setDraft({ ...draft, proof: e.target.value })} placeholder="Proof artifact" style={mono} />
           <input value={draft.estimate} onChange={e => setDraft({ ...draft, estimate: e.target.value })} placeholder="Time estimate" style={mono} />
-          <div><button className="btn" onClick={async () => { await act(trackId, skill, { kind: "edit", steps: draft.steps.split("\n"), proof: draft.proof, estimate: draft.estimate }); setEditing(false); }}>SAVE</button></div>
+          <div><button className="btn" onClick={async () => { await act(trackId, skill, { kind: "edit", steps: draft.steps.split("\n"), proof: draft.proof, estimate: draft.estimate }); setEditing(false); }}>Save</button></div>
         </div>
       ) : (
         <>
@@ -149,12 +149,12 @@ function Pathway({ trackId, skill, pathway, busy, act }: { trackId: string; skil
             <span>Proof: {pathway.proof}</span>
           </label>
           <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-            {pathway.status === "draft" && <button className="btn" style={{ fontSize: "0.625rem" }} onClick={() => act(trackId, skill, { kind: "accept" })}>ACCEPT</button>}
-            <button className="btn" style={{ fontSize: "0.625rem" }} onClick={startEdit}>EDIT</button>
+            {pathway.status === "draft" && <button className="btn" style={{ fontSize: "0.9rem" }} onClick={() => act(trackId, skill, { kind: "accept" })}>Accept</button>}
+            <button className="btn" style={{ fontSize: "0.9rem" }} onClick={startEdit}>Edit</button>
             {pathway.status === "accepted" && pathway.proofDone && !pathway.bulletAdded && profile && !offer && (
-              <button className="btn" style={{ fontSize: "0.625rem", borderColor: "var(--accent)", color: "var(--accent)" }}
+              <button className="btn" style={{ fontSize: "0.9rem", borderColor: "var(--accent)", color: "var(--accent)" }}
                 onClick={() => setOffer({ text: "", target: profile.projects?.[0] ? `project::${profile.projects[0].name}` : `experience::${profile.experience[0]?.company ?? ""}` })}>
-                OFFER AS A PROFILE BULLET
+                Offer as a profile bullet
               </button>
             )}
             {pathway.bulletAdded && <span style={{ color: "var(--success)" }}>Bullet added to your profile.</span>}
@@ -167,7 +167,7 @@ function Pathway({ trackId, skill, pathway, busy, act }: { trackId: string; skil
                 {profile.projects?.map(p => <option key={`p-${p.id}`} value={`project::${p.name}`}>Project: {p.name}</option>)}
                 {profile.experience.map(e => <option key={`e-${e.id}`} value={`experience::${e.company}`}>Role: {e.role} at {e.company}</option>)}
               </select>
-              <div><button className="btn btn-primary" onClick={addBullet}>ADD TO MY PROFILE</button> <button className="btn" onClick={() => setOffer(null)}>CANCEL</button></div>
+              <div><button className="btn btn-primary" onClick={addBullet}>Add to my profile</button> <button className="btn" onClick={() => setOffer(null)}>Cancel</button></div>
             </div>
           )}
           {offerMsg && <div style={{ marginTop: 4, color: "var(--text-secondary)" }}>{offerMsg}</div>}

@@ -58,7 +58,7 @@ export function ModelGatewaySettings() {
   };
 
   if (!view) return <div className="label" style={{ color: "var(--text-tertiary)" }}>{msg || "Loading model gateway..."}</div>;
-  const mono: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "0.75rem" };
+  const mono: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "0.9rem" };
 
   return (
     <div data-testid="model-gateway-settings" style={{ ...mono, display: "grid", gap: 16 }}>
@@ -73,7 +73,7 @@ export function ModelGatewaySettings() {
         </label>
       ))}
       <div>
-        <div className="label" style={{ marginBottom: 6 }}>MONTHLY SPEND CAPS (USD; blank = no cap). At the cap a provider is skipped.</div>
+        <div className="label" style={{ marginBottom: 6 }}>Monthly spend caps (USD; blank = no cap). At the cap a provider is skipped.</div>
         {PROVIDERS.map(p => (
           <div key={p} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4 }}>
             <span style={{ width: 90 }}>{p}</span>
@@ -83,10 +83,10 @@ export function ModelGatewaySettings() {
         ))}
       </div>
       {view.isAdmin
-        ? <div><button className="btn btn-primary" onClick={save}>SAVE GATEWAY</button> <span>{msg}</span></div>
+        ? <div><button className="btn btn-primary" onClick={save}>Save gateway</button> <span>{msg}</span></div>
         : <div style={{ color: "var(--text-tertiary)" }}>Only the admin can edit the gateway.</div>}
       <div>
-        <div className="label" style={{ marginBottom: 6 }}>RECENT CALLS PER TASK (which model served each)</div>
+        <div className="label" style={{ marginBottom: 6 }}>Recent calls per task (which model served each)</div>
         {Object.keys(view.recentCalls).length === 0 && <div style={{ color: "var(--text-tertiary)" }}>No calls recorded yet.</div>}
         {Object.entries(view.recentCalls).map(([task, calls]) => (
           <div key={task} style={{ marginBottom: 10 }}>

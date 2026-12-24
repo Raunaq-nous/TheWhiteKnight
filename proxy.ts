@@ -25,6 +25,9 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // The pictures and icons of the login and invite pages. Fixed names only: nothing personal lives there.
+  if (/^\/wall\/[a-z0-9-]+\.webp$/.test(pathname) || pathname === "/mark.svg" || pathname === "/manifest.json" || /^\/icon-\d+\.png$/.test(pathname)) return NextResponse.next();
+
   // API routes must never redirect: a redirect gets silently followed by fetch()
   // and lands on the (HTML) /login page, which the client then tries to JSON.parse.
   const isApi = pathname.startsWith("/api");

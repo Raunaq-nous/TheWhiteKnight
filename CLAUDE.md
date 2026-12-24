@@ -37,7 +37,7 @@ Next.js talks to it via server routes on the user's machine. Vercel is valid onl
 ## Development branch
 
 Current branch: `claude/analyze-repo-structure-pXSLI`
-Current phase: the daily list (BACKLOG.md P10), then applying (form-filling extension, Gmail). Owner rules apply only to a profile with no `stage`; invited people follow their own career plan. docs/MASTER-PROFILE-SPEC.md Part 8 is the resume rule book; config/profile-rules.json holds floors and maximums.
+Current phase: first tester on the new front end (BACKLOG.md P11), then applying (P12, needs approval). `main` has the look on the May app: never deploy it. Owner rules apply only to a profile with no `stage`; invited people follow their own career plan. docs/MASTER-PROFILE-SPEC.md Part 8 is the resume rule book; config/profile-rules.json holds floors and maximums.
 
 ## Phase 3 — MCP capability layer (complete)
 
@@ -77,8 +77,7 @@ them or report success without having run them in this session:
 
 1. `npm test` — full suite, zero failures.
 2. `npm run build` — clean, no errors.
-3. `tsc --noEmit` — no new errors (compare against the pre-existing baseline, don't demand a
-   fully clean slate if failures predate the change).
+3. `tsc --noEmit` — clean (the old baseline errors are fixed, and the build enforces it).
 4. For any resume change: generate a real export and confirm (a) the extraction gate reports a
    page count within the archetype's allowance, and (b) the confidentiality gate passes on both
    the generated DOCX text and the extracted PDF text.

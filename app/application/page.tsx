@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Header, Footer, ScoreBar, StatusPill } from "../components";
+import { Header, Footer, StatusPill, Hold, STAGE, STATUSES, Status, Thing, shapeOf } from "../components";
 import { getApplication, updateApplication, deleteApplication, Application, Interview, generateId } from "../../lib/store";
 import { getProfile } from "../../lib/profile";
 import { NLUpdateResult } from "../../lib/prompts";
@@ -36,13 +36,38 @@ import type { ArtifactEvaluation } from "../../lib/evaluation";
 import { findDriftedBullets, replacementCandidates } from "../../lib/resume-bullet-drift";
 import { TrackBadge } from "../track-badge";
 import { trackLabel } from "../../lib/track-fit";
-const STATUSES = ["sourced", "reviewed", "applied", "interview", "offer", "rejected"] as const;
+type Tab = "do" | "fit" | "posting" | "form" | "log";
+
+/** The things it can write, in plain words. The label is the name of the finished thing. */
+const PAPERS: { action: GenerationAction; name: string; about: string }[] = [
+  { action: "cover-letter", name: "Cover letter", about: "Why you, why them." },
+  { action: "executive-summary", name: "Executive summary", about: "You for this role, in a few lines." },
+  { action: "problem-solver", name: "Founder pitch", about: "One specific problem they have, researched, and how you would go at it." },
+];
+const NOTES: { action: GenerationAction; name: string; about: string }[] = [
+  { action: "outreach-hm", name: "Email to the hiring manager", about: "Goes to your inbox as a draft." },
+  { action: "linkedin-dm", name: "LinkedIn DM", about: "Short. Goes to your inbox as a draft." },
+  { action: "ceo-cold-email", name: "CEO cold email", about: "Goes to your inbox as a draft." },
+];
+const NAMES: Partial<Record<GenerationAction, string>> = Object.fromEntries([...PAPERS, ...NOTES, { action: "referral-dm", name: "Referral DM", about: "" }].map(x => [x.action, x.name]));
+
+const PARTS = [
+  { key: "cv_match", label: "Your experience", old: "CV match" },
+  { key: "north_star", label: "Where you want to go", old: "North star" },
+  { key: "comp", label: "Pay", old: "Compensation" },
+  { key: "culture", label: "How they work", old: "Culture" },
+  { key: "red_flags", label: "Warning signs", old: "Red flags, 5 means none" },
+] as const;
+
+const tone = (n: number, good: number, mid: number) => (n >= good ? "is-good" : n >= mid ? "is-mid" : "is-bad");
+const link = (url: string) => (url.startsWith("http") ? url : `https://${url}`);
 
 function ApplicationDetail() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const slug = searchParams.get("slug") ?? "";
 
+  const [tab, setTab] = useState<Tab>("do");
   const [app, setApp] = useState<Application | null>(null);
   const [editingNote, setEditingNote] = useState(false);
   const [noteText, setNoteText] = useState("");
@@ -106,36 +131,35 @@ function ApplicationDetail() {
     setLoadingApp(false);
   }, [slug]);
 
-  if (loadingApp) return <div style={{ padding: 48, textAlign: "center", fontFamily: "var(--font-mono)", color: "var(--text-tertiary)" }}>LOADING...</div>;
-  if (!slug) return <div style={{ padding: 48, textAlign: "center", fontFamily: "var(--font-mono)", color: "var(--text-tertiary)" }}>NO APPLICATION SELECTED</div>;
+  if (loadingApp) return <main className="page">Loading...</main>;
   if (!app) {
-    const { getApplications } = require("../../lib/store");
-    const storedSlugs: string[] = getApplications().map((a: any) => a.slug).filter(Boolean);
+    let storedSlugs: string[] = [];
+    try {
+      const raw = typeof window !== "undefined" ? localStorage.getItem("careeros_apps") : null;
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) storedSlugs = parsed.map((a: any) => a.slug).filter(Boolean);
+    } catch {}
     return (
-      <div style={{ padding: 48, maxWidth: 480, margin: "0 auto", fontFamily: "var(--font-mono)" }}>
-        <div style={{ fontSize: "1rem", fontWeight: 600, marginBottom: 12, color: "var(--text-primary)" }}>APPLICATION NOT FOUND</div>
-        <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", marginBottom: 8 }}>Looking for: <code style={{ background: "var(--surface)", padding: "2px 6px", borderRadius: 2 }}>{slug}</code></div>
-        {storedSlugs.length > 0 ? (
-          <div style={{ marginBottom: 24 }}>
-            <div style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)", marginBottom: 6 }}>Stored applications ({storedSlugs.length}):</div>
-            {storedSlugs.map((s: string) => (
-              <div key={s}>
-                <a href={`/application/?slug=${s}`} style={{ fontSize: "0.75rem", color: "var(--accent)", display: "block", padding: "2px 0" }}>{s}</a>
-              </div>
-            ))}
+      <main className="page slim">
+        <div className="wallpaper empty">
+          <Thing name="glasses" />
+          <div className="stack tight">
+            <h2>{slug ? "Application not found" : "No application selected"}</h2>
+            {slug && <p>Looking for: {slug}</p>}
+            {storedSlugs.length > 0 ? (
+              <>
+                <p>Stored applications ({storedSlugs.length}):</p>
+                <ul>{storedSlugs.map(s => <li key={s}><a href={`/application/?slug=${s}`}>{s}</a></li>)}</ul>
+              </>
+            ) : <p>No applications are saved in this browser.</p>}
+            <p><Link href="/" className="btn main">Back to the wall</Link></p>
           </div>
-        ) : (
-          <div style={{ fontSize: "0.75rem", color: "var(--error)", marginBottom: 24 }}>No applications found in the database for this device.</div>
-        )}
-        <a href="/" style={{ fontSize: "0.75rem", color: "var(--accent)" }}>← BACK TO PIPELINE</a>
-      </div>
+        </div>
+      </main>
     );
   }
 
-  const filled = Math.round(app.score);
-  const empty = 10 - filled;
-
-  const handleStatusChange = (newStatus: typeof STATUSES[number]) => {
+  const handleStatusChange = (newStatus: Status) => {
     if (!app.id) return;
     updateApplication(app.id, { status: newStatus });
     setApp(prev => prev ? { ...prev, status: newStatus } : prev);
@@ -571,494 +595,105 @@ window.addEventListener('load', function() {
     ? findDriftedBullets(resumeContent, currentProfileForDrift)
     : [];
 
+  const level = STATUSES.indexOf(app.status);
+  const no = app.status === "rejected";
+  const url = app.sourceUrl ? link(app.sourceUrl) : "";
+  const waiting = (action: GenerationAction, name: string) => generating !== action ? name : action === "problem-solver" && researchingPitch ? "Researching..." : "Writing...";
+  const jd = app.jdParsed;
+  const talks = app.interviews ?? [];
+
   return (
     <>
-    <main className="container" style={{ paddingTop: 32, paddingBottom: 64, flex: 1 }}>
-      {/* Profile Enrichment Banner */}
-      {enrichSuggestions.length > 0 && (
-        <ProfileEnrichmentBanner
-          suggestions={enrichSuggestions}
-          onDismiss={() => setEnrichSuggestions([])}
-        />
-      )}
-
-      {/* Breadcrumb */}
-      <div style={{ marginBottom: 24 }}>
-        <Link href="/" className="label" style={{ color: "var(--text-tertiary)", textDecoration: "none" }}>
-          {"←"} PIPELINE
-        </Link>
-      </div>
-
-      {/* Title block */}
-      <div style={{ borderBottom: "1px solid var(--border)", paddingBottom: 24, marginBottom: 24 }}>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
+    <main>
+      <section className="route">
+        <div className="route-in">
+          <div className="stack">
+            <p><Link href="/">Back to the wall</Link></p>
+            <h1>{app.role}</h1>
+            <p style={{ fontSize: 20 }}>{app.company}, {app.location}{app.remote ? ", remote" : ""}</p>
+            <div className="line"><StatusPill status={app.status} days={app.days ?? 0} /><span className="tag">{app.bucketName || app.bucket}</span><TrackBadge track={app.track} /></div>
+          </div>
           <div>
-            <h1 className="page-title" style={{ marginBottom: 6 }}>
-              {app.company}
-            </h1>
-            <p style={{ fontSize: "1.125rem", color: "var(--text-secondary)", marginBottom: 12 }}>
-              {app.role}
-            </p>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              <span className="label">{app.location}{app.remote ? " · REMOTE" : ""}</span>
-              <StatusPill status={app.status} days={app.days ?? 0} />
-              <span className="label">{app.bucket}</span>
+            <div className={`climb${no ? " fell" : ""}`} role="group" aria-label="How far have you got? Press a hold.">
+              {STATUSES.slice(0, 5).map((s, i) => (
+                <button key={s} type="button" onClick={() => handleStatusChange(s)} aria-pressed={app.status === s} className={!no && i > level ? "ahead" : ""} style={{ "--i": i } as React.CSSProperties}>
+                  <Hold paint={STAGE[s].paint} shape={shapeOf(app.id + s)} />
+                  <span>{STAGE[s].name}</span>
+                </button>
+              ))}
             </div>
-          </div>
-          {/* Status changer */}
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {STATUSES.map(s => (
-              <button
-                key={s}
-                className="btn"
-                onClick={() => handleStatusChange(s)}
-                style={{
-                  borderColor: app.status === s ? `var(--status-${s})` : undefined,
-                  color: app.status === s ? `var(--status-${s})` : undefined,
-                  fontSize: "0.625rem",
-                  padding: "4px 8px",
-                }}
-              >
-                {s.toUpperCase()}
-              </button>
-            ))}
+            <div className="line apart" style={{ marginTop: 14 }}>
+              <span>{no ? "This one is on the mat. Press a hold to pick it up again." : "Press the hold you have reached."}</span>
+              <button type="button" className="btn small" aria-pressed={no} onClick={() => handleStatusChange("rejected")}>{STAGE.rejected.name}</button>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* NL Update */}
-      <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, marginBottom: 24 }}>
-        <div className="label" style={{ marginBottom: 10, fontSize: "0.625rem" }}>LOG UPDATE</div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <textarea
-            value={nlText}
-            onChange={e => setNlText(e.target.value)}
-            onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleNLUpdate(); }}
-            placeholder='e.g. "Got a call from Priya at a consulting firm. Second round case interview next Tuesday at 2pm via video."'
-            rows={2}
-            style={{ flex: 1, padding: "8px 10px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", resize: "vertical" }}
-          />
-          <button className="btn btn-primary" onClick={handleNLUpdate} disabled={nlLoading || !nlText.trim()} style={{ alignSelf: "flex-end", padding: "8px 16px", whiteSpace: "nowrap" }}>
-            {nlLoading ? "PARSING..." : "UPDATE"}
-          </button>
+      <div className="page">
+        {enrichSuggestions.length > 0 && <ProfileEnrichmentBanner suggestions={enrichSuggestions} onDismiss={() => setEnrichSuggestions([])} />}
+
+        <div className="tabs" role="tablist" aria-label="About this job">
+          {([["do", "What to do"], ["fit", "How you fit"], ["posting", "The posting"], ["form", "Application form"], ["log", `What happened${talks.length ? ` (${talks.length})` : ""}`]] as [Tab, string][]).map(([key, name]) => (
+            <button key={key} role="tab" type="button" className="chip" aria-selected={tab === key} onClick={() => setTab(key)}>{name}</button>
+          ))}
         </div>
-        <div className="label" style={{ marginTop: 4, fontSize: "0.5rem", color: "var(--text-tertiary)" }}>⌘+ENTER TO SUBMIT</div>
-        {nlError && <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>{nlError}</div>}
 
-        {nlApplied && (
-          <div style={{ marginTop: 10, color: "var(--success)", fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>APPLIED — APPLICATION UPDATED</div>
-        )}
-
-        {nlParsed && !nlApplied && (
-          <div style={{ marginTop: 12, background: "var(--bg-primary)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 14 }}>
-            <div className="label" style={{ color: "var(--accent)", marginBottom: 8, fontSize: "0.625rem" }}>PARSED UPDATE — CONFIRM TO APPLY</div>
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-primary)", marginBottom: 10 }}>{nlParsed.summary}</p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 12 }}>
-              {nlParsed.statusChange && nlParsed.newStatus && (
-                <div style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                  <span style={{ color: "var(--text-tertiary)" }}>STATUS →</span> <span style={{ color: `var(--status-${nlParsed.newStatus})`, textTransform: "uppercase" }}>{nlParsed.newStatus}</span>
-                </div>
-              )}
-              {nlParsed.interview && (
-                <div style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                  <span style={{ color: "var(--text-tertiary)" }}>INTERVIEW →</span> {nlParsed.interview.round.replace(/_/g, " ").toUpperCase()}{nlParsed.interview.scheduledAt ? ` on ${nlParsed.interview.scheduledAt}` : ""}{nlParsed.interview.format ? ` via ${nlParsed.interview.format}` : ""}
-                </div>
-              )}
-              {nlParsed.contact && (
-                <div style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                  <span style={{ color: "var(--text-tertiary)" }}>CONTACT →</span> {nlParsed.contact.name}{nlParsed.contact.title ? ` (${nlParsed.contact.title})` : ""}
-                </div>
-              )}
-              {nlParsed.reminderDays && (
-                <div style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                  <span style={{ color: "var(--text-tertiary)" }}>REMINDER →</span> in {nlParsed.reminderDays} days
-                </div>
-              )}
-              <div style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                <span style={{ color: "var(--text-tertiary)" }}>NOTE →</span> {nlParsed.noteToAppend}
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button className="btn btn-primary" style={{ padding: "6px 14px" }} onClick={applyNLUpdate}>APPLY CHANGES</button>
-              <button className="btn" style={{ padding: "6px 14px" }} onClick={() => setNlParsed(null)}>DISMISS</button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Two-column layout */}
-      <div className="app-two-col">
-        {/* Left */}
-        <div>
-          {/* Score */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-            {app.afScore ? (
+        <div className="cols">
+          <div className="stack" role="tabpanel">
+            {tab === "do" && (
               <>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16, flexWrap: "wrap", gap: 12 }}>
-                  <div>
-                    <div className="label" style={{ marginBottom: 4 }}>A-F EVALUATION</div>
-                    <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "3rem", fontWeight: 300, lineHeight: 1, color: app.afScore.global >= 4.5 ? "var(--success)" : app.afScore.global >= 4.0 ? "var(--accent)" : app.afScore.global >= 3.5 ? "var(--text-primary)" : "var(--text-secondary)" }}>
-                        {app.afScore.global?.toFixed(1)}
-                      </span>
-                      <span style={{ color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>/5</span>
+                <section className="panel pad stack tight">
+                  <div className="line apart">
+                    <h2>Next action</h2>
+                    <button className="btn small" onClick={() => setEditingNextAction(!editingNextAction)}>{editingNextAction ? "Cancel" : "Edit"}</button>
+                  </div>
+                  {editingNextAction ? (
+                    <div className="line">
+                      <input className="grow" type="text" aria-label="Next action" value={nextActionText} onChange={e => setNextActionText(e.target.value)} />
+                      <button className="btn main" onClick={handleSaveNextAction}>Save</button>
                     </div>
-                  </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div className="label" style={{ marginBottom: 4 }}>ARCHETYPE</div>
-                    <div style={{ color: "var(--text-primary)", fontSize: "0.875rem" }}>{app.afScore.archetype?.primary}</div>
-                    {app.afScore.archetype?.secondary && (
-                      <div style={{ color: "var(--text-tertiary)", fontSize: "0.75rem" }}>+ {app.afScore.archetype.secondary}</div>
-                    )}
-                  </div>
-                </div>
-                {[
-                  { key: "cv_match" as const, label: "CV MATCH" },
-                  { key: "north_star" as const, label: "NORTH STAR" },
-                  { key: "comp" as const, label: "COMP" },
-                  { key: "culture" as const, label: "CULTURE" },
-                  { key: "red_flags" as const, label: "RED FLAGS (5=NONE)" },
-                ].map(({ key, label }) => {
-                  const block = app.afScore!.scores[key];
-                  if (!block) return null;
-                  const color = block.score >= 4 ? "var(--success)" : block.score >= 3 ? "var(--accent)" : "var(--error)";
-                  return (
-                    <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--border-light)", fontSize: "0.75rem" }}>
-                      <span style={{ color: "var(--text-secondary)", fontFamily: "var(--font-mono)", fontSize: "0.625rem", letterSpacing: "0.05em" }}>{label}</span>
-                      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        <span style={{ color: "var(--text-tertiary)", maxWidth: 220, textAlign: "right", fontSize: "0.7rem" }}>{block.reasoning}</span>
-                        <span style={{ color, fontFamily: "var(--font-mono)", fontWeight: 600, minWidth: 28, textAlign: "right" }}>{block.score}/5</span>
-                      </div>
-                    </div>
-                  );
-                })}
-                {app.afScore.legitimacy && (
-                  <div style={{ marginTop: 12, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <span className="label" style={{ fontSize: "0.625rem" }}>LEGITIMACY</span>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", textTransform: "uppercase", color: app.afScore.legitimacy.tier === "high_confidence" ? "var(--success)" : app.afScore.legitimacy.tier === "suspicious" ? "var(--error)" : "var(--accent)" }}>
-                      {app.afScore.legitimacy.tier?.replace(/_/g, " ")}
-                    </span>
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <div className="label" style={{ marginBottom: 12 }}>MATCH SCORE</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "3rem", fontWeight: 300, color: "var(--accent)", lineHeight: 1 }}>
-                    {app.score.toFixed(1)}
-                  </span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "1.25rem", letterSpacing: 2 }}>
-                      <span style={{ color: "var(--accent)" }}>{"█".repeat(filled)}</span>
-                      <span style={{ color: "var(--border)" }}>{"░".repeat(empty)}</span>
-                    </div>
-                    <div className="label" style={{ marginTop: 4 }}>{app.bucket} BUCKET</div>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Years of experience for this job (Part 3 table), with the reason and an override. */}
-          <YearsClaimBox app={app} archetypeChoice={resumeArchetypeChoice === "auto" ? undefined : resumeArchetypeChoice} onChanged={changes => setApp(prev => (prev ? { ...prev, ...changes } : prev))} />
-
-          {/* A draft refused for a forbidden term: the term and the draft to edit. */}
-          <BlockedDraftBox app={app} onChanged={changes => setApp(prev => (prev ? { ...prev, ...changes } : prev))} />
-
-          {/* Next action */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <div className="label">NEXT ACTION</div>
-              <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 8px" }} onClick={() => setEditingNextAction(!editingNextAction)}>
-                {editingNextAction ? "CANCEL" : "EDIT"}
-              </button>
-            </div>
-            {editingNextAction ? (
-              <div style={{ display: "flex", gap: 8 }}>
-                <input
-                  type="text"
-                  value={nextActionText}
-                  onChange={e => setNextActionText(e.target.value)}
-                  style={{ flex: 1, padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem" }}
-                />
-                <button className="btn btn-primary" style={{ padding: "8px 16px" }} onClick={handleSaveNextAction}>SAVE</button>
-              </div>
-            ) : (
-              <>
-                <p className="mono" style={{ color: "var(--text-primary)", marginBottom: app.nextAction ? 12 : 0 }}>{app.nextAction || "—"}</p>
-                {app.nextAction && (
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {/tailor|resume|cv/i.test(app.nextAction) && (
-                      <button className="btn btn-primary" style={{ fontSize: "0.6875rem", padding: "6px 14px" }} onClick={handleGenerateResume} disabled={resumeGenerating}>
-                        {resumeGenerating ? "GENERATING..." : "TAILOR RESUME →"}
-                      </button>
-                    )}
-                    {/apply/i.test(app.nextAction) && app.sourceUrl && (
-                      <a className="btn btn-primary" href={app.sourceUrl.startsWith("http") ? app.sourceUrl : `https://${app.sourceUrl}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: "0.6875rem", padding: "6px 14px", textDecoration: "none" }}>
-                        OPEN POSTING →
-                      </a>
-                    )}
-                    {/(outreach|reach out|email|message|dm|contact)/i.test(app.nextAction) && (
-                      <button className="btn" style={{ fontSize: "0.6875rem", padding: "6px 14px" }} onClick={() => handleGenerate("outreach-hm")} disabled={!!generating}>
-                        DRAFT OUTREACH →
-                      </button>
-                    )}
-                    {/skip|reject|archive/i.test(app.nextAction) && (
-                      <button className="btn" style={{ fontSize: "0.6875rem", padding: "6px 14px", borderColor: "var(--error)", color: "var(--error)" }} onClick={handleArchive}>
-                        ARCHIVE →
-                      </button>
-                    )}
-                    {/review|decide/i.test(app.nextAction) && (
-                      <button className="btn" style={{ fontSize: "0.6875rem", padding: "6px 14px" }} onClick={() => handleStatusChange("reviewed")}>
-                        MARK REVIEWED →
-                      </button>
-                    )}
-                    <button
-                      className="btn"
-                      style={{ fontSize: "0.6875rem", padding: "6px 14px", color: "var(--text-tertiary)" }}
-                      onClick={() => { setNextActionText(""); if (app.id) { updateApplication(app.id, { nextAction: "" }); setApp(prev => prev ? { ...prev, nextAction: "" } : prev); } }}
-                    >
-                      MARK DONE ✓
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 16 }}>ACTIONS</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-              <select
-                data-testid="track-override"
-                value={app.track?.method === "manual" ? app.track.id : "auto"}
-                onChange={e => {
-                  const id = e.target.value;
-                  const t = CAREER_TRACKS.find(x => x.id === id);
-                  // Manual override; "auto" re-classifies by rules.
-                  const track = t ? { id: t.id, archetype: t.resumeArchetype, confidence: 1, method: "manual" as const } : rulesAnnotation(app).track;
-                  setApp(prev => (prev ? { ...prev, track } : prev));
-                  updateApplication(app.id, { track });
-                }}
-                title={`Career track${app.track ? `: ${trackLabel(app.track)} (${app.track.method})` : ": unclassified"}`}
-                style={{ padding: "6px 8px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", borderRadius: "var(--radius)" }}
-              >
-                <option value="auto">TRACK: {app.track && app.track.method !== "manual" ? `${trackLabel(app.track)} (auto)` : "AUTO"}</option>
-                {CAREER_TRACKS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
-              <TrackBadge track={app.track} />
-              <select
-                value={resumeArchetypeChoice}
-                onChange={e => setResumeArchetypeChoice(e.target.value as ResumeArchetype | "auto")}
-                disabled={resumeGenerating}
-                title="Resume archetype — controls section order, bullet style, and what to emphasize/omit"
-                style={{ padding: "6px 8px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", borderRadius: "var(--radius)" }}
-              >
-                <option value="auto">AUTO-DETECT ARCHETYPE</option>
-                {(Object.keys(RESUME_ARCHETYPE_LABELS) as ResumeArchetype[]).map(k => (
-                  <option key={k} value={k}>{RESUME_ARCHETYPE_LABELS[k]}</option>
-                ))}
-              </select>
-              <button className="btn btn-primary" onClick={handleGenerateResume} disabled={resumeGenerating}>
-                {resumeGenerating ? "GENERATING..." : "TAILOR RESUME"}
-              </button>
-              <button className="btn" style={{ borderColor: "var(--accent)", color: "var(--accent)" }} onClick={() => setShowResumeBuilder(true)}>
-                BUILD RESUME (INTERACTIVE)
-              </button>
-              {resumeArchetypeUsed && !resumeGenerating && (
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-tertiary)" }}>
-                  as {RESUME_ARCHETYPE_LABELS[resumeArchetypeUsed]}
-                </span>
-              )}
-              <button className="btn" onClick={() => handleGenerate("cover-letter")} disabled={!!generating}>
-                {generating === "cover-letter" ? "GENERATING..." : "COVER LETTER"}
-              </button>
-              <button className="btn" onClick={() => handleGenerate("executive-summary")} disabled={!!generating}>
-                {generating === "executive-summary" ? "GENERATING..." : "EXECUTIVE SUMMARY"}
-              </button>
-              <button className="btn" style={{ borderColor: "var(--accent)", color: "var(--accent)" }} onClick={() => handleGenerate("problem-solver")} disabled={!!generating}>
-                {generating === "problem-solver" ? (researchingPitch ? "RESEARCHING..." : "GENERATING...") : "FOUNDER PITCH"}
-              </button>
-              <button className="btn" onClick={() => handleGenerate("skill-gap")} disabled={!!generating}>
-                {generating === "skill-gap" ? "ANALYZING..." : "SKILL GAP"}
-              </button>
-              <button className="btn" onClick={() => handleGenerate("outreach-hm")} disabled={!!generating}>
-                {generating === "outreach-hm" ? "GENERATING..." : "OUTREACH: HM"}
-              </button>
-              <button className="btn" onClick={() => handleGenerate("linkedin-dm")} disabled={!!generating}>
-                {generating === "linkedin-dm" ? "GENERATING..." : "LINKEDIN DM"}
-              </button>
-              <button className="btn" style={{ borderColor: "var(--champagne)", color: "var(--champagne)" }} onClick={() => handleGenerate("ceo-cold-email")} disabled={!!generating}>
-                {generating === "ceo-cold-email" ? "GENERATING..." : "CEO COLD EMAIL"}
-              </button>
-              <button className="btn" style={{ borderColor: "var(--accent)", color: "var(--accent)" }} onClick={() => setShowContacts(s => !s)}>
-                {showContacts ? "HIDE CONTACTS" : "FIND CONTACTS"}
-              </button>
-              <button className="btn" style={{ borderColor: "var(--error)", color: "var(--error)" }} onClick={handleArchive}>ARCHIVE</button>
-            </div>
-            {resumeGenError && (
-              <div style={{ marginTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>{resumeGenError}</span>
-                {resumeGenError.includes("profile") && (
-                  <Link href="/profile/" className="btn" style={{ textDecoration: "none", fontSize: "0.625rem", padding: "4px 8px" }}>SET UP PROFILE</Link>
-                )}
-              </div>
-            )}
-            {genError && (
-              <div style={{ marginTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>{genError}</span>
-                {genError.includes("Settings") && (
-                  <Link href="/settings/" className="btn" style={{ borderColor: "var(--error)", color: "var(--error)", textDecoration: "none", fontSize: "0.625rem", padding: "4px 8px" }}>SETTINGS</Link>
-                )}
-                {genError.includes("profile") && (
-                  <Link href="/profile/" className="btn" style={{ textDecoration: "none", fontSize: "0.625rem", padding: "4px 8px" }}>SET UP PROFILE</Link>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Contacts Panel */}
-          {showContacts && (() => {
-            const profile = getProfile();
-            return profile ? <ContactsPanel app={app} profile={profile} onClose={() => setShowContacts(false)} /> : null;
-          })()}
-
-          {/* AI Output Panel */}
-          {aiOutput && (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                <div className="label" style={{ color: "var(--accent)" }}>
-                  {aiOutput.action === "resume" && "TAILORED RESUME"}
-                  {aiOutput.action === "cover-letter" && "COVER LETTER"}
-                  {aiOutput.action === "executive-summary" && "EXECUTIVE SUMMARY"}
-                  {aiOutput.action === "problem-solver" && "FOUNDER PITCH"}
-                  {aiOutput.action === "outreach-hm" && "OUTREACH EMAIL — HIRING MANAGER"}
-                  {aiOutput.action === "linkedin-dm" && "LINKEDIN DM"}
-                  {aiOutput.action === "ceo-cold-email" && "CEO COLD EMAIL"}
-                  {aiOutput.action === "referral-dm" && "REFERRAL DM"}
-                </div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={handleCopy}>
-                    {copied ? "COPIED!" : "COPY"}
-                  </button>
-                  <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={handleDownloadMd}>DOWNLOAD .MD</button>
-                  <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px", borderColor: "var(--accent)", color: "var(--accent)" }} onClick={handleExportPdf}>EXPORT PDF</button>
-                  <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={() => setAiOutput(null)}>CLOSE</button>
-                </div>
-              </div>
-              <EvaluationPanel evaluation={aiOutput.evaluation} />
-              {aiOutput.content?.trim() ? (
-                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-secondary)", lineHeight: 1.7, margin: 0, maxHeight: 600, overflowY: "auto" }}>
-                  {aiOutput.content}
-                </pre>
-              ) : (
-                <div style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem" }}>
-                  AI returned an empty response. Try regenerating, or switch model in Settings if Together is rate-limited.
-                  <div style={{ marginTop: 12 }}>
-                    <button className="btn btn-primary" style={{ padding: "6px 12px", fontSize: "0.75rem" }} onClick={() => handleGenerate(aiOutput.action)}>REGENERATE</button>
-                  </div>
-                </div>
-              )}
-
-              {/* Refine with AI — chat box */}
-              {aiOutput.content?.trim() && (
-                <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px dashed var(--border)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
-                    <div className="label" style={{ fontSize: "0.625rem", color: "var(--accent)" }}>REFINE WITH AI</div>
-                    {versionHistory.length > 0 && (
-                      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5625rem", color: "var(--text-tertiary)" }}>
-                          {versionHistory.length} edit{versionHistory.length === 1 ? "" : "s"}
-                        </span>
-                        <button className="btn" style={{ fontSize: "0.5625rem", padding: "2px 8px" }} onClick={handleUndoRefine} disabled={refining}>
-                          UNDO LAST
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
-                    Tell the AI what to change. Examples: "Remove the Capital Projects line from Global Strategy Consultancy", "Make the summary punchier", "Add my IIM degree to Education", "Rewrite paragraph 2 to focus on AI work". The model will only edit what you ask.
-                  </div>
-                  <textarea
-                    value={refineText}
-                    onChange={e => setRefineText(e.target.value)}
-                    placeholder="What should change?"
-                    rows={3}
-                    disabled={refining}
-                    onKeyDown={e => {
-                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                        e.preventDefault();
-                        handleRefine();
-                      }
-                    }}
-                    style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", resize: "vertical", borderRadius: 4 }}
-                  />
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, flexWrap: "wrap", gap: 8 }}>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5625rem", color: "var(--text-tertiary)" }}>Cmd/Ctrl+Enter to send</span>
-                    <button
-                      className="btn btn-primary"
-                      style={{ padding: "6px 14px", fontSize: "0.75rem" }}
-                      onClick={handleRefine}
-                      disabled={!refineText.trim() || refining}
-                    >
-                      {refining ? "REFINING..." : "APPLY EDIT"}
-                    </button>
-                  </div>
-                  {refineError && (
-                    <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.6875rem" }}>{refineError}</div>
+                  ) : (
+                    <>
+                      <p style={{ fontSize: 21 }}>{app.nextAction || "Not set"}</p>
+                      {app.nextAction && (
+                        <div className="line">
+                          {/tailor|resume|cv/i.test(app.nextAction) && <button className="btn main" onClick={handleGenerateResume} disabled={resumeGenerating}>{resumeGenerating ? "Writing..." : "Tailor the resume"}</button>}
+                          {/apply/i.test(app.nextAction) && url && <a className="btn main" href={url} target="_blank" rel="noopener noreferrer">Open the posting</a>}
+                          {/(outreach|reach out|email|message|dm|contact)/i.test(app.nextAction) && <button className="btn" onClick={() => handleGenerate("outreach-hm")} disabled={!!generating}>{waiting("outreach-hm", "Draft outreach")}</button>}
+                          {/review|decide/i.test(app.nextAction) && <button className="btn" onClick={() => handleStatusChange("reviewed")}>Mark reviewed</button>}
+                          {/skip|reject|archive/i.test(app.nextAction) && <button className="btn bad" onClick={handleArchive}>Archive</button>}
+                          <button className="btn" onClick={() => { setNextActionText(""); if (app.id) { updateApplication(app.id, { nextAction: "" }); setApp(prev => prev ? { ...prev, nextAction: "" } : prev); } }}>Mark done</button>
+                        </div>
+                      )}
+                    </>
                   )}
-                </div>
-              )}
-            </div>
-          )}
+                </section>
 
-          {/* Saved Resume — structured (new) */}
-          {resumeContent && (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-                <div className="label">
-                  SAVED RESUME{resumeArchetypeUsed ? ` — ${RESUME_ARCHETYPE_LABELS[resumeArchetypeUsed]}` : ""}
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px" }} onClick={() => { navigator.clipboard.writeText(resumeContentToMarkdown(resumeContent)); }}>COPY</button>
-                  <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px" }} onClick={() => {
-                    const md = resumeContentToMarkdown(resumeContent);
-                    const filename = `${app.company.toLowerCase().replace(/\s+/g, "-")}-${app.role.toLowerCase().replace(/\s+/g, "-")}-resume.md`;
-                    const blob = new Blob([md], { type: "text/markdown" });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url; a.download = filename;
-                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-                    URL.revokeObjectURL(url);
-                  }}>DOWNLOAD .MD</button>
-                  <button className="btn btn-primary" style={{ fontSize: "0.5625rem", padding: "3px 10px" }} onClick={() => setShowResumeExport(true)}>
-                    PREVIEW &amp; EXPORT
-                  </button>
-                </div>
-              </div>
-
-              {driftedBullets.length > 0 && currentProfileForDrift && (
-                <div style={{ background: "rgba(232,179,57,0.08)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 16, marginBottom: 16 }}>
-                  <div className="label" style={{ color: "var(--accent)", marginBottom: 8 }}>
-                    ⚠ {driftedBullets.length} BULLET{driftedBullets.length === 1 ? "" : "S"} IN THIS RESUME NO LONGER MATCH YOUR PROFILE
+                <section className="panel pad stack" id="resume">
+                  <div className="line apart">
+                    <div><h2>{resumeContent ? "Your resume for this job" : "Make the resume"}</h2><p className="fine" style={{ marginTop: 8 }}>Written from your facts, in the words of this job. You read it before anyone else does.</p></div>
+                    <div className="line">
+                      {resumeContent && <button className="btn main" onClick={() => setShowResumeExport(true)}>Read it and download</button>}
+                      <button className={`btn${resumeContent ? "" : " main"}`} onClick={handleGenerateResume} disabled={resumeGenerating}>{resumeGenerating ? "Writing..." : resumeContent ? "Write it again" : "Tailor my resume"}</button>
+                      <button className="btn" onClick={() => setShowResumeBuilder(true)}>Build it step by step</button>
+                    </div>
                   </div>
-                  <div style={{ fontSize: "0.6875rem", color: "var(--text-secondary)", marginBottom: 12 }}>
-                    The profile bullet{driftedBullets.length === 1 ? "" : "s"} behind the line{driftedBullets.length === 1 ? "" : "s"} below {driftedBullets.length === 1 ? "was" : "were"} edited or removed since this resume was generated. The stale text is still what's shown below — nothing was silently dropped — but it's now out of sync with your profile.
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    {driftedBullets.map((d, i) => {
-                      const candidates = d.company ? replacementCandidates(currentProfileForDrift, d.company) : [];
-                      return (
-                        <div key={`${d.sourceBulletId}-${i}`} style={{ padding: "8px 10px", background: "var(--bg-primary)", borderRadius: 4, border: "1px dashed var(--border)" }}>
-                          <div style={{ fontSize: "0.625rem", color: "var(--text-tertiary)", marginBottom: 4, textTransform: "uppercase" }}>
-                            {d.company ? `${d.company} — ` : ""}{d.location}
-                          </div>
-                          <div style={{ fontSize: "0.75rem", marginBottom: 8 }}>{d.text}</div>
-                          {candidates.length > 0 ? (
+                  {resumeGenError && <p className="say bad" role="alert">{resumeGenError} {resumeGenError.includes("profile") && <Link href="/profile/">Set up your profile</Link>}</p>}
+                  {resumeContent && (
+                    <>
+                      {driftedBullets.length > 0 && currentProfileForDrift && (
+                        <div className="say bad stack tight">
+                          <h3>{driftedBullets.length} line{driftedBullets.length === 1 ? "" : "s"} no longer match your profile</h3>
+                          <p>You changed or removed the fact behind {driftedBullets.length === 1 ? "it" : "them"} after this resume was written. Nothing was changed for you: choose a current line, or write the resume again.</p>
+                          {driftedBullets.map((d, i) => {
+                            const candidates = d.company ? replacementCandidates(currentProfileForDrift, d.company) : [];
+                            return (
+                              <div key={`${d.sourceBulletId}-${i}`} className="well stack tight">
+                                <small>{d.company ? `${d.company}, ` : ""}{d.location}</small><p>{d.text}</p>
+                                {candidates.length > 0 ? (
                             <select
-                              style={{ fontSize: "0.6875rem", padding: "4px 8px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 4, color: "var(--text-primary)" }}
+                              aria-label="Choose the line to use instead"
                               defaultValue=""
                               onChange={e => {
                                 const chosen = candidates.find(c => c.id === e.target.value);
@@ -1079,82 +714,38 @@ window.addEventListener('load', function() {
                                 persistResumeContent(next, resumeArchetypeUsed ?? "general");
                               }}
                             >
-                              <option value="" disabled>RE-RESOLVE TO A CURRENT BULLET...</option>
+                              <option value="" disabled>Use this line instead...</option>
                               {candidates.map(c => (
                                 <option key={c.id} value={c.id}>{c.text.length > 80 ? `${c.text.slice(0, 80)}…` : c.text}</option>
                               ))}
                             </select>
-                          ) : (
-                            <div style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)" }}>
-                              No current bullets available to re-resolve to{d.company ? ` under ${d.company}` : ""} — regenerate the resume instead.
-                            </div>
-                          )}
+                                ) : <p className="fine">There is no current line to use instead{d.company ? ` under ${d.company}` : ""}. Write the resume again.</p>}
+                              </div>
+                            );
+                          })}
                         </div>
-                      );
-                    })}
-                  </div>
-                  <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 12px", marginTop: 12 }} onClick={handleGenerateResume} disabled={resumeGenerating}>
-                    REGENERATE ENTIRE RESUME
-                  </button>
-                </div>
-              )}
-
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-secondary)", lineHeight: 1.7 }}>
-                {resumeContent.summary && <p style={{ margin: "0 0 8px", fontStyle: "italic" }}>{resumeContent.summary}</p>}
-                <p style={{ margin: 0, color: "var(--text-tertiary)" }}>
-                  {resumeContent.experience.length} experience entr{resumeContent.experience.length === 1 ? "y" : "ies"} ·{" "}
-                  {(() => { const n = resumeContent.experience.reduce((acc, e) => acc + e.bullets.length, 0); return `${n} bullet${n === 1 ? "" : "s"}`; })()} ·{" "}
-                  {resumeContent.skills.length} skill categor{resumeContent.skills.length === 1 ? "y" : "ies"}
-                  {resumeContent.certifications?.length ? ` · ${resumeContent.certifications.length} certification${resumeContent.certifications.length === 1 ? "" : "s"}` : ""}
-                </p>
-                <ResolvedResumeSettings app={app} archetype={resumeArchetypeUsed} />
-                <EvaluationPanel evaluation={app.evaluations?.resume} compact />
-                {(resumeContent.subFocus || (resumeContent.targetPriorities && resumeContent.targetPriorities.length > 0)) && (
-                  <div style={{ marginTop: 10, padding: "8px 10px", background: "var(--bg-primary)", borderRadius: 4, border: "1px dashed var(--border)" }}>
-                    <div style={{ fontSize: "0.625rem", color: "var(--accent)", marginBottom: 4 }}>WHAT THE ENGINE TARGETED THIS RESUME AT</div>
-                    {resumeContent.subFocus && (
-                      <div style={{ marginBottom: resumeContent.targetPriorities?.length ? 4 : 0 }}>
-                        <span style={{ color: "var(--text-tertiary)" }}>Sub-focus: </span>{resumeContent.subFocus}
+                      )}
+                      {resumeContent.summary && <p>{resumeContent.summary}</p>}
+                      <p className="fine">{resumeContent.experience.length} job{resumeContent.experience.length === 1 ? "" : "s"}, {resumeContent.experience.reduce((n, e) => n + e.bullets.length, 0)} lines, {resumeContent.skills.length} skill groups{resumeContent.certifications?.length ? `, ${resumeContent.certifications.length} certifications` : ""}</p>
+                      <EvaluationPanel evaluation={app.evaluations?.resume} compact />
+                      <div className="well stack tight">
+                        <label className="field"><b>What should change?</b>
+                          <textarea value={resumeRefineText} onChange={e => setResumeRefineText(e.target.value)} rows={2} disabled={resumeRefining} placeholder='For example: "show more AI work", "tighten the summary", "drop certifications"'
+                            onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleRefineResume(); } }} /></label>
+                        <div className="line"><button className="btn main" onClick={handleRefineResume} disabled={!resumeRefineText.trim() || resumeRefining}>{resumeRefining ? "Changing..." : "Change it"}</button>
+                          <button className="btn" onClick={() => { navigator.clipboard.writeText(resumeContentToMarkdown(resumeContent)); }}>Copy as text</button>
+                          <button className="btn" onClick={() => {
+                    const md = resumeContentToMarkdown(resumeContent);
+                    const filename = `${app.company.toLowerCase().replace(/\s+/g, "-")}-${app.role.toLowerCase().replace(/\s+/g, "-")}-resume.md`;
+                    const blob = new Blob([md], { type: "text/markdown" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url; a.download = filename;
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                          }}>Download as text</button></div>
+                        {resumeRefineError && <p className="is-bad" role="alert">{resumeRefineError}</p>}
                       </div>
-                    )}
-                    {resumeContent.targetPriorities && resumeContent.targetPriorities.length > 0 && (
-                      <div>
-                        <span style={{ color: "var(--text-tertiary)" }}>Priorities: </span>{resumeContent.targetPriorities.join(" · ")}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Iterate with AI */}
-              <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px dashed var(--border)" }}>
-                <div className="label" style={{ fontSize: "0.625rem", color: "var(--accent)", marginBottom: 8 }}>ITERATE</div>
-                <div style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
-                  Examples: "emphasize AI", "more consulting-structured", "drop certifications", "tighten the summary", "fill more of the page".
-                </div>
-                <textarea
-                  value={resumeRefineText}
-                  onChange={e => setResumeRefineText(e.target.value)}
-                  placeholder="What should change?"
-                  rows={2}
-                  disabled={resumeRefining}
-                  onKeyDown={e => {
-                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleRefineResume(); }
-                  }}
-                  style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", resize: "vertical", borderRadius: 4 }}
-                />
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, flexWrap: "wrap", gap: 8 }}>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5625rem", color: "var(--text-tertiary)" }}>Cmd/Ctrl+Enter to send</span>
-                  <button className="btn btn-primary" style={{ padding: "6px 14px", fontSize: "0.75rem" }} onClick={handleRefineResume} disabled={!resumeRefineText.trim() || resumeRefining}>
-                    {resumeRefining ? "REFINING..." : "APPLY EDIT"}
-                  </button>
-                </div>
-                {resumeRefineError && (
-                  <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.6875rem" }}>{resumeRefineError}</div>
-                )}
-              </div>
-
-              {/* Job-time gap analysis + profile write-back */}
               <ResumeGapFillBox
                 app={app}
                 resumeContent={resumeContent}
@@ -1164,367 +755,328 @@ window.addEventListener('load', function() {
                   return persistResumeContent(next, resumeArchetypeUsed ?? "general");
                 }}
               />
-            </div>
-          )}
-
-          {/* Saved Resume — legacy plain-text fallback (resumes generated before the structured rebuild) */}
-          {!resumeContent && savedResume && (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 8 }}>
-                <div className="label">SAVED RESUME (LEGACY FORMAT)</div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px" }} onClick={() => { navigator.clipboard.writeText(savedResume); }}>COPY</button>
-                  <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px" }} onClick={() => {
-                    if (editingResume) {
-                      handleSaveResumeEdit();
-                    } else {
-                      setResumeEditText(savedResume);
-                      setEditingResume(true);
-                    }
-                  }}>
-                    {editingResume ? "SAVE EDITS" : "EDIT"}
-                  </button>
-                  {editingResume && (
-                    <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px", borderColor: "var(--error)", color: "var(--error)" }} onClick={() => setEditingResume(false)}>CANCEL</button>
+                    </>
                   )}
-                  <button className="btn" style={{ fontSize: "0.5625rem", padding: "3px 10px", borderColor: "var(--accent)", color: "var(--accent)" }} onClick={() => {
-                    const content = editingResume ? resumeEditText : savedResume;
-                    setAiOutput({ action: "resume", content });
-                  }}>EXPORT PDF</button>
-                  {resumeSaved && <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5625rem", color: "var(--success)", alignSelf: "center" }}>SAVED</span>}
-                </div>
-              </div>
-              <div style={{ fontSize: "0.625rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 12 }}>
-                Generated before the resume rebuild — click TAILOR RESUME above to regenerate in the new one-page format.
-              </div>
-              {editingResume ? (
-                <textarea
-                  value={resumeEditText}
-                  onChange={e => setResumeEditText(e.target.value)}
-                  rows={30}
-                  style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--accent)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", resize: "vertical", lineHeight: 1.6 }}
-                />
-              ) : (
-                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-secondary)", lineHeight: 1.7, margin: 0, maxHeight: 500, overflowY: "auto" }}>
-                  {savedResume}
-                </pre>
-              )}
-            </div>
-          )}
-
-          {/* Feature 3: learn from resume edits — offered right after saving a manual edit */}
-          {checkingResumeEditEnrichment && (
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--text-tertiary)", marginBottom: 16 }}>
-              Checking your edit for new profile details...
-            </div>
-          )}
-          {resumeEditEnrichItems && resumeEditEnrichItems.length > 0 && (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-              <div className="label" style={{ color: "var(--accent)" }}>YOUR EDIT ADDED NEW DETAILS — SAVE TO PROFILE?</div>
-              <div style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginTop: 6 }}>
-                Found in the resume text you just edited, not yet on your profile.
-              </div>
-              <ProfileMergeReview items={resumeEditEnrichItems} onDone={() => setResumeEditEnrichItems(null)} />
-            </div>
-          )}
-
-          {/* Notes */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <div className="label">NOTES</div>
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                {saved && <span style={{ color: "var(--success)", fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}>SAVED</span>}
-                <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 8px" }} onClick={() => setEditingNote(!editingNote)}>
-                  {editingNote ? "CANCEL" : "EDIT"}
-                </button>
-              </div>
-            </div>
-            {editingNote ? (
-              <div>
-                <textarea
-                  value={noteText}
-                  onChange={e => setNoteText(e.target.value)}
-                  rows={6}
-                  style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem", resize: "vertical" }}
-                />
-                <button className="btn btn-primary" style={{ marginTop: 8, padding: "8px 16px" }} onClick={handleSaveNote}>SAVE NOTES</button>
-              </div>
-            ) : (
-              <p style={{ color: app.notes ? "var(--text-secondary)" : "var(--text-tertiary)", fontSize: "0.875rem", fontFamily: "var(--font-mono)", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
-                {app.notes || "No notes yet. Click EDIT to add."}
-              </p>
-            )}
-          </div>
-
-          {/* Skill Gap Panel */}
-          {skillGap && (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                <div className="label">SKILL GAP ANALYSIS</div>
-                <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={() => setSkillGap(null)}>CLOSE</button>
-              </div>
-
-              {/* Readiness bar */}
-              <div style={{ marginBottom: 20 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                  <span className="label" style={{ fontSize: "0.625rem" }}>ROLE READINESS</span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: skillGap.overallReadiness >= 75 ? "var(--success)" : skillGap.overallReadiness >= 50 ? "var(--accent)" : "var(--error)" }}>
-                    {skillGap.overallReadiness}%
-                  </span>
-                </div>
-                <div style={{ height: 4, background: "var(--border)", borderRadius: 2 }}>
-                  <div style={{ height: "100%", borderRadius: 2, width: `${skillGap.overallReadiness}%`, background: skillGap.overallReadiness >= 75 ? "var(--success)" : skillGap.overallReadiness >= 50 ? "var(--accent)" : "var(--error)", transition: "width 0.5s ease" }} />
-                </div>
-                <p style={{ marginTop: 8, fontSize: "0.8125rem", color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>{skillGap.headline}</p>
-              </div>
-
-              {skillGap.strongMatches.length > 0 && (
-                <div style={{ marginBottom: 16 }}>
-                  <div className="label" style={{ fontSize: "0.625rem", color: "var(--success)", marginBottom: 8 }}>STRONG MATCHES ({skillGap.strongMatches.length})</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    {skillGap.strongMatches.map((m, i) => (
-                      <div key={i} style={{ display: "flex", gap: 8, fontSize: "0.8125rem" }}>
-                        <span style={{ color: "var(--success)", flexShrink: 0 }}>✓</span>
-                        <div>
-                          <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>{m.skill}</span>
-                          <span style={{ color: "var(--text-tertiary)" }}> — {m.evidence}</span>
-                        </div>
+                  <details><summary>How it is written</summary>
+                    <div className="stack tight" style={{ marginTop: 14 }}>
+                      <div className="two">
+                        {!getProfile()?.stage && <label className="field"><span>Kind of work</span>
+                          <select data-testid="track-override" value={app.track?.method === "manual" ? app.track.id : "auto"} onChange={e => {
+                            const t = CAREER_TRACKS.find(x => x.id === e.target.value);
+                            // Manual override; "auto" re-classifies by rules.
+                            const track = t ? { id: t.id, archetype: t.resumeArchetype, confidence: 1, method: "manual" as const } : rulesAnnotation(app).track;
+                            setApp(prev => (prev ? { ...prev, track } : prev));
+                            updateApplication(app.id, { track });
+                          }}>
+                            <option value="auto">{app.track && app.track.method !== "manual" ? `${trackLabel(app.track)} (our guess)` : "Decide for me"}</option>
+                            {CAREER_TRACKS.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+                          </select></label>}
+                        <label className="field"><span>Kind of resume</span>
+                          <select value={resumeArchetypeChoice} onChange={e => setResumeArchetypeChoice(e.target.value as ResumeArchetype | "auto")} disabled={resumeGenerating}>
+                            <option value="auto">Decide for me</option>
+                            {(Object.keys(RESUME_ARCHETYPE_LABELS) as ResumeArchetype[]).map(k => <option key={k} value={k}>{RESUME_ARCHETYPE_LABELS[k]}</option>)}
+                          </select></label>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                      <YearsClaimBox app={app} archetypeChoice={resumeArchetypeChoice === "auto" ? undefined : resumeArchetypeChoice} onChanged={changes => setApp(prev => (prev ? { ...prev, ...changes } : prev))} />
+                      <ResolvedResumeSettings app={app} archetype={resumeArchetypeUsed} />
+                      {resumeContent?.subFocus && <p className="fine">Aimed at: {resumeContent.subFocus}</p>}
+                      {!!resumeContent?.targetPriorities?.length && <p className="fine">What it put first: {resumeContent.targetPriorities.join("; ")}</p>}
+                    </div>
+                  </details>
+                </section>
 
-              {skillGap.partialMatches.length > 0 && (
-                <div style={{ marginBottom: 16 }}>
-                  <div className="label" style={{ fontSize: "0.625rem", color: "var(--accent)", marginBottom: 8 }}>PARTIAL MATCHES ({skillGap.partialMatches.length})</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    {skillGap.partialMatches.map((m, i) => (
-                      <div key={i} style={{ borderLeft: "2px solid var(--accent)", paddingLeft: 10, fontSize: "0.8125rem" }}>
-                        <div style={{ color: "var(--text-primary)", fontWeight: 500 }}>{m.skill}</div>
-                        <div style={{ color: "var(--text-tertiary)", fontSize: "0.75rem" }}>Gap: {m.gap}</div>
-                        <div style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>Fix: {m.suggestion}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                <BlockedDraftBox app={app} onChanged={changes => setApp(prev => (prev ? { ...prev, ...changes } : prev))} />
 
-              {skillGap.missingSkills.length > 0 && (
-                <div>
-                  <div className="label" style={{ fontSize: "0.625rem", color: "var(--error)", marginBottom: 8 }}>GAPS TO ADDRESS ({skillGap.missingSkills.length})</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    {skillGap.missingSkills.map((m, i) => (
-                      <div key={i} style={{ borderLeft: `2px solid ${m.priority === "high" ? "var(--error)" : m.priority === "medium" ? "var(--accent)" : "var(--border)"}`, paddingLeft: 10, fontSize: "0.8125rem" }}>
-                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                          <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>{m.skill}</span>
-                          <span className="label" style={{ fontSize: "0.5rem", color: m.priority === "high" ? "var(--error)" : "var(--text-tertiary)" }}>{m.priority.toUpperCase()}</span>
-                        </div>
-                        <div style={{ color: "var(--text-secondary)", fontSize: "0.75rem", marginTop: 2 }}>{m.suggestion}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* JD extract */}
-          {app.jdParsed && (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 8 }}>
-                <div className="label">AI-EXTRACTED JD INSIGHTS</div>
-                {app.jdParsed.yearsExperienceRequired && (
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--accent)", border: "1px solid var(--accent)", padding: "2px 8px", borderRadius: 2 }}>
-                    {app.jdParsed.yearsExperienceRequired}+ YRS REQUIRED
+                {genError && (
+                  <div className="say bad line apart" role="alert">
+                    <span>{genError}</span>
+                    {genError.includes("Settings") && <Link href="/settings/" className="btn small">Settings</Link>}
+                    {genError.includes("profile") && <Link href="/profile/" className="btn small">Set up profile</Link>}
                   </div>
                 )}
-              </div>
 
-              {/* ATS Keywords cloud */}
-              {app.jdParsed.keywords?.length > 0 && (
-                <div style={{ marginBottom: 20 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                    <div className="label" style={{ fontSize: "0.625rem", color: "var(--accent)" }}>ATS KEYWORDS — use these exact phrases in your resume</div>
-                    <button
-                      className="btn"
-                      style={{ fontSize: "0.5rem", padding: "2px 8px" }}
-                      onClick={() => navigator.clipboard.writeText(app.jdParsed!.keywords.join(", "))}
-                    >COPY ALL</button>
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {app.jdParsed.keywords.map((kw: string, i: number) => (
-                      <span
-                        key={i}
-                        onClick={() => navigator.clipboard.writeText(kw)}
-                        style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", padding: "3px 8px", background: "color-mix(in srgb, var(--champagne) 8%, transparent)", border: "1px solid color-mix(in srgb, var(--champagne) 30%, transparent)", borderRadius: 2, color: "var(--text-primary)", cursor: "pointer", userSelect: "none" }}
-                        title="Click to copy"
-                      >{kw}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Technical skills */}
-              {app.jdParsed.technicalSkills?.length > 0 && (
-                <div style={{ marginBottom: 16 }}>
-                  <div className="label" style={{ fontSize: "0.625rem", marginBottom: 8 }}>TECHNICAL SKILLS REQUIRED</div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {app.jdParsed.technicalSkills.map((s: string, i: number) => (
-                      <span key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", padding: "3px 8px", background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: 2, color: "var(--text-secondary)" }}>{s}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Soft skills */}
-              {app.jdParsed.softSkills?.length > 0 && (
-                <div style={{ marginBottom: 16 }}>
-                  <div className="label" style={{ fontSize: "0.625rem", marginBottom: 8 }}>SOFT SKILLS / BEHAVIOURS</div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {app.jdParsed.softSkills.map((s: string, i: number) => (
-                      <span key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", padding: "3px 8px", background: "var(--bg-primary)", border: "1px solid var(--border-light)", borderRadius: 2, color: "var(--text-tertiary)" }}>{s}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Key requirements */}
-              {app.jdParsed.keyRequirements?.length > 0 && (
-                <div style={{ marginBottom: 16 }}>
-                  <div className="label" style={{ fontSize: "0.625rem", marginBottom: 8 }}>KEY REQUIREMENTS</div>
-                  <ul style={{ margin: 0, paddingLeft: 20, fontSize: "0.8125rem", color: "var(--text-secondary)", lineHeight: 1.8 }}>
-                    {app.jdParsed.keyRequirements.map((r: string, i: number) => (
-                      <li key={i} style={{ paddingLeft: 4 }}>{r}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Red flags */}
-              {app.jdParsed.redFlags?.length > 0 && (
-                <div style={{ padding: "10px 14px", background: "color-mix(in srgb, var(--error) 6%, transparent)", border: "1px solid color-mix(in srgb, var(--error) 20%, transparent)", borderRadius: "var(--radius)" }}>
-                  <div className="label" style={{ fontSize: "0.625rem", color: "var(--error)", marginBottom: 6 }}>RED FLAGS</div>
-                  <ul style={{ margin: 0, paddingLeft: 20, fontSize: "0.8125rem", color: "var(--error)", lineHeight: 1.6, opacity: 0.85 }}>
-                    {app.jdParsed.redFlags.map((r: string, i: number) => <li key={i}>{r}</li>)}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Interview Log */}
-          {(app.interviews ?? []).length > 0 && (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-              <div className="label" style={{ marginBottom: 16 }}>INTERVIEWS ({app.interviews.length})</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {app.interviews.map((iv, i) => {
-                  const outcomeColor = iv.outcome === "passed" ? "var(--success)" : iv.outcome === "rejected" ? "var(--error)" : iv.outcome === "cancelled" ? "var(--text-tertiary)" : "var(--accent)";
-                  return (
-                    <div key={iv.id ?? i} style={{ borderLeft: "2px solid var(--border)", paddingLeft: 12 }}>
-                      <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4, flexWrap: "wrap" }}>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", color: "var(--text-primary)" }}>
-                          {iv.round?.replace(/_/g, " ")}
-                        </span>
-                        {iv.format && <span className="label" style={{ fontSize: "0.5rem", borderRadius: 2, padding: "1px 5px", background: "var(--bg-primary)" }}>{iv.format.toUpperCase()}</span>}
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: outcomeColor, marginLeft: "auto", textTransform: "uppercase" }}>{iv.outcome ?? "pending"}</span>
+                {aiOutput && (
+                  <section className="panel pad on stack" aria-live="polite">
+                    <div className="line apart">
+                      <h2>{NAMES[aiOutput.action]}</h2>
+                      <div className="line">
+                        <button className="btn small" onClick={handleCopy}>{copied ? "Copied!" : "Copy"}</button>
+                        <button className="btn small" onClick={handleDownloadMd}>Download text (.md)</button>
+                        <button className="btn small main" onClick={handleExportPdf}>Export PDF</button>
+                        <button className="btn small" onClick={() => setAiOutput(null)}>Close</button>
                       </div>
-                      {iv.scheduledAt && <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-tertiary)" }}>{iv.scheduledAt}</div>}
-                      {iv.contact && <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>with {iv.contact}{iv.interviewerTitle ? ` · ${iv.interviewerTitle}` : ""}</div>}
-                      {iv.notes && <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)", marginTop: 4 }}>{iv.notes}</div>}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                    <EvaluationPanel evaluation={aiOutput.evaluation} />
+                    {aiOutput.content?.trim() ? <pre className="paper" tabIndex={0}>{aiOutput.content}</pre> : (
+                      <div className="say bad stack tight">
+                        <p>Nothing came back. Try again.</p>
+                        <p><button className="btn main" onClick={() => handleGenerate(aiOutput.action)}>Regenerate</button></p>
+                      </div>
+                    )}
+                    {aiOutput.content?.trim() && (
+                      <div className="well stack tight">
+                        <div className="line apart">
+                          <h3>What should change?</h3>
+                          {versionHistory.length > 0 && (
+                            <div className="line">
+                              <small>{versionHistory.length} edit{versionHistory.length === 1 ? "" : "s"}</small>
+                              <button className="btn small" onClick={handleUndoRefine} disabled={refining}>Undo last</button>
+                            </div>
+                          )}
+                        </div>
+                        <p className="fine">Say it in your own words. It only edits what you ask. For example: &quot;Make the summary punchier&quot;, &quot;Add my degree to Education&quot;, &quot;Rewrite paragraph 2 to focus on AI work&quot;.</p>
+                        <textarea value={refineText} onChange={e => setRefineText(e.target.value)} aria-label="What should change?" placeholder="What should change?" rows={3} disabled={refining}
+                          onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleRefine(); } }} />
+                        <div className="line apart">
+                          <small>Cmd/Ctrl+Enter to send</small>
+                          <button className="btn main" onClick={handleRefine} disabled={!refineText.trim() || refining}>{refining ? "Refining..." : "Apply edit"}</button>
+                        </div>
+                        {refineError && <p className="is-bad" role="alert">{refineError}</p>}
+                      </div>
+                    )}
+                  </section>
+                )}
 
-          {/* Form Q&A */}
-          <FormQASection
-            jdRaw={app.jdRaw}
-            companyName={app.company}
-            roleTitle={app.role}
-            savedAnswers={app.formAnswers}
-            onSave={qa => { updateApplication(app.id, { formAnswers: qa }); setApp(prev => prev ? { ...prev, formAnswers: qa } : prev); }}
-          />
+                <section className="panel pad stack">
+                  <div><h2>Write it for me</h2><p className="fine" style={{ marginTop: 8 }}>It picks from what is true in your profile. You read it before anyone else does.</p></div>
+                  <div className="make">
+                    {PAPERS.map(x => <button key={x.action} onClick={() => handleGenerate(x.action)} disabled={!!generating}><b>{waiting(x.action, x.name)}</b><small>{x.about}</small></button>)}
+                  </div>
+                  <h3>Reach a person</h3>
+                  <div className="make">
+                    <button onClick={() => setShowContacts(s => !s)} aria-expanded={showContacts}><b>{showContacts ? "Hide contacts" : "Find contacts"}</b><small>Who hires, who could refer you, who runs it.</small></button>
+                    {NOTES.map(x => <button key={x.action} onClick={() => handleGenerate(x.action)} disabled={!!generating}><b>{waiting(x.action, x.name)}</b><small>{x.about}</small></button>)}
+                  </div>
+                </section>
 
-          {/* Timeline */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-            <div className="label" style={{ marginBottom: 16 }}>TIMELINE</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "flex", gap: 12 }}>
-                <span className="mono" style={{ color: "var(--text-tertiary)", minWidth: 90, fontSize: "0.75rem" }}>{app.capturedAt}</span>
-                <span className="mono" style={{ color: "var(--status-sourced)", fontSize: "0.75rem" }}>SOURCED</span>
-                <span style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>
-                  {app.sourceUrl ? `from ${app.sourceUrl}` : "JD ingested"}
-                </span>
-              </div>
-              {(app.interviews ?? []).map((iv, i) => (
-                <div key={iv.id ?? i} style={{ display: "flex", gap: 12 }}>
-                  <span className="mono" style={{ color: "var(--text-tertiary)", minWidth: 90, fontSize: "0.75rem" }}>{iv.scheduledAt ?? iv.createdAt?.split("T")[0]}</span>
-                  <span className="mono" style={{ color: "var(--status-interview)", fontSize: "0.75rem" }}>INTERVIEW</span>
-                  <span style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>{iv.round?.replace(/_/g, " ").toUpperCase()}{iv.contact ? ` with ${iv.contact}` : ""}</span>
+                {showContacts && (() => {
+                  const profile = getProfile();
+                  return profile ? <ContactsPanel app={app} profile={profile} onClose={() => setShowContacts(false)} /> : null;
+                })()}
+
+                {!resumeContent && savedResume && (
+                  <section className="panel pad stack">
+                    <div className="line apart">
+                      <h2>Saved resume</h2>
+                      <div className="line">
+                        {resumeSaved && <span className="is-good" role="status">Saved</span>}
+                        <button className="btn small" onClick={() => { navigator.clipboard.writeText(savedResume); }}>Copy</button>
+                        <button className="btn small" onClick={() => {
+                          if (editingResume) {
+                            handleSaveResumeEdit();
+                          } else {
+                            setResumeEditText(savedResume);
+                            setEditingResume(true);
+                          }
+                        }}>{editingResume ? "Save edits" : "Edit"}</button>
+                        {editingResume && <button className="btn small bad" onClick={() => setEditingResume(false)}>Cancel</button>}
+                        <button className="btn small" onClick={() => setAiOutput({ action: "resume", content: editingResume ? resumeEditText : savedResume })}>Open to export as PDF</button>
+                      </div>
+                    </div>
+                    {editingResume
+                      ? <textarea value={resumeEditText} onChange={e => setResumeEditText(e.target.value)} rows={26} aria-label="Edit the saved resume" />
+                      : <pre className="paper" tabIndex={0} style={{ maxHeight: 420 }}>{savedResume}</pre>}
+                    {checkingResumeEditEnrichment && <p className="fine">Checking your edits for facts your profile does not have yet...</p>}
+                    {resumeEditEnrichItems && resumeEditEnrichItems.length > 0 && <ProfileMergeReview items={resumeEditEnrichItems} onDone={() => setResumeEditEnrichItems(null)} />}
+                  </section>
+                )}
+              </>
+            )}
+
+            {tab === "fit" && (
+              <>
+                <section className="panel pad stack">
+                  {app.afScore ? (
+                    <>
+                      <div className="line apart start">
+                        <div><h2>Can you hold on?</h2><p className="fine" style={{ marginTop: 8 }}>Five things decide it. A solid hold is one you can trust.</p></div>
+                        <p className={`num ${tone(app.afScore.global, 4, 3.5)}`}>{app.afScore.global?.toFixed(1)}<small> out of 5</small></p>
+                      </div>
+                      <div>
+                        {PARTS.map(({ key, label, old }, i) => {
+                          const block = app.afScore!.scores[key];
+                          if (!block) return null;
+                          return (
+                            <div key={key} className="grip">
+                              <Hold paint={block.score >= 4 ? "mint" : block.score >= 3 ? "yellow" : "stone"} shape={i + 1} className={block.score < 3 ? "none" : ""} />
+                              <div><h3>{label}</h3><small>{old}</small><p>{block.reasoning}</p></div>
+                              <b className={tone(block.score, 4, 3)}>{block.score}/5</b>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <dl className="two about">
+                        <div><dt>Kind of job (archetype)</dt><dd>{app.afScore.archetype?.primary}{app.afScore.archetype?.secondary && ` + ${app.afScore.archetype.secondary}`}</dd></div>
+                        {app.afScore.legitimacy && <div style={{ margin: 0 }}><dt>Is the posting real? (legitimacy)</dt><dd className={app.afScore.legitimacy.tier === "high_confidence" ? "is-good" : app.afScore.legitimacy.tier === "suspicious" ? "is-bad" : "is-mid"}>{app.afScore.legitimacy.tier?.replace(/_/g, " ")}</dd></div>}
+                      </dl>
+                    </>
+                  ) : (
+                    <>
+                      <h2>Match score</h2>
+                      <p className="num">{app.score.toFixed(1)}<small> out of 10</small></p>
+                      <p className="fine">{app.bucket} bucket</p>
+                    </>
+                  )}
+                </section>
+
+                <section className="panel pad stack">
+                  <div className="line apart">
+                    <h2>What is missing?</h2>
+                    <div className="line">
+                      <button className="btn main" onClick={() => handleGenerate("skill-gap")} disabled={!!generating}>{generating === "skill-gap" ? "Analyzing..." : skillGap ? "Check again" : "Check the skill gap"}</button>
+                      {skillGap && <button className="btn" onClick={() => setSkillGap(null)}>Close</button>}
+                    </div>
+                  </div>
+                  {genError && <p className="is-bad" role="alert">{genError}</p>}
+                  {!skillGap ? <p>It compares the posting with your profile, skill by skill, and says what to do about each gap.</p> : (
+                    <>
+                      <div className="line start">
+                        <p className={`num ${tone(skillGap.overallReadiness, 75, 50)}`}>{skillGap.overallReadiness}%</p>
+                        <p>Role readiness<br />{skillGap.headline}</p>
+                      </div>
+                      {skillGap.strongMatches.length > 0 && <div><h3>You can hold these ({skillGap.strongMatches.length} strong)</h3>
+                        {skillGap.strongMatches.map((m, i) => <div className="grip" key={i}><Hold paint="mint" shape={i % 8 + 1} /><div><h4>{m.skill}</h4><p>{m.evidence}</p></div></div>)}</div>}
+                      {skillGap.partialMatches.length > 0 && <div><h3>Almost ({skillGap.partialMatches.length} partial)</h3>
+                        {skillGap.partialMatches.map((m, i) => <div className="grip" key={i}><Hold paint="yellow" shape={(i + 3) % 8 + 1} /><div><h4>{m.skill}</h4><p>Gap: {m.gap}</p><p>Fix: {m.suggestion}</p></div></div>)}</div>}
+                      {skillGap.missingSkills.length > 0 && <div><h3>No hold here yet ({skillGap.missingSkills.length} missing)</h3>
+                        {skillGap.missingSkills.map((m, i) => <div className="grip" key={i}><Hold paint="stone" shape={(i + 5) % 8 + 1} className="none" /><div><h4>{m.skill}</h4><p>{m.suggestion}</p></div><span className={`tag ${m.priority === "high" ? "is-bad" : ""}`}>{m.priority}</span></div>)}</div>}
+                    </>
+                  )}
+                </section>
+              </>
+            )}
+
+            {tab === "posting" && (
+              <section className="panel pad stack">
+                <div className="line apart">
+                  <h2>What they ask for</h2>
+                  {jd?.yearsExperienceRequired && <span className="tag">{jd.yearsExperienceRequired}+ years required</span>}
                 </div>
-              ))}
-              {app.status !== "sourced" && (
-                <div style={{ display: "flex", gap: 12 }}>
-                  <span className="mono" style={{ color: "var(--text-tertiary)", minWidth: 90, fontSize: "0.75rem" }}>{app.updatedAt?.split("T")[0] ?? app.capturedAt}</span>
-                  <span className="mono" style={{ color: `var(--status-${app.status})`, fontSize: "0.75rem" }}>{app.status.toUpperCase()}</span>
-                  <span style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>Status updated</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+                {!jd && <p>Nothing has been read out of this posting yet.</p>}
+                {jd?.keyRequirements?.length > 0 && <div className="stack tight"><h3>Key requirements</h3><ul className="dots">{jd.keyRequirements.map((r: string, i: number) => <li key={i}>{r}</li>)}</ul></div>}
+                {jd?.keywords?.length > 0 && (
+                  <div className="well stack tight">
+                    <div className="line apart"><h3>Say these exact words</h3><button className="btn small" onClick={() => navigator.clipboard.writeText(jd.keywords.join(", "))}>Copy all</button></div>
+                    <p className="fine">Keywords the screening software (ATS) looks for in your resume. Press one to copy it.</p>
+                    <div className="tags">{jd.keywords.map((kw: string, i: number) => <button key={i} className="tag" title="Copy" onClick={() => navigator.clipboard.writeText(kw)}>{kw}</button>)}</div>
+                  </div>
+                )}
+                {jd?.technicalSkills?.length > 0 && <div className="stack tight"><h3>Technical skills required</h3><div className="tags">{jd.technicalSkills.map((s: string, i: number) => <span key={i} className="tag">{s}</span>)}</div></div>}
+                {jd?.softSkills?.length > 0 && <div className="stack tight"><h3>Soft skills and behaviours</h3><div className="tags">{jd.softSkills.map((s: string, i: number) => <span key={i} className="tag">{s}</span>)}</div></div>}
+                {jd?.redFlags?.length > 0 && <div className="say bad stack tight"><h3>Red flags</h3><ul className="dots">{jd.redFlags.map((r: string, i: number) => <li key={i}>{r}</li>)}</ul></div>}
+                {url && <p><small>Source</small><br /><a href={url} target="_blank" rel="noopener noreferrer">{app.sourceUrl}</a></p>}
+              </section>
+            )}
 
-        {/* Right */}
-        <div>
-          {/* Metadata */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 16 }}>METADATA</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {([
-                ["STATUS", app.status.toUpperCase()],
-                ["BUCKET", app.bucket],
-                ["SENIORITY", app.seniority],
-                ["SECTOR", app.sector],
-                ["REMOTE", app.remote ? "YES" : "NO"],
-                ["CAPTURED", app.capturedAt],
-                ["DAYS IN PIPELINE", `${app.days ?? 0}`],
-              ] as [string, string][]).map(([label, value]) => (
-                <div key={label}>
-                  <div className="label" style={{ fontSize: "0.625rem", marginBottom: 2 }}>{label}</div>
-                  <div className="mono" style={{ fontSize: "0.8125rem" }}>{value || "—"}</div>
-                </div>
-              ))}
-            </div>
-          </div>
+            {tab === "form" && (
+              <FormQASection
+                jdRaw={app.jdRaw}
+                companyName={app.company}
+                roleTitle={app.role}
+                savedAnswers={app.formAnswers}
+                onSave={qa => { updateApplication(app.id, { formAnswers: qa }); setApp(prev => prev ? { ...prev, formAnswers: qa } : prev); }}
+              />
+            )}
 
-          {/* Contacts */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 12 }}>CONTACTS</div>
-            {(app.contacts ?? []).length > 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {app.contacts.map((c, i) => (
-                  <div key={i} className="mono" style={{ fontSize: "0.8125rem", color: "var(--text-secondary)" }}>{typeof c === "string" ? c : JSON.stringify(c)}</div>
-                ))}
-              </div>
-            ) : (
-              <p className="label" style={{ color: "var(--text-tertiary)" }}>NO CONTACTS YET</p>
+            {tab === "log" && (
+              <>
+                {talks.length > 0 && (
+                  <section className="panel pad">
+                    <h2>Interviews ({talks.length})</h2>
+                    <ul className="rows" style={{ marginTop: 20 }}>
+                      {talks.map((iv, i) => (
+                        <li key={iv.id ?? i}>
+                          <Hold paint="pink" shape={i % 8 + 1} w={40} h={32} />
+                          <div className="grow">
+                            <h3 style={{ textTransform: "capitalize" }}>{iv.round?.replace(/_/g, " ")}</h3>
+                            <p>{[iv.scheduledAt, iv.format?.replace(/_/g, " "), iv.contact && `with ${iv.contact}${iv.interviewerTitle ? `, ${iv.interviewerTitle}` : ""}`].filter(Boolean).join(", ")}</p>
+                            {iv.notes && <p>{iv.notes}</p>}
+                          </div>
+                          <span className={`tag ${iv.outcome === "passed" ? "is-good" : iv.outcome === "rejected" ? "is-bad" : ""}`}>{iv.outcome ?? "pending"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                <section className="panel pad stack tight">
+                  <div className="line apart">
+                    <h2>Notes</h2>
+                    <div className="line">
+                      {saved && <span className="is-good" role="status">Saved</span>}
+                      <button className="btn small" onClick={() => setEditingNote(!editingNote)}>{editingNote ? "Cancel" : "Edit"}</button>
+                    </div>
+                  </div>
+                  {editingNote ? (
+                    <>
+                      <textarea value={noteText} onChange={e => setNoteText(e.target.value)} rows={7} aria-label="Notes" />
+                      <p><button className="btn main" onClick={handleSaveNote}>Save notes</button></p>
+                    </>
+                  ) : <p style={{ whiteSpace: "pre-wrap" }}>{app.notes || "No notes yet. Press Edit to add one."}</p>}
+                </section>
+                <section className="panel pad">
+                  <h2>Timeline</h2>
+                  <ol className="rows" style={{ marginTop: 20 }}>
+                    <li><small style={{ width: 96 }}>{app.capturedAt}</small><StatusPill status="sourced" /><span className="grow">{app.sourceUrl ? `from ${app.sourceUrl}` : "Posting added"}</span></li>
+                    {talks.map((iv, i) => <li key={iv.id ?? i}><small style={{ width: 96 }}>{iv.scheduledAt ?? iv.createdAt?.split("T")[0]}</small><StatusPill status="interview" /><span className="grow">{iv.round?.replace(/_/g, " ")}{iv.contact ? ` with ${iv.contact}` : ""}</span></li>)}
+                    {app.status !== "sourced" && <li><small style={{ width: 96 }}>{app.updatedAt?.split("T")[0] ?? app.capturedAt}</small><StatusPill status={app.status} /><span className="grow">Status updated</span></li>}
+                  </ol>
+                </section>
+              </>
             )}
           </div>
 
-          {/* Source URL */}
-          {app.sourceUrl && (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-              <div className="label" style={{ marginBottom: 8 }}>SOURCE</div>
-              <a href={app.sourceUrl.startsWith("http") ? app.sourceUrl : `https://${app.sourceUrl}`}
-                target="_blank" rel="noopener noreferrer"
-                style={{ color: "var(--accent)", fontSize: "0.8125rem", fontFamily: "var(--font-mono)", wordBreak: "break-all" }}>
-                {app.sourceUrl}
-              </a>
-            </div>
-          )}
+          <aside className="stack">
+            <section className="panel stack tight">
+              <h3>What happened?</h3>
+              <p className="fine">Tell it like you would tell a friend. It files the date, the person and the next step, after you agree.</p>
+              <textarea value={nlText} onChange={e => setNlText(e.target.value)} aria-label="What happened?" rows={4}
+                onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleNLUpdate(); }}
+                placeholder='e.g. "Got a call from Priya at a consulting firm. Second round case interview next Tuesday at 2pm via video."' />
+              <button className="btn main" onClick={handleNLUpdate} disabled={nlLoading || !nlText.trim()}>{nlLoading ? "Reading..." : "Update"}</button>
+              <small>⌘+Enter to submit</small>
+              {nlError && <p className="is-bad" role="alert">{nlError}</p>}
+              {nlApplied && <p className="say good" role="status">Done. The job is updated.</p>}
+              {nlParsed && !nlApplied && (
+                <div className="well stack tight">
+                  <h4>Is this right?</h4>
+                  <p>{nlParsed.summary}</p>
+                  <dl className="about">
+                    {nlParsed.statusChange && nlParsed.newStatus && <div><dt>Stage</dt><dd><StatusPill status={nlParsed.newStatus} /></dd></div>}
+                    {nlParsed.interview && <div><dt>Interview</dt><dd>{nlParsed.interview.round.replace(/_/g, " ")}{nlParsed.interview.scheduledAt ? ` on ${nlParsed.interview.scheduledAt}` : ""}{nlParsed.interview.format ? ` via ${nlParsed.interview.format}` : ""}</dd></div>}
+                    {nlParsed.contact && <div><dt>Contact</dt><dd>{nlParsed.contact.name}{nlParsed.contact.title ? ` (${nlParsed.contact.title})` : ""}</dd></div>}
+                    {nlParsed.reminderDays && <div><dt>Reminder</dt><dd>in {nlParsed.reminderDays} days</dd></div>}
+                    <div><dt>Note</dt><dd>{nlParsed.noteToAppend}</dd></div>
+                  </dl>
+                  <div className="line">
+                    <button className="btn small main" onClick={applyNLUpdate}>Apply changes</button>
+                    <button className="btn small" onClick={() => setNlParsed(null)}>Dismiss</button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section className="panel">
+              <h3 style={{ marginBottom: 14 }}>Contacts</h3>
+              {(app.contacts ?? []).length > 0
+                ? <ul className="stack tight">{app.contacts.map((c, i) => <li key={i}>{typeof c === "string" ? c : JSON.stringify(c)}</li>)}</ul>
+                : <p className="fine">No contacts yet</p>}
+            </section>
+
+            <section className="panel">
+              <h3 style={{ marginBottom: 14 }}>Details</h3>
+              <dl className="about">
+                {([
+                  ["Kind of job", app.bucketName || app.bucket],
+                  ["Seniority", app.seniority],
+                  ["Sector", app.sector],
+                  ["Remote", app.remote ? "Yes" : "No"],
+                  ["Saved on", app.capturedAt],
+                  ["Days on the wall", `${app.days ?? 0}`],
+                ] as [string, string][]).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "Not set"}</dd></div>)}
+              </dl>
+            </section>
+            <p><button className="btn bad" onClick={handleArchive}>Archive this job</button></p>
+          </aside>
         </div>
       </div>
     </main>
@@ -1563,13 +1115,13 @@ window.addEventListener('load', function() {
 
 export default function ApplicationPage() {
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <>
       <Header />
-      <Suspense fallback={<div style={{ padding: 48, textAlign: "center", fontFamily: "var(--font-mono)", color: "var(--text-tertiary)" }}>LOADING...</div>}>
+      <Suspense fallback={<main className="page">Loading...</main>}>
         <ApplicationDetail />
       </Suspense>
       <Footer />
-    </div>
+    </>
   );
 }
 
@@ -1586,7 +1138,7 @@ function ResolvedResumeSettings({ app, archetype }: { app: Application; archetyp
     <span style={{ whiteSpace: "nowrap" }}><span style={{ color: "var(--text-tertiary)" }}>{k} </span><span style={{ color: color ?? "var(--text-primary)" }}>{v}</span></span>
   );
   return (
-    <p data-testid="resolved-resume-settings" style={{ margin: "6px 0 0", display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: "0.6875rem", letterSpacing: "0.04em" }}>
+    <p data-testid="resolved-resume-settings" style={{ margin: "6px 0 0", display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: "0.9rem",  }}>
       {item("archetype", archetype)}
       {item("target", targetKey ?? "none")}
       {item("maxPages", maxPages === null ? "?" : String(maxPages))}

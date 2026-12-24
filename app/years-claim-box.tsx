@@ -22,15 +22,15 @@ export function YearsClaimBox({ app, archetypeChoice, onChanged }: { app: Applic
     setDraft(value ?? "");
   };
   return (
-    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 16, marginBottom: 16, fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>
-      <div className="label" style={{ marginBottom: 6 }}>YEARS OF EXPERIENCE ON THIS RESUME</div>
+    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 16, marginBottom: 16, fontFamily: "var(--font-mono)", fontSize: "0.9rem" }}>
+      <div className="label" style={{ marginBottom: 6 }}>Years of experience on this resume</div>
       <div style={{ color: "var(--text-primary)", marginBottom: 4 }}><strong>{claim.years} years</strong></div>
       <div style={{ color: "var(--text-tertiary)", marginBottom: 8 }}>Because: {claim.reason}.</div>
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Override, e.g. 10+"
           style={{ width: 140, padding: 6, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit", borderRadius: 4 }} />
-        <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} disabled={!draft.trim() || draft.trim() === (app.yearsOverride ?? "")} onClick={() => save(draft.trim())}>OVERRIDE</button>
-        {app.yearsOverride && <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} onClick={() => save(null)}>USE THE TABLE</button>}
+        <button className="btn small" disabled={!draft.trim() || draft.trim() === (app.yearsOverride ?? "")} onClick={() => save(draft.trim())}>Override</button>
+        {app.yearsOverride && <button className="btn small" onClick={() => save(null)}>Use the table</button>}
       </div>
     </div>
   );

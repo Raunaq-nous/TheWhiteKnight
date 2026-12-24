@@ -305,3 +305,23 @@ Status: DONE in code. Live AI runs are server checks (SERVER-CHECKS.md section P
 - The owner's scheduled scan searched on the current job title; it now uses the AI roles and drops anything else.
 - The scheduler's call returns at once and the work goes on; a day when the AI was down is tried again at the next call.
 - Found while checking: a change to a job the server added after the page loaded was silently dropped in the browser. Fixed in lib/data-cache.ts.
+
+## P11 The new front end on the current app, ready for the first tester
+Status: DONE in code. The first run with the real AI is a server check.
+
+- `main` held the climbing-wall front end on top of the May version of the app (browser storage, no approvals, no daily list). Its look was brought onto this branch; `main` itself must not be deployed. Not brought over: `studio/`, `demo/`, and the README and AGENTS edits.
+- Design: `app/globals.css`, `app/components.tsx` (four places, one question per page), `app/wall.tsx`, pictures in `public/wall/`. Panels that `main` never had (outreach, resume builder, model settings, and others) take the new paint through the names at the end of `globals.css`.
+- Kept: the inbox can only stage an email for approval (the new design had "Send now"); real DOCX/PDF export; evidence, confidentiality and years checks.
+- Found and fixed: signing in did not reload saved data, so a returning person was sent back to setup; the sign-in pictures were blocked by the login gate; an invited person saw the owner's career tracks, profile health and portfolio sync; an empty first list now says why and where to look.
+- Next.js 16.5.3 and other flagged packages. Still flagged: domutils, through mailparser, used only when someone connects a job-alert inbox.
+- The four old type errors are fixed; `tsc --noEmit` is now clean and the build enforces it.
+
+## P12 Applying (step 3 of 4)
+Status: PLAN, waiting for approval. Measured 2026-12-24 on live boards: 198 matching jobs in India, UAE, Singapore and London, all on three systems: Ashby 120, Greenhouse 69, Lever 9 (only boards the app can read are counted). 40 Greenhouse forms had 640 questions: about half short text, a third multiple choice, 5% essays.
+
+1. Answer sheet. One page per person with the facts forms ask for (work permission per country, notice, pay, relocation, links), typed once by the person. Never guessed; no demographic or legal answer is ever suggested by AI.
+2. Application kit per job. Greenhouse questions are read in advance (public API); each is answered from the sheet, or drafted from the profile for essays, or marked "you answer this". The resume PDF is attached to the kit. The person approves the kit once. An "AI policy" question is shown to the person, never answered for them; a company that asks for no AI help gets no AI drafts.
+3. Browser extension (Chrome, desktop). On the job's own form it fills the approved kit and attaches the resume, marks what it could not fill, and stops. It has no code that presses Submit. The person submits; the extension then offers "I have applied". Order: Greenhouse, Ashby, Lever.
+4. Email from the person's own Gmail, one approval per message, at most 10 new people a day. The first version makes a Gmail draft.
+
+Done when: 10 real applications on each of Greenhouse and Ashby are filled with every required field right or marked, and none is submitted by the software.

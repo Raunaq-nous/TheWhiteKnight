@@ -11,9 +11,9 @@ export function EvaluationPanel({ evaluation, compact = false }: { evaluation: A
   const failing = evaluation.criteria.filter(c => !c.pass);
   return (
     <div data-testid="evaluation-panel" data-verdict={evaluation.verdict}
-      style={{ border: `1px solid ${color}`, borderRadius: "var(--radius, 6px)", padding: 12, margin: "12px 0", fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>
+      style={{ border: `1px solid ${color}`, borderRadius: "var(--radius, 6px)", padding: 12, margin: "12px 0", fontFamily: "var(--font-mono)", fontSize: "0.9rem" }}>
       <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap", marginBottom: 6 }}>
-        <span style={{ color, fontWeight: 700, letterSpacing: "0.06em" }}>INDEPENDENT REVIEW: {evaluation.verdict}</span>
+        <span style={{ color, fontWeight: 700,  }}>Independent review: {evaluation.verdict}</span>
         <span style={{ color: "var(--text-tertiary)" }}>
           {evaluation.criteria.length - failing.length}/{evaluation.criteria.length} criteria
           {evaluation.regenerated ? " · regenerated once after a failed first draft" : ""}

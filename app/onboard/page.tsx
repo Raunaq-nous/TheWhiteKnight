@@ -2,9 +2,18 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { saveProfile, getSeedProfile, Profile, RoleType, ROLE_TYPES } from "../../lib/profile";
+import { Logo, Hold } from "../components";
+import { saveProfile, Profile, RoleType, ROLE_TYPES } from "../../lib/profile";
 
-const STEPS = ["Role", "Identity", "Targets", "Narrative", "Compensation", "CV & Skills"];
+/** The setup is a climb too: six holds, from the floor to the top. x and y are places on the wall. */
+const STEPS = [
+  { name: "Role", paint: "chalk", shape: 1, x: 32, y: 88 },
+  { name: "Identity", paint: "yellow", shape: 5, x: 66, y: 74 },
+  { name: "Targets", paint: "blue", shape: 3, x: 34, y: 59 },
+  { name: "Narrative", paint: "pink", shape: 7, x: 68, y: 44 },
+  { name: "Compensation", paint: "mint", shape: 6, x: 34, y: 29 },
+  { name: "CV & Skills", paint: "orange", shape: 8, x: 64, y: 13 },
+];
 
 type RoleConfig = {
   skillCategories: { cat: string; placeholder: string }[];
@@ -169,7 +178,7 @@ const ROLE_CONFIGS: Record<RoleType, RoleConfig> = {
     superpowerPlaceholder: "- 3-5 things you do better than 95% of people\n- One per line",
     exitStoryPlaceholder: "Why are you exploring? What kind of role / company / team are you looking for?",
     targetRolePlaceholder: "Describe the kinds of roles you want",
-    headlinePlaceholder: "One line — your strongest professional angle",
+    headlinePlaceholder: "One line: your strongest professional angle",
   },
 };
 
@@ -216,11 +225,6 @@ export default function OnboardPage() {
       }
     }).catch(() => {});
   }, []);
-
-  const handleLoadSeed = () => {
-    saveProfile(getSeedProfile());
-    router.push("/");
-  };
 
   const up = (field: keyof Profile, value: any) => setProfile(p => ({ ...p, [field]: value }));
 
@@ -294,279 +298,118 @@ export default function OnboardPage() {
 
   const cfg = profile.roleType ? ROLE_CONFIGS[profile.roleType] : ROLE_CONFIGS["other"];
 
-  const inputStyle = {
-    width: "100%", padding: "10px 12px", background: "var(--bg-primary)",
-    border: "1px solid var(--border)", color: "var(--text-primary)",
-    fontFamily: "var(--font-mono)", fontSize: "0.875rem", borderRadius: "var(--radius)",
-  };
-  const labelStyle: React.CSSProperties = {
-    fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-secondary)",
-    textTransform: "uppercase", letterSpacing: "0.1em", display: "block", marginBottom: 6,
-  };
+  const text = (value: string, onChange: (v: string) => void, label: React.ReactNode, placeholder: string, note?: string, rows?: number) => (
+    <label className="field"><span>{label}</span>
+      {rows ? <textarea rows={rows} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} /> : <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />}
+      {note && <span className="fine">{note}</span>}
+    </label>
+  );
+  const skill = (key: string) => (typeof profile.skills[key] === "string" ? profile.skills[key] : "");
+  const setSkill = (key: string) => (value: string) => up("skills", { ...profile.skills, [key]: value });
+  const optional = (label: string) => <>{label} <small>(optional)</small></>;
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "48px 24px" }}>
-      <div style={{ width: "100%", maxWidth: 560 }}>
-        <div style={{ textAlign: "center", marginBottom: 40 }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: "1.25rem", fontWeight: 700, color: "var(--accent)", letterSpacing: "0.1em", marginBottom: 4 }}>
-            CAREEROS
-          </div>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-tertiary)", textTransform: "uppercase" }}>
-            Set up your profile
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: 6, marginBottom: 32 }}>
+    <main className="setup">
+      <div className="setup-wall">
+        <span className="brand"><Logo /></span>
+        <ol>
           {STEPS.map((s, i) => (
-            <div key={s} style={{ flex: 1, height: 3, borderRadius: 2, background: i <= step ? "var(--accent)" : "var(--border)" }} />
+            <li key={s.name} style={{ left: `${s.x}%`, top: `${s.y}%` }} className={i > step ? "todo" : ""} aria-current={i === step ? "step" : undefined}>
+              <Hold paint={s.paint} shape={s.shape} /><span>{s.name}</span>
+            </li>
           ))}
-        </div>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-tertiary)", marginBottom: 24, textTransform: "uppercase" }}>
-          Step {step + 1} of {STEPS.length} — {STEPS[step]}
-        </div>
-
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 32 }}>
-
-          {/* Step 0: Role */}
-          {step === 0 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 4 }}>What kind of role are you in?</div>
-              <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8 }}>
-                We'll tailor the rest of the questions to your background. You can change this later.
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {ROLE_TYPES.map(r => {
-                  const sel = profile.roleType === r.id;
-                  return (
-                    <button
-                      key={r.id}
-                      onClick={() => up("roleType", r.id)}
-                      style={{
-                        textAlign: "left",
-                        background: sel ? "color-mix(in srgb, var(--champagne) 6%, transparent)" : "var(--bg-primary)",
-                        border: `1px solid ${sel ? "var(--accent)" : "var(--border)"}`,
-                        borderRadius: "var(--radius)",
-                        padding: "12px 14px",
-                        cursor: "pointer",
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <div style={{ width: 12, height: 12, borderRadius: "50%", border: `2px solid ${sel ? "var(--accent)" : "var(--border)"}`, background: sel ? "var(--accent)" : "transparent", flexShrink: 0 }} />
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", fontWeight: 500 }}>{r.label}</div>
-                      </div>
-                      <div style={{ fontSize: "0.7rem", color: "var(--text-tertiary)", marginTop: 4, marginLeft: 22 }}>{r.description}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Step 1: Identity */}
-          {step === 1 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 8 }}>Who are you?</div>
-              {[
-                { label: "Full Name *", field: "name" as const, placeholder: "Your name" },
-                { label: "Email *", field: "email" as const, placeholder: "you@example.com" },
-                { label: "Phone", field: "phone" as const, placeholder: "+91-9999999999" },
-                { label: "Current Location", field: "location" as const, placeholder: "City, Country" },
-                { label: "LinkedIn URL", field: "linkedin" as const, placeholder: "linkedin.com/in/yourname" },
-                { label: "Portfolio / Website URL", field: "portfolio" as const, placeholder: "yoursite.com" },
-                { label: "GitHub URL (optional)", field: "github" as const, placeholder: "github.com/yourname" },
-                { label: "Years of Experience", field: "yearsOfExperience" as const, placeholder: "7" },
-              ].map(({ label, field, placeholder }) => (
-                <div key={field}>
-                  <label style={labelStyle}>{label}</label>
-                  <input
-                    type="text"
-                    value={(profile[field] as string) || ""}
-                    onChange={e => up(field, e.target.value)}
-                    placeholder={placeholder}
-                    style={inputStyle}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Step 2: Targets */}
-          {step === 2 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 8 }}>What roles are you targeting?</div>
-              <div>
-                <label style={labelStyle}>Locations Open To *</label>
-                <input type="text" value={profile.locationsOpenTo} onChange={e => up("locationsOpenTo", e.target.value)} placeholder="e.g. London, Berlin, Remote" style={inputStyle} />
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginTop: 4 }}>Comma-separated cities or regions.</div>
-              </div>
-              <div>
-                <label style={labelStyle}>Target Role Types</label>
-                <textarea
-                  rows={4}
-                  value={profile.voiceNotes}
-                  onChange={e => up("voiceNotes", e.target.value)}
-                  placeholder={cfg.targetRolePlaceholder}
-                  style={{ ...inputStyle, resize: "vertical" }}
-                />
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginTop: 4 }}>Free text. The AI uses this to score fit.</div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 3: Narrative */}
-          {step === 3 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 8 }}>Your professional narrative</div>
-              <div>
-                <label style={labelStyle}>Professional Headline</label>
-                <input type="text" value={profile.headline} onChange={e => up("headline", e.target.value)} placeholder={cfg.headlinePlaceholder} style={inputStyle} />
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginTop: 4 }}>One line. Lead with your strongest angle. No em dashes.</div>
-              </div>
-              <div>
-                <label style={labelStyle}>Your Superpowers (3-5 bullets)</label>
-                <textarea
-                  rows={5}
-                  value={typeof profile.skills["Superpowers"] === "string" ? profile.skills["Superpowers"] : ""}
-                  onChange={e => up("skills", { ...profile.skills, "Superpowers": e.target.value })}
-                  placeholder={cfg.superpowerPlaceholder}
-                  style={{ ...inputStyle, resize: "vertical" }}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Exit Story (why exploring new roles)</label>
-                <textarea
-                  rows={3}
-                  value={typeof profile.skills["ExitStory"] === "string" ? profile.skills["ExitStory"] : ""}
-                  onChange={e => up("skills", { ...profile.skills, "ExitStory": e.target.value })}
-                  placeholder={cfg.exitStoryPlaceholder}
-                  style={{ ...inputStyle, resize: "vertical" }}
-                />
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginTop: 4 }}>Used in cover letters and HM outreach. Keep it positive and forward-looking.</div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 4: Compensation */}
-          {step === 4 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 8 }}>Compensation and work preferences</div>
-              <div>
-                <label style={labelStyle}>Target Compensation</label>
-                <input type="text" value={typeof profile.skills["CompTarget"] === "string" ? profile.skills["CompTarget"] : ""} onChange={e => up("skills", { ...profile.skills, "CompTarget": e.target.value })} placeholder="e.g. INR 80L+ / USD 120K+ / AED 40K+ monthly" style={inputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Compensation Floor (minimum to consider)</label>
-                <input type="text" value={typeof profile.skills["CompFloor"] === "string" ? profile.skills["CompFloor"] : ""} onChange={e => up("skills", { ...profile.skills, "CompFloor": e.target.value })} placeholder="e.g. INR 60L / USD 90K" style={inputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Remote Preference</label>
-                <select
-                  value={typeof profile.skills["Remote"] === "string" ? profile.skills["Remote"] : ""}
-                  onChange={e => up("skills", { ...profile.skills, "Remote": e.target.value })}
-                  style={{ ...inputStyle }}
-                >
-                  <option value="">Select...</option>
-                  <option value="remote-only">Remote only</option>
-                  <option value="remote-first">Remote-first preferred</option>
-                  <option value="hybrid">Hybrid OK</option>
-                  <option value="onsite">Onsite OK</option>
-                  <option value="flexible">Flexible / depends on role</option>
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* Step 5: CV & Skills */}
-          {step === 5 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-primary)", marginBottom: 8 }}>Your CV, portfolio, and skills</div>
-
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <label style={{ ...labelStyle, marginBottom: 0 }}>Upload Resume / Portfolio</label>
-                  <button
-                    type="button"
-                    onClick={() => resumeInputRef.current?.click()}
-                    disabled={uploadingResume}
-                    className="btn"
-                    style={{ fontSize: "0.625rem", padding: "4px 10px" }}
-                  >
-                    {uploadingResume ? "EXTRACTING..." : "ADD FILES"}
-                  </button>
-                  <input
-                    ref={resumeInputRef}
-                    type="file"
-                    accept=".txt,.md,image/*"
-                    multiple
-                    onChange={e => { handleResumeFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }}
-                    style={{ display: "none" }}
-                  />
-                </div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginBottom: 8 }}>
-                  Upload .txt, .md, or images (resume/portfolio screenshots, photos of physical CV). Multiple files OK. AI extracts text automatically.
-                </div>
-                {resumeFiles.length > 0 && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-                    {resumeFiles.map((n, i) => (
-                      <span key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--accent)", background: "color-mix(in srgb, var(--champagne) 8%, transparent)", padding: "3px 8px", borderRadius: 3 }}>{n}</span>
-                    ))}
-                  </div>
-                )}
-                {uploadError && (
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: "var(--error)", marginBottom: 8 }}>{uploadError}</div>
-                )}
-              </div>
-
-              <div>
-                <label style={labelStyle}>Resume Text {cvText && <span style={{ color: "var(--success)", textTransform: "none" }}>· {cvText.length} chars</span>}</label>
-                <textarea
-                  rows={10}
-                  value={cvText}
-                  onChange={e => setCvText(e.target.value)}
-                  placeholder="Paste your full CV here, or upload above to auto-extract."
-                  style={{ ...inputStyle, resize: "vertical" }}
-                />
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6rem", color: "var(--text-tertiary)", marginTop: 4 }}>You can refine in Profile → Edit later.</div>
-              </div>
-
-              <div>
-                <label style={labelStyle}>Key Skills (comma-separated per category)</label>
-                {cfg.skillCategories.map(({ cat, placeholder }) => (
-                  <div key={cat} style={{ marginBottom: 12 }}>
-                    <label style={{ ...labelStyle, marginBottom: 4 }}>{cat}</label>
-                    <input
-                      type="text"
-                      value={typeof profile.skills[cat] === "string" ? profile.skills[cat] : ""}
-                      onChange={e => up("skills", { ...profile.skills, [cat]: e.target.value })}
-                      placeholder={placeholder}
-                      style={inputStyle}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 24, gap: 12 }}>
-          {step > 0 ? (
-            <button className="btn" onClick={() => setStep(s => s - 1)} style={{ padding: "10px 20px" }}>BACK</button>
-          ) : <div />}
-          {step < STEPS.length - 1 ? (
-            <button className="btn btn-primary" onClick={() => setStep(s => s + 1)} disabled={!canNext()} style={{ padding: "10px 24px" }}>
-              NEXT
-            </button>
-          ) : (
-            <button className="btn btn-primary" onClick={handleFinish} disabled={finishing} style={{ padding: "10px 24px" }}>
-              {finishing ? "SAVING..." : "FINISH — ENTER CAREEROS"}
-            </button>
-          )}
-        </div>
-        <div style={{ textAlign: "center", marginTop: 16, fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-tertiary)" }}>
-          You can edit everything in Profile → Edit later
-        </div>
+        </ol>
       </div>
-    </div>
+
+      <div className="setup-in stack">
+        <p>Step {step + 1} of {STEPS.length}</p>
+
+
+        {step === 0 && (
+          <>
+            <div><h1>What kind of role are you in?</h1><p style={{ marginTop: 14 }}>The next questions fit your answer. You can change it later.</p></div>
+            <div className="kinds">{ROLE_TYPES.map(r => <button key={r.id} onClick={() => up("roleType", r.id)} aria-pressed={profile.roleType === r.id}><b>{r.label}</b><small>{r.description}</small></button>)}</div>
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            <h1>Who are you?</h1>
+            <div className="two">
+              {([
+                ["name", "Full name", "Your name"],
+                ["email", "Email", "you@example.com"],
+                ["phone", "Phone", "+91-9999999999", 1],
+                ["location", "Where you live", "City, Country", 1],
+                ["linkedin", "LinkedIn", "linkedin.com/in/yourname", 1],
+                ["portfolio", "Portfolio or website", "yoursite.com", 1],
+                ["github", "GitHub", "github.com/yourname", 1],
+                ["yearsOfExperience", "Years of experience", "7", 1],
+              ] as [keyof Profile, string, string, number?][]).map(([key, label, placeholder, opt]) => <div key={key}>{text((profile[key] as string) || "", v => up(key, v), opt ? optional(label) : label, placeholder)}</div>)}
+            </div>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <h1>What do you want next?</h1>
+            {text(profile.locationsOpenTo, v => up("locationsOpenTo", v), "Where would you work?", "e.g. London, Berlin, Remote", "Cities or regions, separated by commas.")}
+            {text(profile.voiceNotes, v => up("voiceNotes", v), optional("Which roles are you after?"), cfg.targetRolePlaceholder, "In your own words. It is used to score how well a job fits.", 4)}
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <h1>What is your story?</h1>
+            {text(profile.headline, v => up("headline", v), optional("You in one line"), cfg.headlinePlaceholder, "Lead with your strongest angle. No em dashes.")}
+            {text(skill("Superpowers"), setSkill("Superpowers"), optional("What are you unusually good at? Three to five things"), cfg.superpowerPlaceholder, undefined, 5)}
+            {text(skill("ExitStory"), setSkill("ExitStory"), optional("Why are you looking?"), cfg.exitStoryPlaceholder, "Used in cover letters and messages to hiring managers. Keep it positive and forward-looking.", 3)}
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <h1>What should it pay?</h1>
+            {text(skill("CompTarget"), setSkill("CompTarget"), optional("What you want"), "e.g. INR 80L+ / USD 120K+ / AED 40K+ monthly")}
+            {text(skill("CompFloor"), setSkill("CompFloor"), optional("The least you would consider"), "e.g. INR 60L / USD 90K")}
+            <label className="field"><span>{optional("Remote or on site?")}</span>
+              <select value={skill("Remote")} onChange={e => setSkill("Remote")(e.target.value)}>
+                <option value="">Select...</option>
+                <option value="remote-only">Remote only</option>
+                <option value="remote-first">Remote-first preferred</option>
+                <option value="hybrid">Hybrid OK</option>
+                <option value="onsite">Onsite OK</option>
+                <option value="flexible">Flexible / depends on role</option>
+              </select>
+            </label>
+          </>
+        )}
+
+        {step === 5 && (
+          <>
+            <h1>What have you done?</h1>
+            <div className="field">
+              <div className="line apart"><b>Your resume or portfolio</b><button type="button" onClick={() => resumeInputRef.current?.click()} disabled={uploadingResume} className="btn small">{uploadingResume ? "Reading..." : "Add files"}</button></div>
+              <input ref={resumeInputRef} type="file" accept=".txt,.md,image/*" multiple onChange={e => { handleResumeFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} hidden />
+              <p className="fine">.txt, .md or images: screenshots, or photos of a paper resume. Several files are fine. The text is read out for you.</p>
+              {resumeFiles.length > 0 && <div className="tags">{resumeFiles.map((n, i) => <span key={i} className="tag">{n}</span>)}</div>}
+              {uploadError && <p className="say bad" role="alert">{uploadError}</p>}
+            </div>
+            {text(cvText, setCvText, <>The text of your resume {cvText && <small>({cvText.length} characters)</small>}</>, "Paste your full CV here, or add files above.", undefined, 10)}
+            <h2>Your main skills</h2>
+            <p className="fine">Separate them with commas.</p>
+            {cfg.skillCategories.map(({ cat, placeholder }) => <div key={cat}>{text(skill(cat), setSkill(cat), cat, placeholder)}</div>)}
+          </>
+        )}
+
+        <div className="line apart" style={{ marginTop: 14 }}>
+          {step > 0 ? <button className="btn big" onClick={() => setStep(s => s - 1)}>Back</button> : <span />}
+          {step < STEPS.length - 1
+            ? <button className="btn main big" onClick={() => setStep(s => s + 1)} disabled={!canNext()}>Next</button>
+            : <button className="btn main big" onClick={handleFinish}>Finish and see the wall</button>}
+        </div>
+        <p className="fine">You can change all of this later, under You.</p>
+      </div>
+    </main>
   );
 }

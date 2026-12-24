@@ -20,7 +20,7 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub?: s
     <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, flex: "1 1 200px" }}>
       <div className="label" style={{ marginBottom: 8 }}>{label}</div>
       <div style={{ fontFamily: "var(--font-mono)", fontSize: "1.75rem", fontWeight: 700 }}>{value}</div>
-      {sub && <div style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)", marginTop: 4 }}>{sub}</div>}
+      {sub && <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", marginTop: 4 }}>{sub}</div>}
     </div>
   );
 }
@@ -51,21 +51,21 @@ export default function AnalyticsPage() {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
+      <main className="page">
         <div className="section-header">
-          <span className="section-title">RESPONSE ANALYTICS</span>
+          <span className="section-title">Response analytics</span>
           <span className="label">{analytics.total} APPLICATION{analytics.total === 1 ? "" : "S"} TOTAL</span>
         </div>
 
         {!mounted ? null : analytics.total === 0 ? (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 48, textAlign: "center", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem" }}>
+          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 48, textAlign: "center", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", fontSize: "1rem" }}>
             NO APPLICATIONS YET — analytics will appear here once you've sourced and applied to a few roles.
           </div>
         ) : (
           <>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 16, marginBottom: 24 }}>
               <StatCard
-                label="REPLY RATE"
+                label="Reply rate"
                 value={analytics.replyRate.rate === null ? "—" : `${Math.round(analytics.replyRate.rate * 100)}%`}
                 sub={analytics.replyRate.sentTotal === 0
                   ? "No applications sent yet"
@@ -84,18 +84,18 @@ export default function AnalyticsPage() {
             </div>
 
             <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 24 }}>
-              <div className="label" style={{ marginBottom: 16 }}>APPLICATIONS BY STATUS</div>
+              <div className="label" style={{ marginBottom: 16 }}>Applications by status</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {(Object.keys(STATUS_LABELS) as (keyof StatusCounts)[]).map(status => {
                   const count = analytics.statusCounts[status];
                   const pct = Math.round((count / maxStatusCount) * 100);
                   return (
                     <div key={status} style={{ display: "grid", gridTemplateColumns: "110px 1fr 40px", gap: 12, alignItems: "center" }}>
-                      <span style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}>{STATUS_LABELS[status]}</span>
+                      <span style={{ fontSize: "0.9rem", fontFamily: "var(--font-mono)" }}>{STATUS_LABELS[status]}</span>
                       <div style={{ background: "var(--bg-primary)", borderRadius: 4, overflow: "hidden", height: 18 }}>
                         <div style={{ width: `${pct}%`, height: "100%", background: "var(--accent)", minWidth: count > 0 ? 4 : 0 }} />
                       </div>
-                      <span style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", textAlign: "right" }}>{count}</span>
+                      <span style={{ fontSize: "0.9rem", fontFamily: "var(--font-mono)", textAlign: "right" }}>{count}</span>
                     </div>
                   );
                 })}
@@ -104,7 +104,7 @@ export default function AnalyticsPage() {
 
             <SourceConversionTable apps={apps} />
 
-            <p style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)", lineHeight: 1.5, maxWidth: 640 }}>
+            <p style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", lineHeight: 1.5, maxWidth: 640 }}>
               "Responded" means status is Interview, Offer, or Rejected (a rejection is still a
               response — silence is the only non-response). There is no separate inbound-reply
               channel in this app, so these are proxies over the pipeline data you already have,
@@ -127,12 +127,12 @@ function SourceConversionTable({ apps }: { apps: Application[] }) {
   const stats = computeSourceConversion(apps);
   const order = rankSources(stats, stats.map(s => s.source));
   const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%`);
-  const cell: React.CSSProperties = { fontSize: "0.75rem", fontFamily: "var(--font-mono)", padding: "6px 8px", borderBottom: "1px solid var(--border)" };
+  const cell: React.CSSProperties = { fontSize: "0.9rem", fontFamily: "var(--font-mono)", padding: "6px 8px", borderBottom: "1px solid var(--border)" };
   return (
     <div data-testid="source-conversion" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 24 }}>
-      <div className="label" style={{ marginBottom: 16 }}>RESPONSE AND INTERVIEW RATES BY SOURCE</div>
+      <div className="label" style={{ marginBottom: 16 }}>Response and interview rates by source</div>
       {stats.length === 0 ? (
-        <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>No applications yet.</div>
+        <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)" }}>No applications yet.</div>
       ) : (
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>

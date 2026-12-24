@@ -83,21 +83,21 @@ export function ProfileEnrichBox() {
 
   return (
     <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-      <div className="label" style={{ marginBottom: 8 }}>IMPORT YOUR LATEST RESUME</div>
-      <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
+      <div className="label" style={{ marginBottom: 8 }}>Import your latest resume</div>
+      <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
         Upload your latest resume (PDF, text or a photo). You get a list of what your profile lacks and what conflicts with it (titles, dates, locations, company names). Approve or reject each item; only approved items are saved, and existing wording is never overwritten without your approval.
       </div>
-      <input type="file" accept=".pdf,.txt,.md,image/*" disabled={importing || extracting}
+      <input type="file" style={{ maxWidth: "100%" }} accept=".pdf,.txt,.md,image/*" disabled={importing || extracting}
         onChange={e => { const f = e.target.files?.[0]; if (f) handleResumeFile(f); e.target.value = ""; }} />
-      {importing && <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--accent)", marginTop: 6 }}>Reading the resume...</div>}
+      {importing && <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--accent)", marginTop: 6 }}>Reading the resume...</div>}
       {warnings.length > 0 && (
-        <div style={{ marginTop: 8, fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--accent)", lineHeight: 1.5 }}>
+        <div style={{ marginTop: 8, fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--accent)", lineHeight: 1.5 }}>
           {warnings.map(w => <div key={w}>{w}</div>)}
         </div>
       )}
-      <div className="label" style={{ margin: "16px 0 8px" }}>ENRICH FROM TEXT</div>
-      <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 12, lineHeight: 1.5 }}>
-        Paste an old CV, your website copy, or a brain-dump. We'll extract experience, projects, skills, publications, and certifications, and show you a diff to accept or reject item by item — nothing is added automatically.
+      <div className="label" style={{ margin: "16px 0 8px" }}>Or paste text</div>
+      <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 12, lineHeight: 1.5 }}>
+        Paste an old CV, your website or some notes. You see what is new in it and accept or reject each item. Nothing is added by itself.
       </div>
       <textarea
         value={text}
@@ -105,15 +105,15 @@ export function ProfileEnrichBox() {
         placeholder="Paste freeform text here..."
         rows={6}
         disabled={extracting}
-        style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", resize: "vertical", borderRadius: 4 }}
+        style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "1rem", resize: "vertical", borderRadius: 4 }}
       />
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
-        <button className="btn btn-primary" style={{ padding: "6px 14px", fontSize: "0.75rem" }} onClick={handleExtract} disabled={extracting || !text.trim()}>
-          {extracting ? "EXTRACTING..." : "EXTRACT"}
+        <button className="btn btn-primary" style={{ padding: "6px 14px", fontSize: "0.9rem" }} onClick={handleExtract} disabled={extracting || !text.trim()}>
+          {extracting ? "Reading..." : "Read it"}
         </button>
       </div>
       {error && (
-        <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.6875rem" }}>{error}</div>
+        <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.9rem" }}>{error}</div>
       )}
       {items && items.length > 0 && (
         <ProfileMergeReview items={items} offerPortfolioPush onDone={() => { setItems(null); setText(""); setWarnings([]); }} />

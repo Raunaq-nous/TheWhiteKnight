@@ -2,223 +2,193 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { NotificationBell } from "./notifications";
 
-export function LogoMark({ className = "logo-mark" }: { className?: string }) {
-  // Code brackets with dendrites converging on a single node: code -> neuron.
-  return (
-    <svg className={className} viewBox="0 0 26 18" fill="none" aria-hidden="true">
-      <path d="M6 1.5C3 3.5 1.5 6 1.5 9s1.5 5.5 4.5 7.5M20 1.5c3 2 4.5 4.5 4.5 7.5s-1.5 5.5-4.5 7.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M6.5 5.5 11 9l-4.5 3.5M19.5 5.5 15 9l4.5 3.5M7 9h12" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.75" />
-      <circle cx="13" cy="9" r="1.9" fill="currentColor" />
-    </svg>
-  );
+export type Status = "sourced" | "reviewed" | "applied" | "interview" | "offer" | "rejected";
+export const STATUSES: Status[] = ["sourced", "reviewed", "applied", "interview", "offer", "rejected"];
+
+/** Every stage has one colour and one name, on every screen. Higher on the wall is nearer to an offer. */
+export const STAGE: Record<Status, { name: string; paint: string; up: string }> = {
+  sourced: { name: "Found", paint: "chalk", up: "I have read it" },
+  reviewed: { name: "Looked at", paint: "yellow", up: "I have applied" },
+  applied: { name: "Applied", paint: "blue", up: "They want to talk" },
+  interview: { name: "Interview", paint: "pink", up: "They made an offer" },
+  offer: { name: "Offer", paint: "mint", up: "" },
+  rejected: { name: "They said no", paint: "stone", up: "" },
+};
+
+/** The same thing always gets the same shape of hold. */
+export function shapeOf(id: string) {
+  let n = 7;
+  for (const c of id) n = (n * 31 + c.charCodeAt(0)) % 9973;
+  return (n % 8) + 1;
 }
 
-export function Logo() {
-  return (
-    <span className="logo">
-      <LogoMark />
-      <span style={{ fontFamily: "var(--font-sans)", fontStyle: "normal", fontWeight: 500, letterSpacing: "-0.04em" }}>career</span>
-      <span style={{ marginLeft: -9 }}>OS</span>
-    </span>
-  );
+export function Hold({ paint, shape, w = 24, h, className = "" }: { paint: string; shape: number; w?: number; h?: number; className?: string }) {
+  return <img src={`/wall/${paint}-${shape}.webp`} alt="" width={w} height={h ?? w} className={`hold ${className}`} draggable={false} />;
 }
 
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+export function Thing({ name, className }: { name: string; className?: string }) {
+  return <img src={`/wall/${name}.webp`} alt="" className={className} draggable={false} />;
+}
 
-  useEffect(() => {
-    const current = (document.documentElement.getAttribute("data-theme") as "light" | "dark") ?? "dark";
-    setTheme(current);
-  }, []);
-
+export function ThemeToggle() {
   const toggle = () => {
-    const next = theme === "light" ? "dark" : "light";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
+    const root = document.documentElement;
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
     try { localStorage.setItem("careeros-theme", next); } catch {}
   };
 
   return (
-    <button
-      onClick={toggle}
-      className="btn btn-ghost"
-      style={{ gap: 8, fontSize: "0.625rem" }}
-      title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-      aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-    >
-      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-        <circle cx="6" cy="6" r="5.25" fill="none" stroke="currentColor" strokeWidth="1" />
-        <path d="M6 .75a5.25 5.25 0 0 1 0 10.5z" fill="currentColor" />
-      </svg>
-      {!compact && (theme === "light" ? "Dark" : "Light")}
+    <button onClick={toggle} className="round" aria-label="Switch between day and night" title="Day or night">
+      <svg viewBox="0 0 20 20" width="20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.7" /><path d="M10 2.5a7.5 7.5 0 010 15z" fill="currentColor" /></svg>
     </button>
   );
 }
 
 export function ScoreBar({ score }: { score: number }) {
-  const filled = Math.round(score);
-  const empty = 10 - filled;
   return (
-    <span className="score">
-      <span className="score-bar">{"█".repeat(filled)}</span>
-      <span className="score-bar-empty">{"░".repeat(empty)}</span>
-      <span className="score-value">{score.toFixed(1)}</span>
+    <span className="fit" role="img" aria-label={`Fit ${score.toFixed(1)} out of 10`}>
+      <b>{score.toFixed(1)}</b>
+      <i style={{ "--w": `${Math.max(0, Math.min(10, score)) * 10}%` } as React.CSSProperties} />
     </span>
   );
 }
 
-export function StatusPill({ status, days }: { status: string; days: number }) {
-  const timeLabel = days < 1 ? "NEW" : days < 7 ? `${days}D` : days < 30 ? `${Math.floor(days / 7)}W` : `${Math.floor(days / 30)}M`;
+export function ageOf(days: number) {
+  if (days < 1) return "new";
+  if (days < 7) return `${days} ${days === 1 ? "day" : "days"}`;
+  return days < 30 ? `${Math.floor(days / 7)} wk` : `${Math.floor(days / 30)} mo`;
+}
+
+export function StatusPill({ status, days }: { status: string; days?: number }) {
+  const s = STAGE[status as Status] ?? STAGE.sourced;
   return (
-    <span className={`pill pill-${status}`}>
-      {status} {"·"} {timeLabel}
+    <span className={`stage st-${status}`}>
+      <Hold paint={s.paint} shape={1} w={22} />{s.name}
+      {days !== undefined && <small>{ageOf(days)}</small>}
     </span>
   );
 }
 
-const NAV_LINKS = [
-  { href: "/", label: "Pipeline" },
-  { href: "/today/", label: "Today" },
-  { href: "/profile/", label: "Profile" },
-  { href: "/applications/", label: "Applications" },
-  { href: "/analytics/", label: "Analytics" },
-  { href: "/portfolio/", label: "Portfolio" },
-  { href: "/skills/", label: "Skill Builder" },
-  { href: "/playbook/", label: "Playbook" },
-  { href: "/contacts/", label: "Contacts" },
-  { href: "/companies/", label: "Companies" },
-  { href: "/batch/", label: "Batch" },
-  { href: "/persona/", label: "Persona" },
-  { href: "/start/", label: "Career plan" },
-  { href: "/config/", label: "Config" },
-  { href: "/settings/", label: "Settings" },
+export function Logo() {
+  return (
+    <>
+      <svg viewBox="78 56 360 384" aria-hidden="true">
+        <path d="M98 361C108 345 131 338 149 347C166 355 181 374 177 392C174 412 151 427 131 425C110 424 91 409 91 391C90 380 92 370 98 361Z" fill="#FFC42E" />
+        <path d="M178 240C191 224 215 215 235 221C256 227 280 246 286 268C294 294 277 319 252 331C230 342 203 337 183 322C162 306 158 284 165 264C168 254 172 247 178 240Z" fill="#FF5C9A" />
+        <path d="M276 98C296 76 327 62 353 71C383 80 414 110 424 139C435 170 415 199 389 216C363 234 330 240 302 227C275 215 253 194 254 165C254 140 260 116 276 98Z" fill="#35C98B" />
+        <g fill="#23123D"><circle cx="134" cy="383" r="8" /><circle cx="226" cy="279" r="10" /><circle cx="340" cy="153" r="12" /></g>
+      </svg>
+      <span>Career Operating System</span>
+    </>
+  );
+}
+
+type Page = { href: string; tab: string; head: string; about: string; thing?: string; /** Shown to the owner only, or to invited people only. */ who?: "owner" | "invited" };
+type Place = { name: string; pages: Page[] };
+
+/** Four places. Each page asks one question and shows one object. */
+const PLACES: Place[] = [
+  {
+    name: "The wall", pages: [
+      { href: "/", tab: "The wall", head: "", about: "" },
+      { href: "/today/", tab: "Today", head: "What is worth climbing today?", about: "The few best jobs from this morning's search, with a resume and messages ready for you to check.", thing: "lamp" },
+      { href: "/applications/", tab: "As a list", head: "Every job, best fit first", about: "All the jobs you have saved, in one list.", thing: "climber" },
+      { href: "/approvals/", tab: "To approve", head: "What needs your yes?", about: "Nothing goes out until you approve it here.", thing: "rope" },
+      { href: "/analytics/", tab: "How it is going", head: "What is working?", about: "Where your jobs come from, and which ones get an answer.", thing: "glasses" },
+    ],
+  },
+  {
+    name: "Find jobs", pages: [
+      { href: "/ingest/", tab: "Add one job", head: "Seen a job? Bring it in", about: "Give it the link, the text or a photo. It tells you how well you fit, and why.", thing: "shoes" },
+      { href: "/batch/", tab: "Search for many", head: "What is new today?", about: "It reads the companies' own job boards for the work you want, and scores the ones you choose.", thing: "lamp" },
+      { href: "/companies/", tab: "Companies", head: "Where would you like to work?", about: "The search reads the careers pages of these companies.", thing: "glasses" },
+    ],
+  },
+  {
+    name: "People", pages: [
+      { href: "/contacts/", tab: "People", head: "Who can hold the rope?", about: "People at the places you are applying to. One introduction can beat fifty forms.", thing: "rope" },
+    ],
+  },
+  {
+    name: "You", pages: [
+      { href: "/profile/", tab: "What you have done", head: "What have you done?", about: "Every page and letter is written from these facts, and only these.", thing: "chalkbag" },
+      { href: "/portfolio/", tab: "Your work", head: "What can you show them?", about: "Your projects, from your website, GitHub or a PDF. Messages link to these.", thing: "chalkbag" },
+      { href: "/start/", tab: "Your plan", head: "", about: "", who: "invited" },
+      { href: "/skills/", tab: "What to learn", head: "What should you learn next?", about: "The gaps your saved jobs have in common, hardest first.", thing: "brush" },
+      { href: "/playbook/", tab: "Your rules", head: "How should it write for you?", about: "Rules it learned from your edits. None is used until you accept it.", thing: "brush" },
+      { href: "/persona/", tab: "What it knows", head: "What does it know about you?", about: "The files your drafts are based on, and old versions of your resume.", thing: "chalkbag", who: "owner" },
+      { href: "/config/", tab: "What you want", head: "What is it looking for?", about: "Kinds of job, job sites and who you are.", thing: "glasses" },
+      { href: "/settings/", tab: "Settings", head: "What does it run on?", about: "Your data, the connected services and how the search runs.", thing: "drill" },
+    ],
+  },
 ];
 
-const PRIMARY_LINKS = NAV_LINKS.slice(0, 5);
-
-function isActive(pathname: string | null, href: string) {
-  if (!pathname) return false;
-  const norm = (p: string) => (p.length > 1 ? p.replace(/\/$/, "") : p);
-  const p = norm(pathname), h = norm(href);
-  return h === "/" ? p === "/" : p === h || p.startsWith(`${h}/`);
-}
-
-function MenuGlyph() {
-  return (
-    <svg viewBox="0 0 18 10" fill="none" aria-hidden="true">
-      <path d="M1 3c2.5 0 3.5-2 6-2s3.5 2 6 2 2.5-1 4-1M1 8c2.5 0 3.5-2 6-2s3.5 2 6 2 2.5-1 4-1" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
-  );
-}
+const bare = (path: string) => (path === "/" ? "/" : path.replace(/\/$/, ""));
+const HOME_OF: Record<string, string> = { "/application": "/", "/profile/edit": "/profile" };
 
 export function Header() {
-  const pathname = usePathname();
+  const path = bare(usePathname() ?? "/");
+  const at = HOME_OF[path] ?? path;
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [owner, setOwner] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/me").then(r => r.json()).then(d => {
       if (d.user?.email) setUserEmail(d.user.email);
+      setOwner(!!d.user?.isAdmin);
     }).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, [menuOpen]);
-
-  useEffect(() => { setMenuOpen(false); }, [pathname]);
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/login";
   };
 
+  const mine = (x: Page) => !x.who || (x.who === "owner") === owner;
+  const place = PLACES.find(p => p.pages.some(x => bare(x.href) === at));
+  const here = PLACES.flatMap(p => p.pages).find(x => bare(x.href) === path);
+
   return (
-    <header className="header">
-      <div className="container header-inner">
-        <Link href="/" style={{ color: "inherit", textDecoration: "none" }} aria-label="CareerOS pipeline">
-          <Logo />
-        </Link>
-
-        <nav className="desktop-nav" aria-label="Primary">
-          <ul className="nav">
-            {PRIMARY_LINKS.map(l => (
-              <li key={l.href}>
-                <Link href={l.href} className={isActive(pathname, l.href) ? "active" : undefined}>{l.label}</Link>
-              </li>
-            ))}
-          </ul>
+    <>
+      <header className="bar">
+        <Link href="/" className="brand" aria-label="Career Operating System, the wall"><Logo /></Link>
+        <nav className="places" aria-label="Main">
+          {PLACES.map(p => <Link key={p.name} href={p.pages[0].href} aria-current={p === place ? "page" : undefined}>{p.name}</Link>)}
         </nav>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <NotificationBell />
-          <button className="menu-trigger" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-expanded={menuOpen}>
-            <MenuGlyph /> Main Menu
+        <ThemeToggle />
+        <NotificationBell />
+        {userEmail && (
+          <button onClick={handleLogout} className="round" aria-label={`Sign out ${userEmail}`} title={`Sign out ${userEmail}`}>
+            <svg viewBox="0 0 20 20" width="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 3H4.5v14H8M12 6.5 15.5 10 12 13.5M15 10H8" /></svg>
           </button>
+        )}
+        <Link href="/ingest/" className="btn main">Add a job</Link>
+      </header>
+      {here?.head && place && (
+        <div className="head">
+          <div className={`head-in${here.thing ? " has-img" : ""}`}>
+            <h1>{here.head}</h1>
+            <p>{here.about}</p>
+            {place.pages.length > 1 && (
+              <nav className="sub" aria-label={place.name}>
+                {place.pages.filter(mine).map(x => <Link key={x.href} href={x.href} aria-current={x === here ? "page" : undefined}>{x.tab}</Link>)}
+              </nav>
+            )}
+          </div>
+          {here.thing && <Thing name={here.thing} className="head-img" />}
         </div>
-      </div>
-
-      {/* Portalled to <body>: the header's backdrop-filter would otherwise become
-          the containing block for this fixed overlay and clip it to the header. */}
-      {menuOpen && createPortal(
-        <div className="menu-overlay" role="dialog" aria-modal="true" aria-label="Main menu">
-          <div className="container menu-overlay-head">
-            <Link href="/" style={{ color: "inherit", textDecoration: "none" }} onClick={() => setMenuOpen(false)}>
-              <Logo />
-            </Link>
-            <button className="menu-trigger" onClick={() => setMenuOpen(false)} autoFocus>
-              Close <span aria-hidden="true" style={{ fontSize: "1.1rem", lineHeight: 1 }}>×</span>
-            </button>
-          </div>
-
-          <div className="container" style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
-            <div className="eyebrow" style={{ marginBottom: 16 }}>Career operating system / index</div>
-            <ul className="menu-list">
-              {NAV_LINKS.map((l, i) => (
-                <li key={l.href}>
-                  <Link href={l.href} className={isActive(pathname, l.href) ? "active" : undefined} onClick={() => setMenuOpen(false)}>
-                    <span className="menu-index">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="menu-word">{l.label}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="container">
-            <div className="menu-overlay-foot">
-              <span className="label">{userEmail ? `Signed in · ${userEmail}` : "CareerOS"}</span>
-              <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-                <ThemeToggle />
-                {userEmail && <button onClick={handleLogout} className="btn">Sign out</button>}
-              </div>
-            </div>
-          </div>
-        </div>,
-        document.body,
       )}
-    </header>
+    </>
   );
 }
 
 export function Footer() {
   return (
-    <footer style={{ borderTop: "1px solid var(--border-light)", marginTop: "auto" }}>
-      <div className="container" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, padding: "22px 48px", flexWrap: "wrap" }}>
-        <span className="label">CareerOS v0.2</span>
-        <span style={{ fontSize: "0.9375rem", color: "var(--text-secondary)", letterSpacing: "-0.02em" }}>
-          signal. score. <span className="em" style={{ color: "var(--text-primary)" }}>send.</span>
-        </span>
-        <span className="label">Local-first · nothing sent without your approval</span>
-      </div>
+    <footer className="foot fine">
+      Career Operating System. Nothing is sent or submitted until you say so.
     </footer>
   );
 }

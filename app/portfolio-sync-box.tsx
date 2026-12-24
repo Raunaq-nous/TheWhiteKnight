@@ -32,14 +32,14 @@ export function PortfolioSyncBox() {
 
   return (
     <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
-      <div className="label" style={{ marginBottom: 8 }}>SYNC FROM PORTFOLIO</div>
-      <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 12, lineHeight: 1.5 }}>
+      <div className="label" style={{ marginBottom: 8 }}>Sync from portfolio</div>
+      <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 12, lineHeight: 1.5 }}>
         Pulls builds, work history, and education from {PORTFOLIO_REPO.owner}/{PORTFOLIO_REPO.repo} ({PORTFOLIO_REPO.branch}) and shows a diff to accept or reject item by item — nothing is added automatically, and an already-quantified CareerOS bullet is never overwritten by portfolio prose.
       </div>
-      <button className="btn btn-primary" style={{ padding: "6px 14px", fontSize: "0.75rem" }} onClick={handleSync} disabled={syncing}>
-        {syncing ? "SYNCING..." : "SYNC FROM PORTFOLIO"}
+      <button className="btn btn-primary" style={{ padding: "6px 14px", fontSize: "0.9rem" }} onClick={handleSync} disabled={syncing}>
+        {syncing ? "Syncing..." : "Sync from portfolio"}
       </button>
-      {error && <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.6875rem" }}>{error}</div>}
+      {error && <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.9rem" }}>{error}</div>}
       {items && items.length > 0 && (
         <ProfileMergeReview items={items} onDone={() => setItems(null)} />
       )}

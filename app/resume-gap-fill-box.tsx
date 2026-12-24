@@ -145,33 +145,33 @@ export function ResumeGapFillBox({
 
   return (
     <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px dashed var(--border)" }}>
-      <div className="label" style={{ fontSize: "0.625rem", color: "var(--accent)", marginBottom: 8 }}>GAPS FOR THIS JOB</div>
-      <div style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
+      <div className="label" style={{ fontSize: "0.9rem", color: "var(--accent)", marginBottom: 8 }}>Gaps for this job</div>
+      <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
         Compares what this JD values against your profile and asks about what's missing. Answers land in this resume immediately, and are saved back to your profile so future resumes can use them too — no separate profile edit needed.
       </div>
 
       {(!started || allResolved) && (
-        <button className="btn btn-primary" style={{ padding: "6px 14px", fontSize: "0.75rem" }} onClick={fetchGaps} disabled={loading}>
-          {loading ? "ANALYZING..." : started ? "CHECK FOR MORE GAPS" : "FIND GAPS FOR THIS JOB"}
+        <button className="btn btn-primary" style={{ padding: "6px 14px", fontSize: "0.9rem" }} onClick={fetchGaps} disabled={loading}>
+          {loading ? "Analyzing..." : started ? "Check for more gaps" : "Find gaps for this job"}
         </button>
       )}
 
       {error && (
-        <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.6875rem" }}>{error}</div>
+        <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.9rem" }}>{error}</div>
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: items.some(i => !i.resolved) ? 12 : 0 }}>
         {items.filter(it => !it.resolved).map(item => (
           <div key={item.q.id} style={{ background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "12px 14px" }}>
-            <div className="label" style={{ fontSize: "0.5625rem", color: "var(--accent)", marginBottom: 4 }}>
+            <div className="label" style={{ fontSize: "0.9rem", color: "var(--accent)", marginBottom: 4 }}>
               {item.q.priority} · {item.q.targetLabel}
             </div>
             {item.q.existingEvidence && (
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-tertiary)", marginBottom: 6, fontStyle: "italic" }}>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text-tertiary)", marginBottom: 6, fontStyle: "italic" }}>
                 Already have: "{item.q.existingEvidence}"
               </div>
             )}
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-primary)", marginBottom: 8 }}>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-primary)", marginBottom: 8 }}>
               {item.q.question}
             </div>
             <textarea
@@ -183,14 +183,14 @@ export function ResumeGapFillBox({
               onKeyDown={e => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submitAnswer(item.q.id); }
               }}
-              style={{ width: "100%", padding: 8, background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", resize: "vertical", borderRadius: 4 }}
+              style={{ width: "100%", padding: 8, background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "1rem", resize: "vertical", borderRadius: 4 }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
-              <button className="btn" style={{ fontSize: "0.625rem", padding: "3px 10px" }} onClick={() => skipQuestion(item.q.id)} disabled={item.submitting}>
-                SKIP
+              <button className="btn small" onClick={() => skipQuestion(item.q.id)} disabled={item.submitting}>
+                Skip
               </button>
-              <button className="btn btn-primary" style={{ fontSize: "0.625rem", padding: "3px 10px" }} onClick={() => submitAnswer(item.q.id)} disabled={item.submitting || !item.answer.trim()}>
-                {item.submitting ? "SAVING..." : "SUBMIT"}
+              <button className="btn small btn-primary" onClick={() => submitAnswer(item.q.id)} disabled={item.submitting || !item.answer.trim()}>
+                {item.submitting ? "Saving..." : "SUBMIT"}
               </button>
             </div>
           </div>
@@ -201,7 +201,7 @@ export function ResumeGapFillBox({
         <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 12 }}>
           {confirmedItems.map(item => (
             <div key={item.q.id}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--success)" }}>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--success)" }}>
                 ✓ {item.confirmation}
               </div>
               {item.pushableProject && <PortfolioPushOffer project={item.pushableProject} />}

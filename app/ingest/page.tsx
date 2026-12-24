@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { hasLinkedInChrome, cleanLinkedInField } from "../../lib/linkedin-intake";
 import Link from "next/link";
-import { Header, Footer } from "../components";
+import { Header, Footer, Hold } from "../components";
 import { saveApplication, generateSlug, generateId } from "../../lib/store";
 import { inferSourceFromUrl } from "../../lib/job-sources";
 import { rulesAnnotation } from "../../lib/skill-demand";
@@ -99,6 +99,7 @@ export default function IngestPage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
 
   const [jdText, setJdText] = useState("");
   const [company, setCompany] = useState("");
@@ -110,6 +111,8 @@ export default function IngestPage() {
   const [sourceUrl, setSourceUrl] = useState("");
 
   const [scoreResult, setScoreResult] = useState<any>(null);
+  // The button is at the foot of the form, so bring the answer to the person.
+  useEffect(() => { if (scoreResult) resultRef.current?.scrollIntoView({ block: "start" }); }, [scoreResult]);
   const [isScoring, setIsScoring] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
@@ -376,294 +379,134 @@ export default function IngestPage() {
   const busyExtracting = isExtracting || isParsing || isFetchingUrl;
   const isLinkedInUrl = /linkedin\.com/i.test(sourceUrl);
 
+  const parts = [
+    { key: "cv_match", label: "Your experience", old: "CV match" },
+    { key: "north_star", label: "Where you want to go", old: "North star" },
+    { key: "comp", label: "Pay", old: "Compensation" },
+    { key: "culture", label: "How they work", old: "Culture" },
+    { key: "red_flags", label: "Warning signs", old: "Red flags, 5 means none" },
+  ];
+  const evidence: string[] = scoreResult?.scores?.cv_match?.evidence ?? [];
+  const gaps: string[] = scoreResult?.scores?.cv_match?.gaps ?? [];
+  const legit = scoreResult?.legitimacy;
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <>
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1, maxWidth: 800 }}>
-        <div className="section-header">
-          <span className="section-title">INGEST NEW JOB</span>
-          <Link href="/" className="btn" style={{ textDecoration: "none" }}>CANCEL</Link>
-        </div>
-
-        {errorMsg && (
-          <div style={{ background: "color-mix(in srgb, var(--error) 10%, transparent)", border: "1px solid var(--error)", padding: 16, borderRadius: "var(--radius)", marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.875rem" }}>{errorMsg}</span>
-            {errorMsg.includes("Settings") && (
-              <Link href="/settings/" className="btn" style={{ borderColor: "var(--error)", color: "var(--error)", textDecoration: "none" }}>GO TO SETTINGS</Link>
+      <main className="page">
+        <div className="cols">
+          <section className="panel pad stack">
+            {errorMsg && (
+              <div className="say bad line apart" role="alert">
+                <span className="grow">{errorMsg}</span>
+                {errorMsg.includes("Settings") && <Link href="/settings/" className="btn small">Go to settings</Link>}
+              </div>
             )}
-          </div>
-        )}
 
-        {autoPopulated && (
-          <div style={{ background: "color-mix(in srgb, var(--success) 10%, transparent)", border: "1px solid var(--success)", padding: 12, borderRadius: "var(--radius)", marginBottom: 16, fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--success)" }}>
-            FIELDS AUTO-POPULATED FROM JD. Review and correct as needed.
-          </div>
-        )}
-
-        <div style={{ background: "var(--surface)", padding: 24, borderRadius: "var(--radius)", border: "1px solid var(--border)" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-
-            {/* Source URL with fetch button */}
-            <div>
-              <label className="label" style={{ display: "block", marginBottom: 8 }}>
-                SOURCE URL
-                {isLinkedInUrl && <span style={{ color: "var(--accent)", marginLeft: 8, fontSize: "0.6rem" }}>LINKEDIN DETECTED</span>}
-              </label>
-              <div style={{ display: "flex", gap: 8 }}>
-                <input
-                  type="text"
-                  value={sourceUrl}
-                  onChange={e => setSourceUrl(e.target.value)}
-                  placeholder="Paste job URL (LinkedIn, company site, etc.) and click FETCH"
-                  style={{ flex: 1, padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }}
-                />
-                <button
-                  className="btn btn-primary"
-                  onClick={handleFetchUrl}
-                  disabled={!sourceUrl.trim() || busyExtracting}
-                  style={{ whiteSpace: "nowrap", padding: "8px 14px", fontSize: "0.75rem" }}
-                >
-                  {isFetchingUrl ? "FETCHING..." : "FETCH JD"}
-                </button>
+            <div className="field">
+              <label htmlFor="url"><b>Paste the link</b></label>
+              <div className="line">
+                <input id="url" className="grow" type="text" value={sourceUrl} onChange={e => setSourceUrl(e.target.value)} placeholder="https://" />
+                <button className="btn main" onClick={handleFetchUrl} disabled={!sourceUrl.trim() || busyExtracting}>{isFetchingUrl ? "Fetching..." : "Read the posting"}</button>
               </div>
-              <div className="label" style={{ marginTop: 4, fontSize: "0.6rem", color: "var(--text-tertiary)" }}>
-                Paste a LinkedIn job URL or any job posting URL. Fields will auto-populate.
-                {isLinkedInUrl && " For LinkedIn, add an Exa.ai key in Settings for best results."}
-              </div>
+              <p className="fine">
+                A LinkedIn job, a company page, any posting. The fields below fill themselves in.
+                {isLinkedInUrl && " This is a LinkedIn link: add an Exa.ai key in Settings for best results."}
+              </p>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 12, color: "var(--text-tertiary)", fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}>
-              <div style={{ flex: 1, height: 1, background: "var(--border)" }} />
-              OR FILL / UPLOAD BELOW
-              <div style={{ flex: 1, height: 1, background: "var(--border)" }} />
-            </div>
-
-            <div>
-              <label className="label" style={{ display: "block", marginBottom: 8 }}>COMPANY</label>
-              <input type="text" className="input" value={company} onChange={e => setCompany(e.target.value)} placeholder="e.g. Anthropic" style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }} />
-              <LinkedInFieldFlag value={company} onUse={setCompany} />
-            </div>
-
-            <div>
-              <label className="label" style={{ display: "block", marginBottom: 8 }}>ROLE TITLE</label>
-              <input type="text" className="input" value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. AI Product Manager" style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }} />
-              <LinkedInFieldFlag value={role} onUse={setRole} />
-            </div>
-
-            <div className="ingest-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-              <div>
-                <label className="label" style={{ display: "block", marginBottom: 8 }}>LOCATION</label>
-                <input type="text" className="input" value={location} onChange={e => setLocation(e.target.value)} placeholder="e.g. San Francisco" style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }} />
-              </div>
-              <div>
-                <label className="label" style={{ display: "block", marginBottom: 8 }}>SECTOR</label>
-                <input type="text" className="input" value={sector} onChange={e => setSector(e.target.value)} placeholder="e.g. fintech" style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit" }} />
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.875rem", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                <input type="checkbox" checked={remote} onChange={e => setRemote(e.target.checked)} />
-                Remote Role
-              </label>
-            </div>
-
-            {/* JD Input */}
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
-                <label className="label">JOB DESCRIPTION</label>
-                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  <button
-                    className="btn"
-                    style={{ fontSize: "0.625rem", padding: "4px 10px" }}
-                    onClick={() => cameraInputRef.current?.click()}
-                    disabled={busyExtracting}
-                  >
-                    + PHOTO
-                  </button>
-                  <button
-                    className="btn"
-                    style={{ fontSize: "0.625rem", padding: "4px 10px" }}
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={busyExtracting}
-                  >
-                    + FILE(S)
-                  </button>
-                  {(extractedFiles.length > 0 || jdText) && (
-                    <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px", borderColor: "var(--error)", color: "var(--error)" }} onClick={clearExtracted} disabled={busyExtracting}>
-                      CLEAR
-                    </button>
-                  )}
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".txt,.md,.pdf,.doc,.docx,image/*"
-                    multiple
-                    onChange={handleFileInput}
-                    style={{ display: "none" }}
-                  />
-                  <input
-                    ref={cameraInputRef}
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    multiple
-                    onChange={handleFileInput}
-                    style={{ display: "none" }}
-                  />
+            <div className="field">
+              <div className="line apart">
+                <label htmlFor="jd"><b>Or bring the text, a file or a photo</b></label>
+                <div className="line">
+                  <button className="btn small" onClick={() => cameraInputRef.current?.click()} disabled={busyExtracting}>Take a photo</button>
+                  <button className="btn small" onClick={() => fileInputRef.current?.click()} disabled={busyExtracting}>Choose files</button>
+                  {(extractedFiles.length > 0 || jdText) && <button className="btn small bad" onClick={clearExtracted} disabled={busyExtracting}>Clear</button>}
                 </div>
+                <input ref={fileInputRef} type="file" accept=".txt,.md,.pdf,.doc,.docx,image/*" multiple onChange={handleFileInput} hidden />
+                <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" multiple onChange={handleFileInput} hidden />
               </div>
-
               {(extractedFiles.length > 0 || (isExtracting && extractedFileName) || isParsing) && (
-                <div style={{ marginBottom: 8, padding: "6px 10px", background: "var(--bg-primary)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-secondary)" }}>
-                  {extractedFiles.length > 0 && <span>CAPTURED ({extractedFiles.length}): {extractedFiles.join(", ")}</span>}
-                  {isExtracting && extractedFileName && <span style={{ color: "var(--accent)", display: "block", marginTop: 4 }}>{extractedFileName}</span>}
-                  {isParsing && <span style={{ color: "var(--accent)", display: "block", marginTop: 4 }}>Auto-populating fields...</span>}
+                <div className="well" role="status">
+                  {extractedFiles.length > 0 && <p>Captured ({extractedFiles.length}): {extractedFiles.join(", ")}</p>}
+                  {isExtracting && extractedFileName && <p>{extractedFileName}</p>}
+                  {isParsing && <p>Filling in the fields...</p>}
                 </div>
               )}
-
-              <div
-                onDragOver={e => { e.preventDefault(); setDragOver(true); }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={handleDrop}
-                style={{
-                  border: `1px dashed ${dragOver ? "var(--accent)" : "var(--border)"}`,
-                  borderRadius: "var(--radius)",
-                  transition: "border-color 0.15s",
-                  background: dragOver ? "rgba(var(--accent-rgb, 255,165,0), 0.05)" : "transparent"
-                }}
-              >
-                <textarea
-                  value={jdText}
-                  onChange={e => setJdText(e.target.value)}
-                  rows={10}
-                  placeholder="Paste JD text here, or drag-and-drop a PDF / image / .txt file. Fields will auto-populate after upload."
-                  style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit", resize: "vertical", display: "block" }}
-                />
-              </div>
-              <div className="label" style={{ marginTop: 6, fontSize: "0.6rem", color: "var(--text-tertiary)" }}>
-                Accepts: PDF, Word (.docx), .txt, .md, PNG, JPG, WEBP. Drag-and-drop supported. Fields auto-populate after upload.
-              </div>
+              <textarea id="jd" className={dragOver ? "over" : undefined} value={jdText} onChange={e => setJdText(e.target.value)} rows={10}
+                onDragOver={e => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)} onDrop={handleDrop}
+                placeholder="Paste the job description here, or drop a PDF, a picture or a text file on this box." />
+              <p className="fine">PDF, Word (.docx), .txt, .md, PNG, JPG and WEBP all work.</p>
             </div>
 
-            <button
-              className="btn btn-primary"
-              onClick={handleScore}
-              disabled={!company || !role || !jdText || isScoring || busyExtracting}
-              style={{ width: "100%", padding: 12, justifyContent: "center" }}
-            >
-              {isScoring ? "AI IS ANALYZING & SCORING..." : "SCORE JOB AGAINST PERSONA WITH AI"}
-            </button>
-          </div>
-
-          {scoreResult && scoreResult.unscored && (
-            <div style={{ marginTop: 24, borderTop: "1px solid var(--border)", paddingTop: 24 }}>
-              <div style={{ background: "rgba(255,180,50,0.1)", border: "1px solid var(--accent)", padding: 16, borderRadius: "var(--radius)", marginBottom: 16, fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--accent)" }}>
-                AI scoring failed for this job. You can still add it to your pipeline unscored, and try scoring it again later.
-              </div>
-              <button className="btn" onClick={handleSave} style={{ width: "100%", padding: 12, justifyContent: "center", borderColor: "var(--accent)", color: "var(--accent)" }}>
-                ADD TO PIPELINE (UNSCORED)
-              </button>
+            <div className="two">
+              {autoPopulated && <p className="say good span" role="status">Fields filled in from the posting. Check them and correct what is wrong.</p>}
+              <label className="field"><span>Company</span><input type="text" value={company} onChange={e => setCompany(e.target.value)} placeholder="e.g. Anthropic" /><LinkedInFieldFlag value={company} onUse={setCompany} /></label>
+              <label className="field"><span>Role title</span><input type="text" value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. AI Product Manager" /><LinkedInFieldFlag value={role} onUse={setRole} /></label>
+              <label className="field"><span>Location</span><input type="text" value={location} onChange={e => setLocation(e.target.value)} placeholder="e.g. San Francisco" /></label>
+              <label className="field"><span>Sector</span><input type="text" value={sector} onChange={e => setSector(e.target.value)} placeholder="e.g. fintech" /></label>
+              <label className="check"><input type="checkbox" checked={remote} onChange={e => setRemote(e.target.checked)} />This job is remote</label>
             </div>
-          )}
 
-          {scoreResult && !scoreResult.unscored && (
-            <div style={{ marginTop: 24, borderTop: "1px solid var(--border)", paddingTop: 24 }}>
-              <div className="section-title" style={{ marginBottom: 16 }}>A-F EVALUATION</div>
+            <div className="line">
+              <button className="btn main big grow" onClick={handleScore} disabled={!company || !role || !jdText || isScoring || busyExtracting}>{isScoring ? "Reading and scoring..." : "How well do I fit?"}</button>
+              <Link href="/" className="btn big">Cancel</Link>
+            </div>
+            {(!company || !role || !jdText) && <p className="fine">It needs a company, a role and the job description to start.</p>}
+          </section>
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg-primary)", padding: 16, border: "1px solid var(--border)", marginBottom: 16, gap: 16, flexWrap: "wrap" }}>
-                <div>
-                  <div style={{ fontSize: "2rem", fontWeight: 700, color: scoreResult.global >= 4.5 ? "var(--success)" : scoreResult.global >= 4.0 ? "var(--accent)" : scoreResult.global >= 3.5 ? "var(--text-primary)" : "var(--text-secondary)" }}>
-                    {scoreResult.global?.toFixed(1)} / 5
-                  </div>
-                  <div className="label">{scoreResult.recommendationLabel}</div>
-                  {scoreResult.track && <div style={{ marginTop: 6 }}><TrackBadge track={scoreResult.track} /></div>}
-                </div>
-                <div style={{ textAlign: "right" }}>
-                  <div className="label">ARCHETYPE</div>
-                  <div style={{ color: "var(--text-primary)" }}>{scoreResult.archetype?.primary}</div>
-                  {scoreResult.archetype?.secondary && (
-                    <div style={{ color: "var(--text-tertiary)", fontSize: "0.75rem" }}>+ {scoreResult.archetype.secondary}</div>
-                  )}
-                </div>
+          {scoreResult?.unscored ? (
+            <section ref={resultRef} className="panel pad on stack" aria-live="polite">
+              <h2>It could not be scored</h2>
+              <p>You can still put it on the wall and score it later.</p>
+              <button className="btn main" onClick={handleSave}>Put it on the wall, unscored</button>
+            </section>
+          ) : scoreResult ? (
+            <section ref={resultRef} className="panel pad on stack" style={{ scrollMarginTop: 90 }} aria-live="polite">
+              <div>
+                <p className={`num ${scoreResult.global >= 4 ? "is-good" : scoreResult.global >= 3.5 ? "is-mid" : "is-bad"}`}>{scoreResult.global?.toFixed(1)}<small> out of 5</small></p>
+                <h2 style={{ marginTop: 14 }}>{scoreResult.recommendationLabel}</h2>
+                <p>Kind of job (archetype): {scoreResult.archetype?.primary}{scoreResult.archetype?.secondary && ` + ${scoreResult.archetype.secondary}`}</p>
+                {scoreResult.track && <TrackBadge track={scoreResult.track} />}
               </div>
-
-              <div style={{ marginBottom: 16 }}>
-                {[
-                  { key: "cv_match", label: "CV MATCH" },
-                  { key: "north_star", label: "NORTH STAR" },
-                  { key: "comp", label: "COMPENSATION" },
-                  { key: "culture", label: "CULTURE" },
-                  { key: "red_flags", label: "RED FLAGS (5=NONE)" },
-                ].map(({ key, label }) => {
+              <button className="btn main big" onClick={handleSave}>Put it on the wall</button>
+              <div>
+                {parts.map(({ key, label, old }, i) => {
                   const block = scoreResult.scores?.[key];
                   if (!block) return null;
-                  const color = block.score >= 4 ? "var(--success)" : block.score >= 3 ? "var(--accent)" : "var(--error)";
                   return (
-                    <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", fontSize: "0.875rem", padding: "8px 0", borderBottom: "1px solid var(--border-light)", gap: 16 }}>
-                      <div style={{ flex: 1 }}>
-                        <div className="label" style={{ color: "var(--text-secondary)", marginBottom: 4 }}>{label}</div>
-                        <div style={{ color: "var(--text-secondary)", fontSize: "0.75rem", lineHeight: 1.5 }}>{block.reasoning}</div>
-                      </div>
-                      <div style={{ color, fontFamily: "var(--font-mono)", fontSize: "1rem", fontWeight: 600, minWidth: 40, textAlign: "right" }}>{block.score}/5</div>
+                    <div key={key} className="grip">
+                      <Hold paint={block.score >= 4 ? "mint" : block.score >= 3 ? "yellow" : "stone"} shape={i + 1} className={block.score < 3 ? "none" : ""} />
+                      <div><h3>{label}</h3><small>{old}</small></div>
+                      <b className={block.score >= 4 ? "is-good" : block.score >= 3 ? "is-mid" : "is-bad"}>{block.score}/5</b>
+                      <p className="span">{block.reasoning}</p>
                     </div>
                   );
                 })}
               </div>
-
-              {scoreResult.legitimacy && (
-                <div style={{ background: "var(--bg-primary)", padding: 16, border: "1px solid var(--border-light)", marginBottom: 16 }}>
-                  <div className="label" style={{ marginBottom: 8 }}>POSTING LEGITIMACY</div>
-                  <div style={{
-                    color: scoreResult.legitimacy.tier === "high_confidence" ? "var(--success)" : scoreResult.legitimacy.tier === "suspicious" ? "var(--error)" : "var(--accent)",
-                    fontFamily: "var(--font-mono)", fontSize: "0.875rem", marginBottom: 8, textTransform: "uppercase"
-                  }}>
-                    {scoreResult.legitimacy.tier?.replace(/_/g, " ")}
-                  </div>
-                  {scoreResult.legitimacy.signals?.length > 0 && (
-                    <ul style={{ fontSize: "0.75rem", margin: 0, paddingLeft: 16, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                      {scoreResult.legitimacy.signals.slice(0, 5).map((s: any, i: number) => (
-                        <li key={i}>
-                          <strong style={{ color: s.weight === "positive" ? "var(--success)" : s.weight === "concerning" ? "var(--error)" : "var(--text-primary)" }}>
-                            {s.signal}:
-                          </strong> {s.finding}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+              {evidence.length > 0 && <div className="stack tight"><h3>Evidence of match</h3><ul className="dots">{evidence.slice(0, 5).map((e, i) => <li key={i}>{e}</li>)}</ul></div>}
+              {gaps.length > 0 && <div className="stack tight"><h3>Gaps</h3><ul className="dots">{gaps.slice(0, 5).map((g, i) => <li key={i}>{g}</li>)}</ul></div>}
+              {legit && (
+                <div className="well stack tight">
+                  <h3>Is the posting real?</h3>
+                  <p className={legit.tier === "high_confidence" ? "is-good" : legit.tier === "suspicious" ? "is-bad" : "is-mid"}>{legit.tier?.replace(/_/g, " ")}</p>
+                  {legit.signals?.length > 0 && <ul className="dots">{legit.signals.slice(0, 5).map((s: any, i: number) => <li key={i}><b className={s.weight === "positive" ? "is-good" : s.weight === "concerning" ? "is-bad" : ""}>{s.signal}:</b> {s.finding}</li>)}</ul>}
                 </div>
               )}
-
-              {scoreResult.scores?.cv_match && (scoreResult.scores.cv_match.evidence?.length || scoreResult.scores.cv_match.gaps?.length) && (
-                <div style={{ background: "var(--bg-primary)", padding: 16, border: "1px solid var(--border-light)", marginBottom: 16 }}>
-                  {scoreResult.scores.cv_match.evidence?.length > 0 && (
-                    <>
-                      <div className="label" style={{ marginBottom: 8, color: "var(--success)" }}>EVIDENCE OF MATCH</div>
-                      <ul style={{ fontSize: "0.75rem", margin: 0, paddingLeft: 16, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 8 }}>
-                        {scoreResult.scores.cv_match.evidence.slice(0, 5).map((e: string, i: number) => <li key={i}>{e}</li>)}
-                      </ul>
-                    </>
-                  )}
-                  {scoreResult.scores.cv_match.gaps?.length > 0 && (
-                    <>
-                      <div className="label" style={{ marginBottom: 8, color: "var(--error)" }}>GAPS</div>
-                      <ul style={{ fontSize: "0.75rem", margin: 0, paddingLeft: 16, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                        {scoreResult.scores.cv_match.gaps.slice(0, 5).map((g: string, i: number) => <li key={i}>{g}</li>)}
-                      </ul>
-                    </>
-                  )}
-                </div>
-              )}
-
-              <button className="btn" onClick={handleSave} style={{ width: "100%", padding: 12, justifyContent: "center", marginTop: 16, borderColor: "var(--accent)", color: "var(--accent)" }}>
-                ADD TO PIPELINE
-              </button>
-            </div>
+            </section>
+          ) : (
+            <aside className="panel pad">
+              <h2>What it will tell you</h2>
+              <ul style={{ marginTop: 12 }}>
+                {parts.map(({ key, label }, i) => <li key={key} className="grip"><Hold paint={["yellow", "blue", "mint", "pink", "chalk"][i]} shape={i + 1} /><h3>{label}</h3></li>)}
+              </ul>
+              <p className="fine" style={{ marginTop: 14 }}>Each one gets a mark out of 5 and a reason, and it checks whether the posting looks real. The job goes on the wall only when you say so.</p>
+            </aside>
           )}
         </div>
       </main>
       <Footer />
-    </div>
+    </>
   );
 }
 
@@ -672,9 +515,9 @@ function LinkedInFieldFlag({ value, onUse }: { value: string; onUse: (v: string)
   if (!hasLinkedInChrome(value)) return null;
   const cleaned = cleanLinkedInField(value).value;
   return (
-    <div style={{ marginTop: 4, fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--accent)", display: "flex", gap: 8, alignItems: "center" }}>
+    <div className="line fine is-mid">
       <span>Contains LinkedIn page text. Please confirm.</span>
-      {cleaned && cleaned !== value && <button className="btn" style={{ fontSize: "0.625rem", padding: "2px 8px" }} onClick={() => onUse(cleaned)}>USE &quot;{cleaned}&quot;</button>}
+      {cleaned && cleaned !== value && <button className="btn small" onClick={() => onUse(cleaned)}>Use &quot;{cleaned}&quot;</button>}
     </div>
   );
 }

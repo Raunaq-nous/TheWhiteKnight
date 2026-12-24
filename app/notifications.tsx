@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   getNotifications,
@@ -14,26 +15,15 @@ import { markContacted } from "../lib/contacts-store";
 import { getApplication } from "../lib/store";
 import { showToast } from "../lib/toast";
 
-const TYPE_COLORS: Record<string, string> = {
-  pending_dm: "var(--accent)",
-  pending_referral_dm: "var(--ice)",
-  pending_outreach: "var(--accent)",
-  pending_ceo_email: "var(--champagne)",
-  followup_reminder: "var(--ice)",
-  interview_reminder: "var(--success)",
-  offer_deadline: "var(--error)",
-  info: "var(--text-secondary)",
-};
-
 const TYPE_LABELS: Record<string, string> = {
   pending_dm: "DM",
-  pending_referral_dm: "REFERRAL DM",
-  pending_outreach: "HM OUTREACH",
-  pending_ceo_email: "CEO EMAIL",
-  followup_reminder: "FOLLOW UP",
-  interview_reminder: "INTERVIEW",
-  offer_deadline: "DEADLINE",
-  info: "INFO",
+  pending_referral_dm: "Referral DM",
+  pending_outreach: "Note to the hiring manager",
+  pending_ceo_email: "CEO email",
+  followup_reminder: "Follow up",
+  interview_reminder: "Interview",
+  offer_deadline: "Deadline",
+  info: "Info",
 };
 
 const EMAIL_TYPES = new Set(["pending_outreach", "pending_ceo_email"]);
@@ -74,6 +64,13 @@ export function NotificationBell() {
       clearInterval(interval);
     };
   }, [refresh]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [open]);
 
   const dismiss = (id: string) => { dismissNotification(id); refresh(); };
 
@@ -141,7 +138,7 @@ export function NotificationBell() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to stage for approval");
       dismissNotification(n.id);
-      setStatusMsg({ id: n.id, text: "Staged — approve on /approvals to send.", kind: "ok" });
+      setStatusMsg({ id: n.id, text: "Ready. Approve it under The wall, To approve.", kind: "ok" });
       setTimeout(() => { setStatusMsg(null); refresh(); }, 2000);
     } catch (e: any) {
       setStatusMsg({ id: n.id, text: e.message, kind: "err" });
@@ -152,151 +149,60 @@ export function NotificationBell() {
   };
 
   return (
-    <div style={{ position: "relative" }}>
-      <button
-        onClick={() => setOpen(o => !o)}
-        aria-label={count > 0 ? `Inbox, ${count} pending` : "Inbox"}
-        style={{
-          background: "none",
-          border: "none",
-          color: count > 0 ? "var(--text-primary)" : "var(--text-tertiary)",
-          fontFamily: "var(--font-mono)",
-          fontSize: "0.6875rem",
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
-          padding: "4px 0",
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-        }}
-      >
-        Inbox
-        <span style={{ minWidth: 18, height: 18, padding: "0 5px", borderRadius: 999, border: "1px solid", borderColor: count > 0 ? "var(--champagne)" : "var(--border)", color: count > 0 ? "var(--champagne)" : "var(--text-tertiary)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "0.5625rem", letterSpacing: 0, boxShadow: count > 0 ? "0 0 12px color-mix(in srgb, var(--champagne) 35%, transparent)" : "none" }}>
-          {count > 9 ? "9+" : count}
-        </span>
+    <>
+      <button onClick={() => setOpen(o => !o)} className="round" aria-label={`Inbox, ${count} waiting`} title="Inbox" aria-expanded={open}>
+        <svg viewBox="0 0 20 20" width="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M2.500 11.500 5 4h10l2.500 7.500V16h-15zM2.500 11.500H7l1 2h4l1-2h4.500" /></svg>
+        {count > 0 && <b>{count > 9 ? "9+" : count}</b>}
       </button>
 
-      {open && (
+      {open && createPortal(
         <>
-          <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
-          <div style={{
-            position: "absolute", top: "calc(100% + 8px)", right: 0,
-            width: "min(420px, calc(100vw - 24px))",
-            background: "var(--surface)", border: "1px solid var(--border)",
-            borderRadius: "var(--radius)", zIndex: 50,
-            boxShadow: "0 8px 32px rgba(0,0,0,0.25)",
-            maxHeight: "85vh", overflowY: "auto",
-          }}>
-            <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.625rem", color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.1em" }}>
-                INBOX {count > 0 ? `(${count})` : ""}
-              </span>
-              <button onClick={() => setOpen(false)} style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.75rem" }}>✕</button>
+          <div onClick={() => setOpen(false)} className="veil" />
+          <section className="inbox stack" role="dialog" aria-label="Inbox">
+            <div className="line apart">
+              <h2>Inbox{count > 0 ? `, ${count} waiting` : ""}</h2>
+              <button onClick={() => setOpen(false)} className="btn small" autoFocus>Close</button>
             </div>
+            <p className="fine">Drafts and reminders wait here. An email goes out only after you approve it.</p>
 
             {notifs.length === 0 ? (
-              <div style={{ padding: 24, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
-                No pending actions
-              </div>
-            ) : (
-              notifs.map(n => {
-                const isLinkedIn = LINKEDIN_TYPES.has(n.type);
-                const isEmail = EMAIL_TYPES.has(n.type);
-                const editing = editingId === n.id;
-                const status = statusMsg?.id === n.id ? statusMsg : null;
-                return (
-                  <div key={n.id} style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.5rem", color: TYPE_COLORS[n.type] ?? "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-                        {TYPE_LABELS[n.type] ?? n.type}
-                      </span>
-                      <button onClick={() => dismiss(n.id)} style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.625rem", padding: 0 }}>DISMISS</button>
-                    </div>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-primary)", marginBottom: 4 }}>{n.title}</div>
-                    {n.contactEmail && <div style={{ fontSize: "0.625rem", color: "var(--text-tertiary)", marginBottom: 4, fontFamily: "var(--font-mono)" }}>→ {n.contactEmail}</div>}
-                    <div style={{ fontSize: "0.7rem", color: "var(--text-secondary)", lineHeight: 1.5, marginBottom: n.generatedContent ? 8 : 0 }}>{n.body}</div>
-
-                    {n.generatedContent && !editing && (
-                      <div style={{ background: "var(--bg-primary)", border: "1px solid var(--border-light)", padding: "8px 10px", borderRadius: "var(--radius)", fontSize: "0.7rem", color: "var(--text-secondary)", lineHeight: 1.5, whiteSpace: "pre-wrap", maxHeight: 180, overflowY: "auto", marginBottom: 8 }}>
-                        {n.generatedContent}
-                      </div>
+              <div className="wallpaper empty"><img src="/wall/rope.webp" alt="" /><h3>Nothing is waiting</h3></div>
+            ) : notifs.map(n => {
+              const isLinkedIn = LINKEDIN_TYPES.has(n.type);
+              const isEmail = EMAIL_TYPES.has(n.type);
+              const editing = editingId === n.id;
+              const status = statusMsg?.id === n.id ? statusMsg : null;
+              return (
+                <article key={n.id} className="panel stack tight">
+                  <div className="line apart"><span className="tag">{TYPE_LABELS[n.type] ?? n.type}</span><button onClick={() => dismiss(n.id)} className="btn small plain">Dismiss</button></div>
+                  <h3>{n.title}</h3>
+                  {n.contactEmail && <small>To {n.contactEmail}</small>}
+                  <p>{n.body}</p>
+                  {n.generatedContent && !editing && <pre className="well scroll" style={{ maxHeight: 220 }}>{n.generatedContent}</pre>}
+                  {editing && <textarea value={editText} onChange={e => setEditText(e.target.value)} rows={10} aria-label="Edit the draft" />}
+                  {status && <p role="status" className={status.kind === "ok" ? "is-good" : "is-bad"}>{status.text}</p>}
+                  <div className="line">
+                    {editing ? (
+                      <>
+                        <button onClick={() => saveEdit(n.id)} className="btn small main">Save</button>
+                        <button onClick={() => setEditingId(null)} className="btn small">Cancel</button>
+                      </>
+                    ) : (
+                      <>
+                        {isLinkedIn && n.generatedContent && <button onClick={() => copyAndOpenLinkedIn(n)} className="btn small main">Copy and open LinkedIn</button>}
+                        {isEmail && n.generatedContent && <button onClick={() => stageEmailForApproval(n)} disabled={sendingId === n.id} className="btn small main">{sendingId === n.id ? "Moving..." : "Send for approval"}</button>}
+                        {n.generatedContent && <button onClick={() => startEdit(n)} className="btn small">Edit</button>}
+                        {isEmail && n.contactEmail && <a href={`mailto:${n.contactEmail}?subject=Hi&body=${encodeURIComponent(n.generatedContent ?? "")}`} className="btn small">Mail app</a>}
+                        {n.applicationSlug && <Link href={`/application/?slug=${n.applicationSlug}`} onClick={() => setOpen(false)} className="btn small">Open the job</Link>}
+                        <button onClick={() => dismiss(n.id)} className="btn small">Done</button>
+                      </>
                     )}
-                    {editing && (
-                      <div style={{ marginBottom: 8 }}>
-                        <textarea
-                          value={editText}
-                          onChange={e => setEditText(e.target.value)}
-                          rows={10}
-                          style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--accent)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.7rem", resize: "vertical", borderRadius: "var(--radius)" }}
-                        />
-                      </div>
-                    )}
-
-                    {status && (
-                      <div style={{ fontSize: "0.625rem", color: status.kind === "ok" ? "var(--success)" : "var(--error)", fontFamily: "var(--font-mono)", marginBottom: 6 }}>{status.text}</div>
-                    )}
-
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                      {n.applicationSlug && !editing && (
-                        <Link href={`/application/?slug=${n.applicationSlug}`} onClick={() => setOpen(false)} style={inboxLink}>VIEW APP</Link>
-                      )}
-                      {n.generatedContent && !editing && (
-                        <button onClick={() => startEdit(n)} style={inboxBtn}>EDIT</button>
-                      )}
-                      {editing && (
-                        <>
-                          <button onClick={() => saveEdit(n.id)} style={{ ...inboxBtn, color: "var(--success)", borderColor: "var(--success)" }}>SAVE</button>
-                          <button onClick={() => setEditingId(null)} style={inboxBtn}>CANCEL</button>
-                        </>
-                      )}
-                      {!editing && isLinkedIn && n.generatedContent && (
-                        <button onClick={() => copyAndOpenLinkedIn(n)} style={{ ...inboxBtn, color: "var(--accent)", borderColor: "var(--accent)" }}>
-                          COPY + OPEN LINKEDIN
-                        </button>
-                      )}
-                      {!editing && isEmail && n.generatedContent && (
-                        <button onClick={() => stageEmailForApproval(n)} disabled={sendingId === n.id} style={{ ...inboxBtn, color: "var(--success)", borderColor: "var(--success)" }}>
-                          {sendingId === n.id ? "STAGING..." : "STAGE FOR APPROVAL"}
-                        </button>
-                      )}
-                      {!editing && isEmail && n.contactEmail && (
-                        <a href={`mailto:${n.contactEmail}?subject=Hi&body=${encodeURIComponent(n.generatedContent ?? "")}`} style={inboxLink}>MAIL APP</a>
-                      )}
-                      {!editing && (
-                        <button onClick={() => dismiss(n.id)} style={inboxBtn}>DONE</button>
-                      )}
-                    </div>
                   </div>
-                );
-              })
-            )}
-          </div>
-        </>
-      )}
-    </div>
+                </article>
+              );
+            })}
+          </section>
+        </>, document.body)}
+    </>
   );
 }
-
-const inboxBtn: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: "0.5rem",
-  color: "var(--text-tertiary)",
-  background: "none",
-  border: "1px solid var(--border)",
-  padding: "3px 8px",
-  borderRadius: "var(--radius)",
-  cursor: "pointer",
-  letterSpacing: "0.05em",
-};
-
-const inboxLink: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: "0.5rem",
-  color: "var(--accent)",
-  textDecoration: "none",
-  border: "1px solid var(--accent)",
-  padding: "3px 8px",
-  borderRadius: "var(--radius)",
-  letterSpacing: "0.05em",
-};

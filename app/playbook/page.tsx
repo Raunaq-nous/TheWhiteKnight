@@ -17,8 +17,8 @@ type View = {
   feedback: { counts: Record<string, number>; recent: FeedbackEvent[] };
 };
 
-const mono: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "0.75rem" };
-const small: React.CSSProperties = { ...mono, fontSize: "0.6875rem", color: "var(--text-tertiary)" };
+const mono: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "0.9rem" };
+const small: React.CSSProperties = { ...mono, fontSize: "0.9rem", color: "var(--text-tertiary)" };
 
 function providerSettings() {
   const s = getModelSettings();
@@ -89,11 +89,11 @@ export default function PlaybookPage() {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
+      <main className="page">
         <div className="section-header">
-          <span className="section-title">PLAYBOOK {view ? `v${view.playbook.version}` : ""}</span>
-          <button className="btn btn-primary" style={{ fontSize: "0.625rem" }} disabled={!!busy} onClick={propose} data-testid="playbook-propose">
-            {busy === "propose" ? "READING FEEDBACK..." : "PROPOSE RULES FROM FEEDBACK"}
+          <span className="section-title">Playbook {view ? `v${view.playbook.version}` : ""}</span>
+          <button className="btn btn-primary" style={{ fontSize: "0.9rem" }} disabled={!!busy} onClick={propose} data-testid="playbook-propose">
+            {busy === "propose" ? "Reading feedback..." : "Propose rules from feedback"}
           </button>
         </div>
         <p style={{ ...small, marginBottom: 16 }}>
@@ -107,12 +107,12 @@ export default function PlaybookPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {pending.map(p => (
             <div key={p.id} className="card" style={{ borderLeft: "3px solid var(--accent)" }} data-testid="playbook-proposal">
-              <div style={{ ...mono, fontSize: "0.8125rem", color: "var(--text-primary)" }}>{p.text}</div>
+              <div style={{ ...mono, fontSize: "1rem", color: "var(--text-primary)" }}>{p.text}</div>
               <div style={{ ...small, marginTop: 4 }}>{scopeLabel(p.scope)}{p.rationale ? ` · ${p.rationale}` : ""}</div>
               <div style={{ ...small, marginTop: 2 }}>Evidence: events {p.evidenceEventIds.map(id => `#${id}`).join(", ")}</div>
               <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                <button className="btn btn-primary" style={{ fontSize: "0.625rem", padding: "4px 10px" }} disabled={!!busy} onClick={() => decide(p.id, "accept")}>ACCEPT</button>
-                <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px" }} disabled={!!busy} onClick={() => decide(p.id, "reject")}>REJECT</button>
+                <button className="btn small btn-primary" disabled={!!busy} onClick={() => decide(p.id, "accept")}>Accept</button>
+                <button className="btn small" disabled={!!busy} onClick={() => decide(p.id, "reject")}>Reject</button>
               </div>
             </div>
           ))}
@@ -124,24 +124,24 @@ export default function PlaybookPage() {
           {view?.playbook.rules.map(r => (
             <div key={r.id} className="card" style={{ display: "flex", justifyContent: "space-between", gap: 8 }} data-testid="playbook-rule">
               <div>
-                <div style={{ ...mono, fontSize: "0.8125rem", color: "var(--text-primary)" }}>{r.text}</div>
+                <div style={{ ...mono, fontSize: "1rem", color: "var(--text-primary)" }}>{r.text}</div>
                 <div style={{ ...small, marginTop: 4 }}>{scopeLabel(r.scope)} · added in v{r.version} · {new Date(r.acceptedAt).toLocaleDateString()}</div>
               </div>
-              <button className="btn" style={{ fontSize: "0.625rem", padding: "4px 10px", flexShrink: 0 }} disabled={!!busy} onClick={() => removeRule(r.id)}>REMOVE</button>
+              <button className="btn small" style={{ flexShrink: 0 }} disabled={!!busy} onClick={() => removeRule(r.id)}>Remove</button>
             </div>
           ))}
         </div>
 
         {view && view.playbook.history.length > 0 && (
           <>
-            <div className="section-header" style={{ marginTop: 24 }}><span className="section-title">HISTORY</span></div>
+            <div className="section-header" style={{ marginTop: 24 }}><span className="section-title">History</span></div>
             {[...view.playbook.history].reverse().slice(0, 20).map(h => (
               <div key={`${h.version}-${h.ruleId}`} style={small}>v{h.version} · {h.op === "add" ? "added" : "removed"}: {h.text}</div>
             ))}
           </>
         )}
 
-        <div className="section-header" style={{ marginTop: 24 }}><span className="section-title">RECENT FEEDBACK ({totalEvents})</span></div>
+        <div className="section-header" style={{ marginTop: 24 }}><span className="section-title">Recent feedback ({totalEvents})</span></div>
         {view && Object.keys(view.feedback.counts).length > 0 && (
           <p style={small}>{Object.entries(view.feedback.counts).map(([k, n]) => `${k.replace(/_/g, " ")}: ${n}`).join(" · ")}</p>
         )}

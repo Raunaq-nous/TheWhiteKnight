@@ -68,7 +68,7 @@ function ApprovalCard({
             {summaryFor(item) ?? item.action.kind}
           </div>
           {item.action.applicationId && (
-            <div className="card-role" style={{ fontSize: "0.75rem" }}>
+            <div className="card-role" style={{ fontSize: "0.9rem" }}>
               App: {item.action.applicationId}
             </div>
           )}
@@ -78,11 +78,11 @@ function ApprovalCard({
             <span className="label">
               {item.expired ? "EXPIRED" : item.status.toUpperCase()}
             </span>
-            <span style={{ color: "var(--text-tertiary)", fontSize: "0.625rem" }}>
+            <span style={{ color: "var(--text-tertiary)", fontSize: "0.9rem" }}>
               {fmt(item.createdAt)}
             </span>
             {item.expiresAt && (
-              <span style={{ color: "var(--text-tertiary)", fontSize: "0.625rem" }}>
+              <span style={{ color: "var(--text-tertiary)", fontSize: "0.9rem" }}>
                 expires {fmt(item.expiresAt)}
               </span>
             )}
@@ -92,19 +92,19 @@ function ApprovalCard({
           <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
             <button
               className="btn btn-primary"
-              style={{ fontSize: "0.625rem", padding: "4px 10px" }}
+              style={{ fontSize: "0.9rem", padding: "4px 10px" }}
               disabled={busy}
               onClick={() => decide("approve")}
             >
-              APPROVE
+              Approve
             </button>
             <button
               className="btn"
-              style={{ fontSize: "0.625rem", padding: "4px 10px" }}
+              style={{ fontSize: "0.9rem", padding: "4px 10px" }}
               disabled={busy}
               onClick={() => decide("reject")}
             >
-              REJECT
+              Reject
             </button>
           </div>
         )}
@@ -113,7 +113,7 @@ function ApprovalCard({
         <input
           className="input"
           data-testid="approval-reason"
-          style={{ marginTop: 8, fontSize: "0.6875rem", width: "100%" }}
+          style={{ marginTop: 8, fontSize: "0.9rem", width: "100%" }}
           placeholder="Reason (optional): what made you approve or reject this? Feeds the playbook."
           maxLength={400}
           value={reason}
@@ -163,20 +163,20 @@ export default function ApprovalsPage() {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
+      <main className="page">
         <div className="section-header">
-          <span className="section-title">PENDING APPROVALS</span>
-          <button className="btn" style={{ fontSize: "0.625rem" }} onClick={load}>
-            REFRESH
+          <span className="section-title">Pending approvals</span>
+          <button className="btn" style={{ fontSize: "0.9rem" }} onClick={load}>
+            Refresh
           </button>
         </div>
 
-        {loading && <p style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>Loading...</p>}
-        {error && <p style={{ color: "var(--error, #e55)", fontSize: "0.75rem" }}>{error}</p>}
+        {loading && <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>Loading...</p>}
+        {error && <p style={{ color: "var(--error, #e55)", fontSize: "0.9rem" }}>{error}</p>}
 
         {!loading && items.length === 0 && (
           <div className="empty-state">
-            <p>NO PENDING APPROVALS</p>
+            <p>No pending approvals</p>
           </div>
         )}
 

@@ -20,7 +20,7 @@ export function PortfolioPushOffer({ project }: { project: PushableProject }) {
 
   if (state === "done" && result) {
     return (
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--success)", marginTop: 4 }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--success)", marginTop: 4 }}>
         PR opened: <a href={result.pr.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>#{result.pr.number}</a> — review and merge whenever you're ready.
       </div>
     );
@@ -28,10 +28,10 @@ export function PortfolioPushOffer({ project }: { project: PushableProject }) {
 
   return (
     <div style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--text-tertiary)" }}>Push this to your portfolio as a PR?</span>
+      <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text-tertiary)" }}>Push this to your portfolio as a PR?</span>
       <button
         className="btn"
-        style={{ fontSize: "0.5625rem", padding: "2px 8px" }}
+        style={{ fontSize: "0.9rem", padding: "2px 8px" }}
         disabled={state === "pushing"}
         onClick={async () => {
           setState("pushing");
@@ -46,10 +46,10 @@ export function PortfolioPushOffer({ project }: { project: PushableProject }) {
           }
         }}
       >
-        {state === "pushing" ? "OPENING PR..." : "PUSH"}
+        {state === "pushing" ? "Opening pr..." : "PUSH"}
       </button>
-      <button className="btn" style={{ fontSize: "0.5625rem", padding: "2px 8px" }} onClick={() => setState("declined")}>NOT NOW</button>
-      {state === "error" && <span style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.625rem" }}>{error}</span>}
+      <button className="btn small" onClick={() => setState("declined")}>Not now</button>
+      {state === "error" && <span style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.9rem" }}>{error}</span>}
     </div>
   );
 }
