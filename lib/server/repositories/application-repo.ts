@@ -44,7 +44,9 @@ export const applicationRepo: ApplicationRepository = {
   update(userEmail, id, changes) {
     const existing = applicationRepo.getById(userEmail, id);
     if (!existing) return;
-    applicationRepo.save(userEmail, { ...existing, ...changes });
+    // The day it was sent: company limits and response rates are counted from it.
+    const sent = (changes.status === "applied" || changes.status === "interview" || changes.status === "offer") && !existing.appliedAt && !changes.appliedAt;
+    applicationRepo.save(userEmail, { ...existing, ...changes, ...(sent ? { appliedAt: new Date().toISOString() } : {}) });
   },
 
   delete(userEmail, id) {

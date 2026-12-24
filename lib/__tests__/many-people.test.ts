@@ -12,6 +12,7 @@ import { bucketsFor, planFor, savedPlan, withStage } from "../server/personal";
 import { addPlanCompanies, confirmPlan, keepStated, proposePlan, readStart } from "../server/services/start-service";
 import { jobSitesFor } from "../job-sites";
 import { findAiRoles, isInPlace } from "../server/services/ai-role-search";
+import { saveDailySettings } from "../server/services/daily-list-service";
 import { dailyRoles, runDaily } from "../server/services/daily-service";
 import { planScanParams } from "../server/services/automation-service";
 import { AllowanceError, assertAiAllowance, isOwner, runAs, takeSearches, usageToday } from "../server/usage";
@@ -140,8 +141,8 @@ describe("finding jobs for each person", () => {
 describe("the daily run", () => {
   it("covers everyone, and one failure does not stop the next", async () => {
     const automation = vi.fn(async (e: string) => { if (e === ASHA) throw new Error("boom"); return { status: "ok" } as never; });
-    const r = await runDaily(new Date(), { roles: vi.fn(async () => ({ ran: true, fresh: 1 })), automation: automation as never });
-    expect(r.map(x => x.email)).toEqual([OWNER, ASHA, MIRA]); expect(r[1].error).toMatch(/boom/); expect(r[2].run).toBeTruthy();
+    const r = await runDaily(new Date(), { roles: vi.fn(async () => ({ ran: true, fresh: 1 })), list: vi.fn(async (e: string) => ({ error: e === MIRA ? "no key" : undefined }) as never), automation: automation as never });
+    expect(r.map(x => x.email)).toEqual([OWNER, ASHA, MIRA]); expect(r[1].error).toMatch(/boom/); expect(r[2].run).toBeTruthy(); expect(r[2].error).toMatch(/list: no key/);
     expect(automation.mock.calls.every(c => (c as unknown[])[2] && ((c as unknown[])[2] as { scheduled: boolean }).scheduled)).toBe(true);
   });
   it("announces new roles once, and only to someone whose plan is agreed", async () => {
@@ -150,6 +151,7 @@ describe("the daily run", () => {
     profileRepo.save(MIRA, designer());
     expect(await dailyRoles(MIRA, new Date(), search)).toEqual({ ran: false, fresh: 0 });
     confirmPlan(MIRA, planFor(MIRA, designer())!);
+    saveDailySettings(MIRA, { on: false }); // with the list on, the list's own message is the one sent
     expect(await dailyRoles(MIRA, new Date(), search)).toEqual({ ran: true, fresh: 1 });
     expect(notificationRepo.list(MIRA)[0].title).toBe("1 new role for you today"); expect(notificationRepo.list(ASHA)).toEqual([]);
   });

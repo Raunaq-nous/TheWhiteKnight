@@ -1,5 +1,6 @@
 import type { OutreachBrief } from "./outreach-brief";
 import type { PeopleSet } from "./people-set";
+import type { DailyPick } from "./daily-list";
 import {
   getCache,
   wt_saveApplication,
@@ -80,6 +81,10 @@ export type Application = {
   }>;
   createdAt: string;
   updatedAt: string;
+  /** When it was sent, stamped the first time the status becomes applied. */
+  appliedAt?: string;
+  /** Set when the daily list chose it, with its drafts (lib/daily-list.ts). */
+  dailyPick?: DailyPick | null;
   days?: number;
   formAnswers?: Array<{ question: string; answer: string }>;
   resumeMarkdown?: string;

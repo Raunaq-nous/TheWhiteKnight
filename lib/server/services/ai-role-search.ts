@@ -179,47 +179,67 @@ export function lastAiRoleSearch(userEmail: string): AiRoleSearchView | null {
 
 export type SaveResult = { url: string; company: string; title: string; saved: boolean; score?: number; recommendation?: string; reason?: string };
 
+type Ready = { search: Saved; profile: Profile; plan: CareerPlan | null };
+/** The last search with everything scoring needs, or an error that says what is missing. */
+export function searchForScoring(userEmail: string): Ready {
+  const search = getUserSingleton<Saved>(userEmail, KEY);
+  const raw = profileRepo.get(userEmail);
+  if (!search || !raw) throw new Error("Run the search first");
+  const profile = withStage(userEmail, raw);
+  return { search, profile, plan: planFor(userEmail, profile) };
+}
+
+export type ScoreOutput = Awaited<ReturnType<typeof scoreJob>>;
+
+/** The posting's text: from the search, else its own public page. Empty when neither has enough to judge. */
+export async function roleText(r: Ready, role: FoundRole): Promise<string> {
+  const jd = r.search.jd[role.url] ?? "";
+  if (jd.length >= 200) return jd;
+  const fetched = await fetchJdText(role.url, { mode: "automated" }).catch(() => null);
+  return fetched?.ok && fetched.text.trim().length >= 200 ? fetched.text : "";
+}
+
+export function scoreRole(userEmail: string, r: Ready, role: FoundRole, jdText: string, providerSettings?: ProviderSettings): Promise<ScoreOutput> {
+  const buckets = bucketsFor(userEmail, r.profile).map(b => ({ id: b.id, name: b.name, description: b.description }));
+  return scoreJob({
+    jdText, company: role.company, role: role.title, location: role.location ?? "", seniority: r.plan ? STAGE_LABEL[r.plan.stage] : "senior",
+    sector: r.plan?.field ?? "AI", remote: /remote/i.test(role.location ?? ""), buckets, profile: r.profile, providerSettings,
+  });
+}
+
+/** Saves a role to the pipeline as "sourced" with its score. */
+export async function saveRole(userEmail: string, r: Ready, role: FoundRole, jdRaw: string, score: ScoreOutput | null, notes: string, providerSettings?: ProviderSettings): Promise<Application> {
+  const at = new Date().toISOString();
+  const app: Application = {
+    id: randomUUID(),
+    slug: `${role.company.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${role.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+    company: role.company, role: role.title, location: role.location ?? "", remote: /remote/i.test(role.location ?? ""), status: "sourced",
+    score: score?.totalScore ?? 0, bucket: score?.bucket ?? "unscored", bucketName: score?.bucketName ?? "Unscored (AI scoring failed)",
+    sector: r.plan?.field ?? "AI", seniority: r.plan ? r.plan.stage : "senior", sourceUrl: role.url, source: role.source, capturedAt: at.slice(0, 10), jdRaw, jdParsed: score?.parsed ?? null,
+    ...(score ? { afScore: { archetype: score.archetype, scores: score.scores, global: score.global, recommendation: score.recommendation, legitimacy: score.legitimacy } } : {}),
+    nextAction: score ? "Find the hiring manager and referrals before applying" : "AI scoring failed: score it again from the application page",
+    contacts: [], interviews: [], reminders: [], resumeVersions: [], notes, emailEvents: [], createdAt: at, updatedAt: at,
+  };
+  // Career tracks are the owner's; a planned job is judged by the plan.
+  if (!r.plan) try { Object.assign(app, await annotateApplication(app, providerSettings, { useModel: false })); } catch { /* the track label is optional */ }
+  applicationRepo.save(userEmail, app);
+  return app;
+}
+
 /** Scores the chosen roles one by one and saves them. Only roles from the last search can be saved (a URL from the browser is a key, never fetched blindly). */
 export async function saveAiRoles(userEmail: string, urls: string[], providerSettings?: ProviderSettings): Promise<SaveResult[]> {
-  const s = getUserSingleton<Saved>(userEmail, KEY);
-  const raw = profileRepo.get(userEmail);
-  if (!s || !raw) throw new Error("Run the search first");
-  const profile = withStage(userEmail, raw), plan = planFor(userEmail, profile);
-  const sector = plan?.field ?? "AI", seniority = plan ? plan.stage : "senior";
-  const buckets = bucketsFor(userEmail, profile).map(b => ({ id: b.id, name: b.name, description: b.description }));
+  const r = searchForScoring(userEmail);
   const out: SaveResult[] = [];
   for (const url of [...new Set(urls)].slice(0, MAX_SAVE)) {
-    const role = s.roles.find(r => r.url === url);
+    const role = r.search.roles.find(x => x.url === url);
     if (!role) { out.push({ url, company: "", title: "", saved: false, reason: "not in the last search" }); continue; }
     const base = { url, company: role.company, title: role.title };
     if (isDuplicateJob(applicationRepo.list(userEmail), role)) { out.push({ ...base, saved: false, reason: "already in your pipeline" }); continue; }
-    let jdRaw = s.jd[url] ?? "";
-    if (jdRaw.length < 200) {
-      const fetched = await fetchJdText(url, { mode: "automated" }).catch(() => null);
-      if (fetched?.ok && fetched.text.trim()) jdRaw = fetched.text;
-    }
-    if (jdRaw.length < 200) { out.push({ ...base, saved: false, reason: "no job description could be read; open the posting and paste it" }); continue; }
-    const remote = /remote/i.test(role.location ?? "");
-    let score: Awaited<ReturnType<typeof scoreJob>> | null = null;
-    let why = "";
-    try {
-      score = await scoreJob({ jdText: jdRaw, company: role.company, role: role.title, location: role.location ?? "", seniority: plan ? STAGE_LABEL[plan.stage] : seniority, sector, remote, buckets, profile, providerSettings });
-    } catch (e) { why = (e as Error).message; }
-    const at = new Date().toISOString();
-    const app: Application = {
-      id: randomUUID(),
-      slug: `${role.company.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${role.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-      company: role.company, role: role.title, location: role.location ?? "", remote, status: "sourced",
-      score: score?.totalScore ?? 0, bucket: score?.bucket ?? "unscored", bucketName: score?.bucketName ?? "Unscored (AI scoring failed)",
-      sector, seniority, sourceUrl: url, source: role.source, capturedAt: at.slice(0, 10), jdRaw, jdParsed: score?.parsed ?? null,
-      ...(score ? { afScore: { archetype: score.archetype, scores: score.scores, global: score.global, recommendation: score.recommendation, legitimacy: score.legitimacy } } : {}),
-      nextAction: score ? "Find the hiring manager and referrals before applying" : "AI scoring failed: score it again from the application page",
-      contacts: [], interviews: [], reminders: [], resumeVersions: [], notes: "Found on the company's own board by the role search.", emailEvents: [],
-      createdAt: at, updatedAt: at,
-    };
-    // Career tracks are the owner's; a planned job is judged by the plan.
-    if (!plan) try { Object.assign(app, await annotateApplication(app, providerSettings, { useModel: false })); } catch { /* the track label is optional */ }
-    applicationRepo.save(userEmail, app);
+    const jd = await roleText(r, role);
+    if (!jd) { out.push({ ...base, saved: false, reason: "no job description could be read; open the posting and paste it" }); continue; }
+    let score: ScoreOutput | null = null, why = "";
+    try { score = await scoreRole(userEmail, r, role, jd, providerSettings); } catch (e) { why = (e as Error).message; }
+    await saveRole(userEmail, r, role, jd, score, "Found on the company's own board by the role search.", providerSettings);
     out.push({ ...base, saved: true, ...(score ? { score: score.totalScore, recommendation: score.recommendationLabel } : { reason: `saved without a score: ${why}` }) });
   }
   return out;

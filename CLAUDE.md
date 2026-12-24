@@ -37,7 +37,7 @@ Next.js talks to it via server routes on the user's machine. Vercel is valid onl
 ## Development branch
 
 Current branch: `claude/analyze-repo-structure-pXSLI`
-Current phase: the app for more than one person (BACKLOG.md P9). Owner rules apply only to a profile with no `stage`; invited people follow their own career plan. docs/MASTER-PROFILE-SPEC.md Part 8 is the resume rule book; config/profile-rules.json holds floors and maximums.
+Current phase: the daily list (BACKLOG.md P10), then applying (form-filling extension, Gmail). Owner rules apply only to a profile with no `stage`; invited people follow their own career plan. docs/MASTER-PROFILE-SPEC.md Part 8 is the resume rule book; config/profile-rules.json holds floors and maximums.
 
 ## Phase 3 — MCP capability layer (complete)
 

@@ -294,3 +294,14 @@ Status: DONE in code. Live AI runs are server checks (SERVER-CHECKS.md section P
 - ASSUMPTION: inviting someone means their data sits on the owner's server; the app says so on /start and in Settings.
 
 Later, asked for by the owner: build a portfolio website for someone who has none. Next steps: 2 the daily list (scan and score at volume, tailored drafts, company limits), 3 apply (form-filling extension, Gmail sending), 4 results.
+
+## P10 The daily list (step 2 of 4)
+Status: DONE in code. Live AI runs are server checks (SERVER-CHECKS.md section P10).
+
+- Each morning, for each person: read the boards for their own search, score every local role never scored before (up to 200 for the owner, 60 for an invited person; a daily budget stops it: DAILY_LIST_USD, default $1.50, for the owner), choose up to five, write a resume for each, and for the first ones research the company, find the people and draft the messages. lib/server/services/daily-list-service.ts; page /today.
+- Drafts only: the service cannot import the approval executor, the send service or the form actuator (tested). The person applies and sends.
+- Scores are kept 45 days, so nothing is paid for twice; a good job held back can come up another day while it is still posted.
+- Company limits (lib/company-limits.ts): OpenAI 5 in 180 days and Google 3 in 30, as they state; our own 3 in 30 for the rest; two a day from one company. `appliedAt` is stamped when a job is marked applied.
+- The owner's scheduled scan searched on the current job title; it now uses the AI roles and drops anything else.
+- The scheduler's call returns at once and the work goes on; a day when the AI was down is tried again at the next call.
+- Found while checking: a change to a job the server added after the page loaded was silently dropped in the browser. Fixed in lib/data-cache.ts.

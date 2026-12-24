@@ -203,7 +203,12 @@ export async function wt_saveApplication(app: Application): Promise<void> {
 export async function wt_updateApplication(id: string, changes: Partial<Application>): Promise<void> {
   const prev = cache.applications;
   const idx = prev.findIndex(a => a.id === id);
-  if (idx < 0) return;
+  // A job the server added after this page loaded is not in the copy here: save it all the same.
+  if (idx < 0) {
+    const saved = await serverPut(`/api/data/applications/${id}`, changes);
+    if (!saved.ok) throw new Error(saved.error ?? "Update failed");
+    return;
+  }
   const next = prev.map((a, i) => (i === idx ? { ...a, ...changes, updatedAt: new Date().toISOString() } : a));
   updateCacheApplications(next);
   window.dispatchEvent(new Event("careeros-data-change"));

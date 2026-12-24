@@ -20,6 +20,8 @@ import { ghostFlags, rememberFingerprint, type FingerprintIndex, type GhostFlag 
 import { namesMatch } from "../../profile-merge";
 import { getUserSingleton, setUserSingleton } from "../user-singletons";
 import { trackScanPlan } from "../../track-scan";
+import { matchAiRole } from "../../ai-roles";
+import { isAdminAccount } from "../usage";
 import { matchPlanTitle, type CareerPlan } from "../../career-plan";
 import { bucketsFor, planFor, withStage } from "../personal";
 import { annotateApplication } from "./track-service";
@@ -157,6 +159,13 @@ export function buildScanParams(profile: Profile): { query: string; roleKeywords
   return { query, roleKeywords, excludeKeywords };
 }
 
+/** The owner's search in words, for the sources that take a query (the titles companies use, lib/ai-roles.ts). */
+export const AI_SCAN_PARAMS = {
+  query: "AI Deployment Strategist AI Strategist AI Transformation Applied AI Architect Forward Deployed Agent Strategist AI Outcomes",
+  roleKeywords: ["ai", "deployment", "agents", "customers", "strategy"],
+  excludeKeywords: ["intern", "junior", "entry-level", "fresher", "trainee"],
+};
+
 /** The same scan inputs, from a career plan instead of the latest job title. */
 export function planScanParams(plan: CareerPlan): { query: string; roleKeywords: string[]; excludeKeywords: string[] } {
   const junior = plan.stage === "student" || plan.stage === "early";
@@ -290,7 +299,9 @@ export async function runAutomation(
     : undefined;
 
   const career = planFor(userEmail, profile);
-  const baseParams = career ? planScanParams(career) : buildScanParams(profile);
+  // The owner is looking for the AI roles, not for more of their current job title.
+  const aiSearch = !career && isAdminAccount(userEmail);
+  const baseParams = career ? planScanParams(career) : aiSearch ? AI_SCAN_PARAMS : buildScanParams(profile);
   // Track-aware: active career tracks add their titles, keywords, target
   // companies and preferred sources.
   const plan = trackScanPlan(
@@ -335,6 +346,7 @@ export async function runAutomation(
 
   errors.push(...(scanResult.errors ?? []));
   // Someone with a career plan sees only jobs their plan names, at their level.
+  if (aiSearch) scanResult = { ...scanResult, jobs: scanResult.jobs.filter(j => matchAiRole(j.title, { aiCompany: allCompanies.some(c => c.sector === "ai-emerging" && namesMatch(c.name, j.company ?? "")) })) };
   if (career) scanResult = { ...scanResult, jobs: scanResult.jobs.filter(j => matchPlanTitle(j.title, career)) };
 
   // JOB-ALERT INBOX: alerts resolved to company-direct postings join the
@@ -378,7 +390,9 @@ export async function runAutomation(
   // Dedupe against the persistent ledger (applications table) — anything
   // already saved, from this or any prior run, is excluded here.
   const existingApps = applicationRepo.list(userEmail);
-  const newJobs = ruleFilter.survivors.filter(j => !isDuplicateJob(existingApps, { url: j.url, company: j.company, title: j.title }));
+  // A job the daily list already scored is not scored, or paid for, again.
+  const scoredBefore = getUserSingleton<Record<string, unknown>>(userEmail, "daily_scores") ?? {};
+  const newJobs = ruleFilter.survivors.filter(j => !scoredBefore[j.url] && !isDuplicateJob(existingApps, { url: j.url, company: j.company, title: j.title }));
   const jobsSkippedDuplicate = jobsAfterLocationFilter - newJobs.length;
 
   // Hard per-run cap, clamped to a safe ceiling regardless of configuration.

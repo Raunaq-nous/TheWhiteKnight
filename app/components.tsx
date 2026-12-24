@@ -81,6 +81,7 @@ export function StatusPill({ status, days }: { status: string; days: number }) {
 
 const NAV_LINKS = [
   { href: "/", label: "Pipeline" },
+  { href: "/today/", label: "Today" },
   { href: "/profile/", label: "Profile" },
   { href: "/applications/", label: "Applications" },
   { href: "/analytics/", label: "Analytics" },
@@ -96,7 +97,7 @@ const NAV_LINKS = [
   { href: "/settings/", label: "Settings" },
 ];
 
-const PRIMARY_LINKS = NAV_LINKS.slice(0, 4);
+const PRIMARY_LINKS = NAV_LINKS.slice(0, 5);
 
 function isActive(pathname: string | null, href: string) {
   if (!pathname) return false;

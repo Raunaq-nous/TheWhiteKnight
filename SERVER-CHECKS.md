@@ -250,3 +250,10 @@ su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a; curl -s
 ```
 Expect `"ok":true` and `"people"` equal to the number of accounts. Before this version it always answered 401.
 Invite someone: Settings, GENERATE INVITE, send the link. They land on /start.
+
+## P10 The daily list
+Deploy as in section P6, then open Today and press RUN IT NOW (10 to 20 minutes), or start it as the scheduler does and watch the log:
+```
+su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a; curl -s -X POST -H "x-cron-secret: $CRON_SECRET" http://localhost:3000/api/cron/automation; echo; pm2 logs careeros --lines 400 --nostream 2>&1 | grep "daily run" | tail -3'
+```
+Expect `{"ok":true,"started":true}`; when it ends, the log has "daily run finished" with counts for each person.
