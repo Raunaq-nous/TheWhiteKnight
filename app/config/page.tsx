@@ -1,4 +1,5 @@
 import { Header, Footer, Hold } from "../components";
+import { WhoItIsFor } from "./who";
 
 const buckets = [
   { name: "MBB Strategy", titles: "Project Leader, Engagement Manager, Associate Partner", seniority: "Senior+", geo: "India, Middle East", sectors: "Consulting", count: 3 },
@@ -7,24 +8,12 @@ const buckets = [
   { name: "Strategy Ops", titles: "VP Strategy, Director Strategy & Ops, Strategy Lead", seniority: "Senior+", geo: "India, Singapore, Middle East", sectors: "Tech, E-commerce", count: 3 },
 ];
 
-const profile = {
-  name: "Raunaq Rakesh",
-  email: "raunaq1509@gmail.com",
-  phone: "+91-7982271861",
-  location: "Gurgaon, India",
-  linkedin: "linkedin.com/in/raunaqrakesh",
-  portfolio: "raunaqrakesh.com",
-  github: "github.com/Raunaq-nous",
-};
-
 const portals = [
   { name: "LinkedIn Jobs", url: "linkedin.com/jobs", status: "active", lastScan: "2026-04-27" },
   { name: "Greenhouse", url: "greenhouse.io", status: "active", lastScan: "2026-04-27" },
   { name: "Lever", url: "lever.co", status: "active", lastScan: "2026-04-26" },
   { name: "Ashby", url: "ashbyhq.com", status: "configured", lastScan: "never" },
 ];
-
-const NAMES: Record<string, string> = { name: "Name", email: "Email", phone: "Phone", location: "Location", linkedin: "LinkedIn", portfolio: "Portfolio", github: "GitHub" };
 
 export default function ConfigPage() {
   return (
@@ -60,9 +49,7 @@ export default function ConfigPage() {
           </section>
           <section className="panel pad">
             <h2>Who it is for</h2>
-            <dl className="about" style={{ marginTop: 20 }}>
-              {Object.entries(profile).map(([key, val]) => <div key={key}><dt>{NAMES[key] ?? key}</dt><dd>{val}</dd></div>)}
-            </dl>
+            <WhoItIsFor />
           </section>
         </div>
       </main>

@@ -1,12 +1,10 @@
-// One-time setup: creates Raunaq's admin account.
+// One-time setup: creates the admin account for the address in ADMIN_EMAIL.
 // POST /api/admin/setup with { adminPassword: "your-chosen-password", setupSecret: process.env.SETUP_SECRET }
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { createUser, userExists } from "../../../../lib/kv";
 
 export const runtime = "nodejs";
-
-const ADMIN_EMAIL = "raunaq1509@gmail.com";
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,6 +13,11 @@ export async function POST(req: NextRequest) {
     const expectedSecret = process.env.SETUP_SECRET;
     if (!expectedSecret || setupSecret !== expectedSecret) {
       return NextResponse.json({ error: "Invalid setup secret" }, { status: 403 });
+    }
+
+    const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim();
+    if (!ADMIN_EMAIL) {
+      return NextResponse.json({ error: "Add ADMIN_EMAIL to the server settings first" }, { status: 500 });
     }
 
     if (await userExists(ADMIN_EMAIL)) {

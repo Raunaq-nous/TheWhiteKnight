@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Header, Footer } from "../../components";
 import {
-  getProfile, saveProfile, getSeedProfile, Profile,
+  getProfile, saveProfile, blankProfile, Profile,
   ExperienceEntry, EducationEntry, ProjectEntry, Publication, Certification
 } from "../../../lib/profile";
 
@@ -49,7 +49,7 @@ export default function ProfileEditPage() {
   const isFirstRender = useRef(true);
 
   useEffect(() => {
-    const p = getProfile() ?? getSeedProfile();
+    const p = getProfile() ?? blankProfile();
     setProfile(p);
     const wanted = new URLSearchParams(window.location.search).get("tab") as Tab;
     if (TABS.includes(wanted)) setTab(wanted);

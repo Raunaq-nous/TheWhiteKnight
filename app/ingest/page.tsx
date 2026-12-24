@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Header, Footer, Hold } from "../components";
 import { saveApplication, generateSlug, generateId, TargetBucket } from "../../lib/store";
 import { scoreJobWithAI } from "../../lib/scoring";
-import { getProfile, getSeedProfile } from "../../lib/profile";
+import { getProfile } from "../../lib/profile";
 import { getModelSettings } from "../../lib/model-settings";
 import { getIntegrationSettings } from "../../lib/integration-settings";
 
@@ -314,7 +314,8 @@ export default function IngestPage() {
     setIsScoring(true);
     setErrorMsg("");
     try {
-      const profile = getProfile() ?? getSeedProfile();
+      const profile = getProfile();
+      if (!profile) throw new Error("Set up your profile first, so there is something to compare the job with.");
       const bucketsForScoring = MOCK_BUCKETS.map(b => ({ id: b.id, name: b.name, description: b.description }));
       const result = await scoreJobWithAI(jdText, company, role, location, seniority, sector, remote, bucketsForScoring, profile);
       setScoreResult(result);

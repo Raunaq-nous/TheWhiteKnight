@@ -46,7 +46,7 @@ function RegisterForm() {
       <div className="door-in">
         <span className="brand"><Logo /></span>
         <div className="door-body">
-          <div><h1>Start at the bottom. Everyone does.</h1><p style={{ marginTop: 12 }}>You need an invite code from Raunaq to create an account. This app is invite-only.</p></div>
+          <div><h1>Start at the bottom. Everyone does.</h1><p style={{ marginTop: 12 }}>You need an invite code to create an account. This app is invite-only.</p></div>
           {error && <p className="say bad" role="alert">{error}</p>}
           <form className="stack" onSubmit={handleSubmit}>
             <label className="field"><span>Invite code</span><input type="text" value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} required placeholder="XXXXXXXX" /></label>

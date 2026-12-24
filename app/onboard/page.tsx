@@ -3,9 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Logo, Hold } from "../components";
-import { saveProfile, getSeedProfile, Profile, RoleType, ROLE_TYPES } from "../../lib/profile";
-
-const RAUNAQ_EMAIL = "raunaq1509@gmail.com";
+import { saveProfile, blankProfile, readProfile, Profile, RoleType, ROLE_TYPES } from "../../lib/profile";
 
 /** The setup is a climb too: six holds, from the floor to the top. x and y are places on the wall. */
 const STEPS = [
@@ -184,34 +182,10 @@ const ROLE_CONFIGS: Record<RoleType, RoleConfig> = {
   },
 };
 
-const blankProfile = (): Profile => ({
-  name: "",
-  headline: "",
-  email: "",
-  phone: "",
-  location: "",
-  locationsOpenTo: "",
-  linkedin: "",
-  github: "",
-  portfolio: "",
-  yearsOfExperience: "",
-  roleType: undefined,
-  experience: [],
-  education: [],
-  skills: {},
-  projects: [],
-  publications: [],
-  certifications: [],
-  voiceNotes: "",
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-});
-
 export default function OnboardPage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [profile, setProfile] = useState<Profile>(blankProfile());
-  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [cvText, setCvText] = useState("");
   const [resumeFiles, setResumeFiles] = useState<string[]>([]);
   const [uploadingResume, setUploadingResume] = useState(false);
@@ -221,17 +195,23 @@ export default function OnboardPage() {
   useEffect(() => {
     fetch("/api/auth/me").then(r => r.json()).then(d => {
       if (d.user?.email) {
-        setUserEmail(d.user.email);
         setProfile(p => ({ ...p, email: d.user.email }));
       }
     }).catch(() => {});
   }, []);
 
-  const isRaunaq = userEmail === RAUNAQ_EMAIL;
+  const [loadError, setLoadError] = useState("");
+  const savedInputRef = useRef<HTMLInputElement>(null);
 
-  const handleLoadSeed = () => {
-    saveProfile(getSeedProfile());
-    router.push("/");
+  const handleLoadProfile = async (file?: File) => {
+    if (!file) return;
+    setLoadError("");
+    try {
+      saveProfile(readProfile(await file.text()));
+      router.push("/");
+    } catch (e: any) {
+      setLoadError(e.message);
+    }
   };
 
   const up = (field: keyof Profile, value: any) => setProfile(p => ({ ...p, [field]: value }));
@@ -327,10 +307,11 @@ export default function OnboardPage() {
       <div className="setup-in stack">
         <p>Step {step + 1} of {STEPS.length}</p>
 
-        {isRaunaq && (
-          <div className="panel on line apart">
-            <p><b>Welcome back, Raunaq.</b><br />Load your saved profile, or start fresh below.</p>
-            <button className="btn main" onClick={handleLoadSeed}>Load my profile</button>
+        {step === 0 && (
+          <div className="stack tight">
+            <p className="line">Have a saved profile? <button type="button" className="btn small" onClick={() => savedInputRef.current?.click()}>Load the file</button></p>
+            <input ref={savedInputRef} type="file" accept=".json,application/json" onChange={e => { handleLoadProfile(e.target.files?.[0]); e.target.value = ""; }} hidden />
+            {loadError && <p className="say bad" role="alert">{loadError}</p>}
           </div>
         )}
 

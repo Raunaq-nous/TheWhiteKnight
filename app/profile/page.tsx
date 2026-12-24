@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Header, Footer } from "../components";
-import { getProfile, saveProfile, getSeedProfile, Profile } from "../../lib/profile";
+import { getProfile, downloadProfile, Profile } from "../../lib/profile";
 
 function ContactLink({ href, label }: { href: string; label: string }) {
   return <a href={href.startsWith("http") ? href : `https://${href}`} target="_blank" rel="noopener noreferrer">{label}</a>;
@@ -26,11 +26,11 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let p = getProfile();
+    const p = getProfile();
     if (!p) {
-      // First launch: load seed profile
-      p = getSeedProfile();
-      saveProfile(p);
+      // Nothing saved yet: start with the setup
+      window.location.href = "/onboard";
+      return;
     }
     setProfile(p);
     setLoading(false);
@@ -60,7 +60,7 @@ export default function ProfilePage() {
                 {profile.portfolio && <ContactLink href={profile.portfolio} label="Portfolio" />}
               </p>
             </div>
-            <div className="stack tight" style={{ justifyItems: "end", flexShrink: 0 }}><Link href="/profile/edit/" className="btn main">Edit profile</Link><small>Updated {profile.updatedAt?.split("T")[0]}</small></div>
+            <div className="stack tight" style={{ justifyItems: "end", flexShrink: 0 }}><Link href="/profile/edit/" className="btn main">Edit profile</Link><button className="btn small" onClick={() => downloadProfile(profile)}>Save a copy</button><small>Updated {profile.updatedAt?.split("T")[0]}</small></div>
           </div>
         </section>
 
