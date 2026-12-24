@@ -9,6 +9,7 @@ import type { Application } from "./store";
 export type CompanyLimit = { company: string; max: number; days: number; says: string; source: string };
 export const STATED_LIMITS: CompanyLimit[] = [
   { company: "OpenAI", max: 5, days: 180, says: "no more than 5 applications in any 180 days", source: "https://jobs.ashbyhq.com/openai/73875295-889e-4373-b20f-654e85c66ba4/application" },
+  { company: "Cohere", max: 5, days: 90, says: "not apply more than 5 times in any 90 day span", source: "https://jobs.ashbyhq.com/cohere/c0cab8c2-7215-449b-92c8-44b48c313514/application" },
   { company: "Google", max: 3, days: 30, says: "up to three jobs within a rolling 30 day window", source: "https://support.google.com/googlecareers/answer/6095391" },
 ];
 export const OUR_LIMIT = { max: 3, days: 30 };

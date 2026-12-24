@@ -1,13 +1,46 @@
 {
   "manifest_version": 3,
   "name": "Career OS: fill my application",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Fills a job application with the answers you approved. It never submits: you read it and press Submit yourself.",
-  "permissions": ["storage"],
-  "host_permissions": ["https://job-boards.greenhouse.io/*", "https://boards.greenhouse.io/*", "https://job-boards.eu.greenhouse.io/*", "https://boards.eu.greenhouse.io/*"],
-  "optional_host_permissions": ["https://*/*", "http://localhost/*"],
-  "background": { "service_worker": "background.js" },
-  "content_scripts": [{ "matches": ["https://job-boards.greenhouse.io/*", "https://boards.greenhouse.io/*", "https://job-boards.eu.greenhouse.io/*", "https://boards.eu.greenhouse.io/*"], "js": ["fill.js"], "all_frames": true, "run_at": "document_idle" }],
-  "action": { "default_popup": "popup.html", "default_title": "Career OS" },
-  "icons": { "128": "icon-128.png" }
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://job-boards.greenhouse.io/*",
+    "https://boards.greenhouse.io/*",
+    "https://job-boards.eu.greenhouse.io/*",
+    "https://boards.eu.greenhouse.io/*",
+    "https://jobs.ashbyhq.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://job-boards.greenhouse.io/*",
+        "https://boards.greenhouse.io/*",
+        "https://job-boards.eu.greenhouse.io/*",
+        "https://boards.eu.greenhouse.io/*",
+        "https://jobs.ashbyhq.com/*"
+      ],
+      "js": [
+        "fill.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Career OS"
+  },
+  "icons": {
+    "128": "icon-128.png"
+  }
 }

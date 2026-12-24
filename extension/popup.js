@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 async function show(note) {
   const { server, code } = await chrome.storage.local.get(["server", "code"]), on = !!(server && code);
   $("f").hidden = on; $("off").hidden = !on;
-  $("state").textContent = note || (on ? `Connected to ${new URL(server).host}. Open a Greenhouse form you have approved and press "Fill it in".` : "In Career OS open You, then Answers, and make a connection code.");
+  $("state").textContent = note || (on ? `Connected to ${new URL(server).host}. Open a Greenhouse or Ashby application form and it offers to help.` : "In Career OS open You, then Answers, and make a connection code.");
 }
 $("f").addEventListener("submit", async e => {
   e.preventDefault();

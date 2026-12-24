@@ -1,7 +1,8 @@
 import "server-only";
-// APPLICATION KITS, Greenhouse first. The questions come from Greenhouse's
-// public API, so a kit is ready before the form is opened. Nothing here sends
-// anything to an employer: the only request made is that read.
+// APPLICATION KITS. Greenhouse publishes a form's questions, so its kit is ready
+// before the form is opened. Ashby shows them only on the form itself, so there
+// the person's own browser reads them (extension/fill.js) and leaves them here.
+// Nothing in this file sends anything to an employer.
 //
 // What a form asks is untrusted text. Rules (lib/answer-sheet.ts) decide who
 // answers; only the essay questions reach the model, as quoted data.
@@ -10,7 +11,7 @@ import { createHash, randomBytes } from "crypto";
 import { z } from "zod";
 import { chatJSON } from "../../ai-client";
 import { aiRuleIn, cleanSheet, decide, sameLabel, sheetFromProfile, type AnswerSheet, type FormQuestion } from "../../answer-sheet";
-import { answered, countKit, formUrl, greenhouseRef, jobIdIn, type ApplyKit, type FormRef, type KitItem } from "../../apply-kit";
+import { answered, countKit, formRef, formUrl, jobIdIn, type ApplyKit, type FormRef, type KitItem } from "../../apply-kit";
 import { unknownFigures } from "../../outreach-brief";
 import { namesMatch } from "../../profile-merge";
 import { candidateFacts } from "../../prompts";
@@ -26,7 +27,7 @@ import { getUserSingleton, setUserSingleton } from "../user-singletons";
 import { htmlToText } from "../../jd-fetch";
 
 const SHEET = "answer_sheet", SAVED = "saved_answers";
-const kitKey = (appId: string) => `kit:${appId}`, pdfKey = (appId: string) => `kitpdf:${appId}`;
+const formKey = (appId: string) => `form:${appId}`, kitKey = (appId: string) => `kit:${appId}`, pdfKey = (appId: string) => `kitpdf:${appId}`;
 export class KitError extends Error { constructor(message: string, readonly status = 400) { super(message); } }
 
 export function getSheet(email: string): { sheet: AnswerSheet; started: boolean } {
@@ -69,12 +70,33 @@ async function readForm(ref: FormRef): Promise<GhJob | null> {
 }
 /** The board: in the address, or known for this company when the job sits on the company's own site. */
 export function refFor(email: string, app: Pick<Application, "sourceUrl" | "company">): FormRef | null {
-  const direct = greenhouseRef(app.sourceUrl ?? "");
+  const direct = formRef(app.sourceUrl ?? "");
   if (direct) return direct;
   const job = jobIdIn(app.sourceUrl ?? "");
   const board = job && settingsRepo.getCompanyTargets(email).find(t => t.ats === "greenhouse" && t.atsTenant && namesMatch(t.name, app.company))?.atsTenant;
-  return job && board ? { board: board.toLowerCase(), job } : null;
+  return job && board ? { system: "greenhouse", board: board.toLowerCase(), job } : null;
 }
+
+// ── Questions the person's browser read from a form it has open ──
+const Text = (n: number) => z.string().transform(s => s.replace(/\s+/g, " ").trim().slice(0, n));
+const Sent = z.array(z.object({
+  id: z.string().regex(/^[\w-]{1,120}$/), label: Text(600), help: Text(1500), required: z.boolean(),
+  type: z.enum(["text", "long", "one", "many", "file", "number", "place", "date"]),
+  options: z.array(z.object({ label: Text(600) })).max(150),
+})).min(1).max(100);
+type StoredForm = { questions: FormQuestion[]; at: string };
+/** Keeps a form's questions with the job on the wall they belong to. It cannot answer, approve or change anything else. */
+export function keepForm(email: string, ref: FormRef, raw: unknown): { slug: string; questions: number } {
+  if (ref.system !== "ashby") throw new KitError("This form's questions are read from Greenhouse itself.");
+  const app = applicationRepo.list(email).find(a => { const r = formRef(a.sourceUrl ?? ""); return r?.system === ref.system && r.job === ref.job; });
+  if (!app) throw new KitError("This job is not on your wall yet. Add it in Career OS first.", 404);
+  const parsed = Sent.safeParse(raw);
+  if (!parsed.success) throw new KitError("The questions on this form could not be read.");
+  const questions = parsed.data.filter((q, i, all) => q.label && all.findIndex(x => x.id === q.id) === i).map(q => ({ ...q, options: q.options.map(o => ({ label: o.label, value: o.label })) }));
+  setUserSingleton(email, formKey(app.id), { questions, at: new Date().toISOString() } satisfies StoredForm);
+  return { slug: app.slug, questions: questions.length };
+}
+export const formKept = (email: string, appId: string) => !!getUserSingleton<StoredForm>(email, formKey(appId));
 
 // ── Essays ──
 const Essays = z.object({ answers: z.array(z.object({ id: z.string(), answer: z.string() })) });
@@ -123,23 +145,25 @@ export async function buildKit(email: string, appId: string, read: typeof readFo
   if (!app) throw new KitError("That job is not on your wall.", 404);
   if (!raw) throw new KitError("Set up your profile first.");
   const profile = withStage(email, raw), ref = refFor(email, app);
-  if (!ref) throw new KitError("This job's form is not on Greenhouse, or its board is not known. Other systems come next.");
-  const job = await read(ref);
-  if (!job?.questions) throw new KitError(`${app.company} has taken this job down, or it is no longer on Greenhouse.`, 404);
+  if (!ref) throw new KitError("This job's form is not on Greenhouse or Ashby, or its board is not known. Other systems come later.");
+  const kept = ref.system === "ashby" ? getUserSingleton<StoredForm>(email, formKey(appId)) : null;
+  if (ref.system === "ashby" && !kept) throw new KitError("Ashby shows its questions only on the form. Open the form with the extension connected and press \"Prepare my answers\" there.");
+  const job = kept ? { title: app.role, content: app.jdRaw, location: { name: app.location } } as GhJob : await read(ref);
+  if (!kept && !job?.questions) throw new KitError(`${app.company} has taken this job down, or it is no longer on Greenhouse.`, 404);
 
-  const questions = questionsFrom(job), aiRule = aiRuleIn(questions, htmlToText(job.content ?? "")), { sheet } = getSheet(email);
+  const questions = kept ? kept.questions : questionsFrom(job!), aiRule = aiRuleIn(questions, htmlToText(job?.content ?? "")), { sheet } = getSheet(email);
   const saved = getUserSingleton<Record<string, string>>(email, SAVED) ?? {};
   const before = new Map((getKit(email, appId)?.items ?? []).map(i => [i.id, i]));
   const items: KitItem[] = questions.map(q => {
     const old = before.get(q.id);
     // What the person wrote themselves is kept when the form is read again.
     if (old && old.from === "you" && answered(old) && !old.personal && old.label === q.label) return { ...old, ...q };
-    const d = decide(q, { sheet, profile, company: app.company, jobLocation: job.location?.name ?? app.location, saved, drafts: !aiRule });
+    const d = decide(q, { sheet, profile, company: app.company, jobLocation: job?.location?.name ?? app.location, saved, drafts: !aiRule });
     return { ...q, from: d.from, answer: d.answer ?? "", ...(d.why ? { why: d.why } : {}), ...(d.personal ? { personal: true } : {}) };
   });
   const notes: string[] = [], essays = items.filter(i => i.from === "essay");
   if (essays.length) try {
-    const drafts = await draftEssays(email, profile, { ...app, jdRaw: app.jdRaw || htmlToText(job.content ?? "") }, essays);
+    const drafts = await draftEssays(email, profile, { ...app, jdRaw: app.jdRaw || htmlToText(job?.content ?? "") }, essays);
     for (const i of essays) {
       const d = drafts.get(i.id);
       if (!d) { i.from = "you"; i.why = "Your profile has nothing that answers this honestly."; }
@@ -148,7 +172,7 @@ export async function buildKit(email: string, appId: string, read: typeof readFo
     }
   } catch (e) { for (const i of essays) { i.from = "you"; i.why = "It could not be drafted."; } notes.push(`Drafting failed: ${(e as Error).message.slice(0, 160)}`); }
   return putKit(email, withdraw(email, {
-    appId, system: "greenhouse", ...ref, applyUrl: formUrl(ref), company: app.company, role: app.role, readAt: new Date().toISOString(), items, aiRule, notes,
+    appId, ...ref, applyUrl: formUrl(ref), company: app.company, role: app.role, readAt: new Date().toISOString(), items, aiRule, notes,
     resume: { ready: !!app.resumeContent, fileName: RESUME_NAME(profile), ...(app.resumeContent ? {} : { note: "Make the resume for this job first, or attach your own on the form." }) }, approvedAt: null,
   }));
 }
@@ -157,7 +181,7 @@ export async function buildKit(email: string, appId: string, read: typeof readFo
 export function setAnswer(email: string, appId: string, id: string, answer: string | string[], remember = false): ApplyKit {
   const kit = getKit(email, appId), item = kit?.items.find(i => i.id === id);
   if (!kit || !item) throw new KitError("That question is not on this form.", 404);
-  if (item.personal || item.type === "file") throw new KitError("Answer this one on the form itself.");
+  if (item.personal || item.type === "file" || item.type === "date") throw new KitError("Answer this one on the form itself.");
   const list = (Array.isArray(answer) ? answer : [answer]).map(a => String(a).slice(0, 8000));
   if (item.options.length && list.some(a => a && !item.options.some(o => o.label === a))) throw new KitError("Choose one of the answers the form offers.");
   item.answer = item.type === "many" ? list.filter(Boolean) : list[0] ?? "";
@@ -214,7 +238,7 @@ export function extensionUser(header: string | null, now = new Date()): string |
 }
 function approvedFor(email: string, ref: FormRef): ApplyKit | null {
   const rows = getDb().prepare("SELECT data FROM singletons WHERE user_email = ? AND key LIKE 'kit:%'").all(email) as { data: string }[];
-  return rows.map(r => JSON.parse(r.data) as ApplyKit).find(k => k.board === ref.board && k.job === ref.job && k.approvedAt) ?? null;
+  return rows.map(r => JSON.parse(r.data) as ApplyKit).find(k => k.system === ref.system && k.board === ref.board && k.job === ref.job && k.approvedAt) ?? null;
 }
 export type FillPlan = { company: string; role: string; slug: string; fields: { id: string; label: string; type: FormQuestion["type"]; answer: string | string[]; values: string[] }[]; resume: { field: string; fileName: string } | null; yours: string[]; aiRule: boolean };
 export function fillPlan(email: string, ref: FormRef): FillPlan | null {

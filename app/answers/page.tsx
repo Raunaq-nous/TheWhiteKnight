@@ -50,7 +50,7 @@ export default function AnswersPage() {
 
         <section className="panel pad stack" id="extension" style={{ scrollMarginTop: 90 }}>
           <div className="line apart"><h2>The browser extension</h2>{ext && <span className={`tag ${ext.connected ? "is-good" : ""}`}>{ext.connected ? (ext.lastUsed ? `Last used ${new Date(ext.lastUsed).toLocaleDateString()}` : "Code made") : "Not connected"}</span>}</div>
-          <p>It fills a job&apos;s form with the answers you approved. It cannot submit the form, change anything here, or see your other data. It needs Chrome, Edge or Brave on a computer.</p>
+          <p>It fills a job&apos;s form with the answers you approved. It works on Greenhouse and Ashby forms. It cannot submit a form, answer for you, or see your other data. It needs Chrome, Edge or Brave on a computer.</p>
           <ol className="stack tight" style={{ listStyle: "decimal", paddingLeft: 22 }}>
             <li><a href="/api/apply/extension?download=1">Download the extension</a> and unzip it. Keep the folder: the browser reads it from there.</li>
             <li>Open <code>chrome://extensions</code>, switch on <b>Developer mode</b> at the top right, press <b>Load unpacked</b> and choose the <code>career-os-extension</code> folder.</li>

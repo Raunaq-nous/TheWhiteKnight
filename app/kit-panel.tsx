@@ -5,7 +5,7 @@ import Link from "next/link";
 import { answered, countKit, type ApplyKit, type KitItem } from "../lib/apply-kit";
 import type { Application } from "../lib/store";
 
-type View = { kit: ApplyKit | null; digest: string | null; supported?: boolean; sheetStarted?: boolean };
+type View = { kit: ApplyKit | null; digest: string | null; supported?: boolean; openFirst?: string | null; sheetStarted?: boolean };
 const FROM: Record<KitItem["from"], string> = { sheet: "Your answer sheet", profile: "Your profile", saved: "You answered this before", essay: "Draft, check it", you: "You", resume: "Your resume", skip: "Left empty" };
 
 /** Every question on this job's form with its answer. The person approves it; the browser extension then fills exactly that. */
@@ -29,7 +29,11 @@ export function KitPanel({ app }: { app: Application }) {
   const dirty = (id: string, on: boolean) => setUnsaved(s => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
 
   if (!v || v.supported === undefined) return error ? <p className="say bad" role="alert">{error}</p> : null;
-  if (!v.supported) return <section className="panel pad"><h2>Filling the form for you</h2><p style={{ marginTop: 10 }}>This works for jobs on Greenhouse so far, and this one is somewhere else. You can still get answers written below and copy them over.</p></section>;
+  if (!v.supported) return <section className="panel pad"><h2>Filling the form for you</h2><p style={{ marginTop: 10 }}>This works for jobs on Greenhouse and Ashby so far, and this one is somewhere else. You can still get answers written below and copy them over.</p></section>;
+  if (v.openFirst && !v.kit) return (
+    <section className="panel pad stack"><div><h2>Fill the form for me</h2><p style={{ marginTop: 10 }}>{app.company} uses Ashby, which shows its questions only on the form. Open it, and the browser extension offers to prepare your answers. You check and approve them here, then it fills them in. You press Submit.</p></div>
+      {!v.sheetStarted && <p className="say">Fill in your <Link href="/answers/">answer sheet</Link> first. Without it most questions are left for you.</p>}
+      <div className="line"><a className="btn main" href={v.openFirst} target="_blank" rel="noopener noreferrer">Open the form</a><Link className="btn" href="/answers/#extension">Set up the extension</Link><button className="btn" onClick={() => call("load")} disabled={!!busy}>I have done that</button></div></section>);
   const kit = v.kit, n = kit && countKit(kit), shown = kit?.items.filter(i => i.from !== "skip") ?? [];
   const order = [shown.filter(i => !i.personal && i.from !== "resume" && (i.from === "essay" || i.from === "you")), shown.filter(i => i.personal), shown.filter(i => ["sheet", "profile", "saved", "resume"].includes(i.from))];
 
@@ -38,7 +42,7 @@ export function KitPanel({ app }: { app: Application }) {
       <div className="line apart">
         <div className="grow"><h2>{kit ? `${n!.ready} of ${n!.asked} answers ready` : "Fill the form for me"}</h2>
           <p className="fine" style={{ marginTop: 8 }}>{kit ? `Read from ${kit.company}'s own form on ${new Date(kit.readAt).toLocaleString()}.` : "It reads the questions on this job's form and answers what it can from your answer sheet and profile. You check it, then the browser extension fills it in. You press Submit."}</p></div>
-        <button className={`btn${kit ? "" : " main"}`} onClick={() => post("build", {})} disabled={!!busy}>{busy === "build" ? "Reading the form..." : kit ? "Read it again" : "Prepare the form"}</button>
+        <button className={`btn${kit ? "" : " main"}`} onClick={() => post("build", {})} disabled={!!busy}>{busy === "build" ? "Working on your answers..." : kit ? "Prepare it again" : "Prepare my answers"}</button>
       </div>
       {error && <p className="say bad" role="alert">{error}</p>}
       {!v.sheetStarted && <p className="say">Fill in your <Link href="/answers/">answer sheet</Link> first. Without it most questions are left for you.</p>}
@@ -54,6 +58,7 @@ export function KitPanel({ app }: { app: Application }) {
         ? <div className="say good stack tight" role="status"><h3>Approved</h3><p>Open the form. With the browser extension connected, press <b>Fill it in</b>, read it all, and press Submit yourself. Changing an answer here takes the approval away.</p>
             <div className="line"><a className="btn main" href={kit.applyUrl} target="_blank" rel="noopener noreferrer">Open the form</a><Link className="btn" href="/answers/#extension">Set up the extension</Link></div></div>
         : <div className="well stack tight"><p>{n!.yours ? `${n!.yours} needed answer${n!.yours === 1 ? " is" : "s are"} left for you. You can approve now and answer ${n!.yours === 1 ? "it" : "them"} on the form.` : "Every needed answer is ready."}{kit.resume.ready ? "" : ` ${kit.resume.note ?? ""}`}</p>
+            {kit.system === "ashby" ? <p><b>Before you approve:</b> Ashby saves each answer, and your resume, with {kit.company} as they are filled in. That happens before you press Submit.</p> : kit.resume.ready && <p><b>Before you approve:</b> Greenhouse uploads your resume when it is attached, before you press Submit.</p>}
             <div className="line"><button className="btn main big" onClick={() => post("approve", { digest: v.digest })} disabled={!!busy || unsaved.size > 0}>{busy === "approve" ? "Making the resume file..." : "I have read these. Approve"}</button>{unsaved.size > 0 && <span className="is-mid">Save your changes first</span>}</div></div>)}
     </section>
   );
@@ -69,7 +74,7 @@ function Item({ i, kit, busy, save, onDirty }: { i: KitItem; kit: ApplyKit; busy
   const help = i.help && <details><summary>Their note</summary><p className="fine" style={{ marginTop: 6 }}>{i.help}</p></details>;
   if (i.personal) return <div className="grow stack tight">{head}<p className="fine">{i.why}</p>{help}</div>;
   if (i.from === "resume") return <div className="grow stack tight">{head}<p>{kit.resume.ready ? `${kit.resume.fileName}${kit.resume.pages ? `, ${kit.resume.pages} page${kit.resume.pages === 1 ? "" : "s"}` : ""}` : kit.resume.note}</p></div>;
-  if (i.type === "file") return <div className="grow stack tight">{head}<p className="fine">{i.why}</p></div>;
+  if (i.type === "file" || i.type === "date") return <div className="grow stack tight">{head}<p className="fine">{i.why}</p></div>;
   return (
     <div className="grow stack tight">
       {head}{i.why && <p className="fine">{i.why}</p>}{help}

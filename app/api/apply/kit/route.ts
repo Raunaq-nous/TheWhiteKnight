@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "../../../../lib/session";
 import { checkRateLimit } from "../../../../lib/rate-limit";
 import { applicationRepo } from "../../../../lib/server/repositories";
-import { approveKit, buildKit, getKit, getSheet, KitError, kitDigest, refFor, setAnswer } from "../../../../lib/server/services/apply-kit-service";
-import type { ApplyKit } from "../../../../lib/apply-kit";
+import { approveKit, buildKit, formKept, getKit, getSheet, KitError, kitDigest, refFor, setAnswer } from "../../../../lib/server/services/apply-kit-service";
+import { formUrl, type ApplyKit } from "../../../../lib/apply-kit";
 import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
@@ -16,7 +16,8 @@ export async function GET(req: NextRequest) {
   if (!s) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const app = applicationRepo.getById(s.email, req.nextUrl.searchParams.get("app") ?? "");
   if (!app) return NextResponse.json({ error: "That job is not on your wall." }, { status: 404 });
-  return NextResponse.json({ ...view(getKit(s.email, app.id)), supported: !!refFor(s.email, app), sheetStarted: getSheet(s.email).started });
+  const ref = refFor(s.email, app);
+  return NextResponse.json({ ...view(getKit(s.email, app.id)), supported: !!ref, openFirst: ref?.system === "ashby" && !formKept(s.email, app.id) ? formUrl(ref) : null, sheetStarted: getSheet(s.email).started });
 }
 
 // {action:"build"} reads the form and prepares answers; "answer" saves the person's own; "approve" approves what they saw.

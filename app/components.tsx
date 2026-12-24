@@ -110,6 +110,7 @@ const PLACES: Place[] = [
   {
     name: "People", pages: [
       { href: "/contacts/", tab: "People", head: "Who can hold the rope?", about: "People at the places you are applying to. One introduction can beat fifty forms.", thing: "rope" },
+      { href: "/invite/", tab: "Invite someone", head: "Who else is looking?", about: "Give a friend their own account here. They get their own plan, jobs and drafts, and neither of you sees the other's.", thing: "shoes", who: "owner" },
     ],
   },
   {

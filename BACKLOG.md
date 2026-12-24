@@ -317,7 +317,7 @@ Status: DONE in code. The first run with the real AI is a server check.
 - The four old type errors are fixed; `tsc --noEmit` is now clean and the build enforces it.
 
 ## P12 Applying (step 3 of 4)
-Status: parts 1 and 2 DONE and part 3 DONE for Greenhouse (approved 2026-12-24). Next: Ashby (60% of matching jobs), Lever, then Gmail. Measured 2026-12-24 on live boards: 198 matching jobs in India, UAE, Singapore and London, all on three systems: Ashby 120, Greenhouse 69, Lever 9 (only boards the app can read are counted). 40 Greenhouse forms had 640 questions: about half short text, a third multiple choice, 5% essays.
+Status: parts 1 and 2 DONE and part 3 DONE for Greenhouse (approved 2026-12-24). Ashby DONE the same day. Next: Lever, then Gmail. Measured 2026-12-24 on live boards: 198 matching jobs in India, UAE, Singapore and London, all on three systems: Ashby 120, Greenhouse 69, Lever 9 (only boards the app can read are counted). 40 Greenhouse forms had 640 questions: about half short text, a third multiple choice, 5% essays.
 
 1. Answer sheet. One page per person with the facts forms ask for (work permission per country, notice, pay, relocation, links), typed once by the person. Never guessed; no demographic or legal answer is ever suggested by AI.
 2. Application kit per job. Greenhouse questions are read in advance (public API); each is answered from the sheet, or drafted from the profile for essays, or marked "you answer this". The resume PDF is attached to the kit. The person approves the kit once. An "AI policy" question is shown to the person, never answered for them; a company that asks for no AI help gets no AI drafts.
@@ -332,3 +332,10 @@ Built for Greenhouse:
 - `extension/` (Chrome, Edge, Brave): fills approved answers by field name and stops. No code to submit (tested). Its code can only read approved kits, lasts 90 days and is stored as a hash. "I have sent it" opens the job in the app, where the person confirms.
 - Checked with the real extension on eight live forms, sending blocked: 74 of 74 approved answers filled correctly. NOT yet checked: the resume upload finishing, because Greenhouse uploads the file as soon as it is attached and that was blocked in the test.
 - Also fixed: the older form-answer writer read profile fields that do not exist, so it never saw the work history.
+
+Built for Ashby:
+- Ashby publishes no questions, and its robots.txt rules out its internal addresses. So the extension reads the questions from the form the person has open and leaves them with their own server (`POST /api/extension/form`, the one thing the extension may write: questions only, for a job already on the wall). The person prepares and approves in the app, goes back to the form and presses Fill it in.
+- Ashby saves each answer and the resume with the company as they are filled in, BEFORE Submit. The approval box and the extension's panel both say so. Greenhouse uploads the resume when it is attached; that is said too.
+- "The country you currently reside in" is answered for where the person lives, not where the job is.
+- Checked on six live forms, sending blocked: 42 of 42 approved answers right (ElevenLabs takes only a country, so it gets "India"). Eight Greenhouse forms again: 79 of 79. The resume upload finishing is still a server check; a failed upload is now reported, never counted.
+- Invites have their own page: People, Invite someone (owner only).
