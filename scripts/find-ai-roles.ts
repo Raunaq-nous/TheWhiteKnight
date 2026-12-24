@@ -26,7 +26,10 @@ async function main() {
   for (const r of process.argv.includes("--all") ? search.roles : here.slice(0, 60)) console.log(`  ${String(r.fit).padStart(3)}  ${r.company.padEnd(16)} ${r.title.slice(0, 62).padEnd(62)} ${(r.location ?? "").slice(0, 34).padEnd(34)} ${AI_ROLE_FAMILY_LABEL[r.family]}\n       ${r.url}`);
   console.log("Boards:"); for (const b of search.boards) console.log(`  ${b.error ? "!" : " "} ${b.company.padEnd(28)} ${b.board.padEnd(40)} ${b.postings} postings, ${b.matched} matched${b.error ? `   ${b.error}` : ""}`);
   if (save) {
-    const pick = (search.roles as { url: string; inPlace: boolean; inPipeline?: boolean }[]).filter(r => r.inPlace && !r.inPipeline).slice(0, save).map(r => r.url);
+    const free = (search.roles as { url: string; company: string; inPlace: boolean; inPipeline?: boolean }[]).filter(r => r.inPlace && !r.inPipeline);
+    // One per company first, so three saves are three companies.
+    const first = free.filter((r, i) => free.findIndex(x => x.company === r.company) === i);
+    const pick = [...first, ...free.filter(r => !first.includes(r))].slice(0, save).map(r => r.url);
     for (const r of await saveAiRoles(email, pick)) console.log(`  ${r.saved ? "SAVED" : "skipped"}  ${r.company}: ${r.title}  ${r.score !== undefined ? `${r.score}/10 ${r.recommendation}` : r.reason ?? ""}`);
   }
 }

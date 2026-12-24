@@ -34,6 +34,16 @@ describe("places", () => {
     expect(isInPlace("Remote - US", p)).toBe(false);
     expect(isInPlace("Indianapolis", p)).toBe(false);
   });
+  it("'Remote' in the profile does not open every country's remote jobs", () => {
+    for (const locationsOpenTo of ["India, Dubai, Remote", "Remote (India), Dubai", "Remote"]) {
+      const q = { location: "Mumbai", locationsOpenTo };
+      expect(isInPlace("Remote - US", q), locationsOpenTo).toBe(false);
+      expect(isInPlace("Boston, MA; Remote-Friendly, United States", q), locationsOpenTo).toBe(false);
+      expect(isInPlace("Remote", q), locationsOpenTo).toBe(true);
+      expect(isInPlace("Mumbai, India", q), locationsOpenTo).toBe(true);
+    }
+    expect(isInPlace("Remote - US", { location: "", locationsOpenTo: "Remote (Global)" })).toBe(true);
+  });
 });
 
 describe("company boards", () => {
@@ -85,6 +95,16 @@ describe("the search", () => {
     const { search } = await findAiRoles({ targets: [target("acme", "ai-emerging"), target("down", "ai-emerging")], profile: { ...getSeedProfile(), location: "", locationsOpenTo: "Dubai" } }, { ashby: collector }, null);
     expect(search.roles.map(r => [r.title, r.inPlace])).toEqual([["Applied AI Architect", true], ["Deployment Strategist", false]]);
     expect(search.boards.find(b => b.company === "down")?.error).toBe("HTTP 500");
+  });
+});
+
+describe("one role posted several times", () => {
+  it("is listed once, by its posting in the person's places", async () => {
+    const job = (location: string, url: string) => ({ title: "Deployment Strategist", location, url, source: "ashby" as const });
+    const target = { id: "acme", name: "Acme", region: ["global"], sector: "ai-emerging", ats: "ashby", atsTenant: "acme", careersUrl: "https://x.test", enabled: true } as CompanyTarget;
+    const { search } = await findAiRoles({ targets: [target], profile: { ...getSeedProfile(), location: "", locationsOpenTo: "India" } }, { ashby: { name: "ashby", collect: async () => ({ jobs: [job("London", "u1"), job("India", "u2"), job("Remote - India", "u3")] }) } }, null);
+    expect(search.roles).toHaveLength(1);
+    expect(search.roles[0]).toMatchObject({ location: "India", inPlace: true, otherPostings: 2 });
   });
 });
 

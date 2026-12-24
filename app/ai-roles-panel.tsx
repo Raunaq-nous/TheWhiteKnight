@@ -5,7 +5,7 @@ import { AI_ROLE_FAMILY_LABEL, type AiRoleFamily } from "../lib/ai-roles";
 import { JOB_SITES, JOB_SITE_ACCESS_LABEL } from "../lib/job-sites";
 import { getModelSettings } from "../lib/model-settings";
 
-type Role = { url: string; title: string; company: string; location?: string; publishedDate?: string; family: AiRoleFamily; fit: number; inPlace: boolean; inPipeline: boolean };
+type Role = { url: string; title: string; company: string; location?: string; publishedDate?: string; family: AiRoleFamily; fit: number; inPlace: boolean; inPipeline: boolean; otherPostings?: number };
 type Board = { company: string; board: string; postings: number; matched: number; error?: string };
 type Search = { ranAt: string; roles: Role[]; boards: Board[] };
 type Result = { url: string; company: string; title: string; saved: boolean; score?: number; recommendation?: string; reason?: string };
@@ -71,7 +71,7 @@ export function AiRolesPanel() {
             <input type="checkbox" checked={picked.has(r.url)} disabled={r.inPipeline || !!busy} onChange={() => toggle(r.url)} style={{ marginTop: 3 }} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ fontSize: "0.8125rem", color: "var(--text-primary)" }}><strong>{r.company}</strong> {r.title}</span>
-              <span style={{ ...mono, display: "block", marginTop: 2 }}>{r.location ?? "Location not stated"} · {AI_ROLE_FAMILY_LABEL[r.family]}{r.publishedDate ? ` · ${new Date(r.publishedDate).toLocaleDateString()}` : ""}{r.inPipeline ? " · in your pipeline" : ""}</span>
+              <span style={{ ...mono, display: "block", marginTop: 2 }}>{r.location ?? "Location not stated"}{r.otherPostings ? ` (and ${r.otherPostings} more posting${r.otherPostings === 1 ? "" : "s"})` : ""} · {AI_ROLE_FAMILY_LABEL[r.family]}{r.publishedDate ? ` · ${new Date(r.publishedDate).toLocaleDateString()}` : ""}{r.inPipeline ? " · in your pipeline" : ""}</span>
             </span>
             <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ ...mono, color: "var(--accent)" }}>OPEN</a>
           </label>

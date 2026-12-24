@@ -33,6 +33,8 @@ export type FoundRole = {
   family: AiRoleFamily; fit: number;
   /** True when the posting's location is one the profile is open to (or remote / not stated). */
   inPlace: boolean;
+  /** The same title at the same company posted for this many other locations. */
+  otherPostings?: number;
 };
 export type BoardReport = { company: string; board: string; postings: number; matched: number; error?: string };
 export type AiRoleSearch = { ranAt: string; roles: FoundRole[]; boards: BoardReport[] };
@@ -40,10 +42,12 @@ type Saved = AiRoleSearch & { jd: Record<string, string> };
 
 /** In a place the profile is open to. "Remote" alone counts; "Remote - US" counts only for someone open to the US. */
 export function isInPlace(location: string | undefined, profile: Pick<Profile, "location" | "locationsOpenTo">): boolean {
-  const open = `${profile.location ?? ""},${profile.locationsOpenTo ?? ""}`.toLowerCase().split(/[,/|;]+/).map(x => x.trim()).filter(x => x.length > 2 || x === "uk" || x === "us");
+  const listed = `${profile.location ?? ""},${profile.locationsOpenTo ?? ""}`.toLowerCase().split(/[,/|;()]+/).map(x => x.trim()).filter(Boolean);
+  // "Remote" in the profile is a way of working, not a place: it must not match "Remote - US".
+  const open = listed.map(x => (/\b(anywhere|worldwide|global)\b/.test(x) ? x : x.replace(/\b(remote|hybrid|on-?site)\b/g, " ").replace(/^[\s-]+|[\s-]+$/g, ""))).filter(x => x.length > 2 || x === "uk" || x === "us");
   const loc = (location ?? "").toLowerCase();
   const bare = loc.replace(/\b(remote|hybrid|on-?site|friendly|only|anywhere|worldwide|global)\b/g, " ").replace(/[^a-z]+/g, " ").trim();
-  if (!bare || !open.length || open.some(o => /^(remote )?(anywhere|worldwide|global)$|open to relocat/.test(o))) return true;
+  if (!bare || !listed.length || open.some(o => /^(remote )?(anywhere|worldwide|global)$|open to relocat/.test(o))) return true;
   return open.some(o => new RegExp(`(^|[^a-z])${o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(loc));
 }
 
@@ -89,16 +93,20 @@ export async function findAiRoles(
   const age = (d?: string) => (d ? now.getTime() - new Date(d).getTime() : Number.MAX_SAFE_INTEGER) || Number.MAX_SAFE_INTEGER;
   const sorted = [...found.values()].sort((a, b) =>
     Number(inPlace.has(b.job.url)) - Number(inPlace.has(a.job.url)) || b.fit - a.fit || age(a.job.publishedDate) - age(b.job.publishedDate));
+  // The same title at the same company is one role: the best-placed posting stands for all.
+  const roleKey = (j: JobResult) => `${j.company ?? ""}|${j.title}`.toLowerCase().replace(/[^a-z0-9|]+/g, " ").trim();
+  const postings = new Map<string, number>();
+  const distinct = sorted.filter(f => { const k = roleKey(f.job); const n = postings.get(k) ?? 0; postings.set(k, n + 1); return n === 0; });
   // One company with many near-identical openings must not fill the list: past six, its others follow everyone else's.
   const seen = new Map<string, number>();
-  const rank = new Map(sorted.map(f => { const n = (seen.get(f.job.company ?? "") ?? 0) + 1; seen.set(f.job.company ?? "", n); return [f.job.url, n > 6 ? 1 : 0] as const; }));
-  const kept = sorted
+  const rank = new Map(distinct.map(f => { const n = (seen.get(f.job.company ?? "") ?? 0) + 1; seen.set(f.job.company ?? "", n); return [f.job.url, n > 6 ? 1 : 0] as const; }));
+  const kept = distinct
     .sort((a, b) => Number(inPlace.has(b.job.url)) - Number(inPlace.has(a.job.url)) || rank.get(a.job.url)! - rank.get(b.job.url)!)
     .slice(0, MAX_KEPT);
   return {
     search: {
       ranAt: now.toISOString(),
-      roles: kept.map(({ job, family, fit }) => ({ url: job.url, title: job.title, company: job.company ?? "Unknown", location: job.location, source: job.source, publishedDate: job.publishedDate, family, fit, inPlace: inPlace.has(job.url) })),
+      roles: kept.map(({ job, family, fit }) => ({ url: job.url, title: job.title, company: job.company ?? "Unknown", location: job.location, source: job.source, publishedDate: job.publishedDate, family, fit, inPlace: inPlace.has(job.url), ...(postings.get(roleKey(job))! > 1 ? { otherPostings: postings.get(roleKey(job))! - 1 } : {}) })),
       boards: boards.sort((a, b) => b.matched - a.matched || a.company.localeCompare(b.company)),
     },
     jobs: new Map(kept.map(f => [f.job.url, f.job])),
