@@ -241,4 +241,4 @@ su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm r
 su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run find:ai-roles -- --save 3'
 su - careeros -c 'cd /home/careeros/app && set -a && . ./.env && set +a && npm run check:outreach'
 ```
-Expect: 55 or more tools with their videos (one known broken link: the old live address of this app, set in the portfolio's own builds.ts); over 50 boards read with roles in your locations first; three jobs scored and added; then sourced problems, a hiring manager, referrals and two draft messages. check:outreach saves and sends nothing.
+Expect: 55 or more tools with their videos (one known broken link: the old live address of this app, set in the portfolio's own builds.ts); over 50 boards read with roles in your locations first; three jobs scored and added; then researched problems (or the reasons none was good enough), hiring managers, a founder, referrals and two draft messages. Nobody from the current employer may appear. check:outreach saves and sends nothing.

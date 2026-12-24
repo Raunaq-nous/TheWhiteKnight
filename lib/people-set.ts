@@ -1,22 +1,31 @@
-// THE PEOPLE FOR ONE JOB: the likely hiring manager and the two or three
-// people most likely to refer. Ranked by what makes someone say yes: shared
-// employer, shared school, same kind of work, same place. A reason is given
-// only when it is visible in the person's public profile text. Pure.
+// THE PEOPLE FOR ONE JOB: first the managers who could be hiring, then a
+// founder, then people likely to refer (a shared PAST employer or school, the
+// same kind of work, the same place). Anyone who has worked at the person's
+// current employer is left out: writing to them would mean discussing that
+// work. A reason is given only when the public profile shows it. Pure.
 
 import { normalizeName } from "./profile-merge";
 import type { Profile } from "./profile";
+import { currentEmployers, mentionsCompany } from "./outreach-profile";
 
 export type PersonCard = {
   name: string; title?: string; company: string; linkedinUrl?: string; email?: string; location?: string;
   source: "exa" | "apollo"; confidence: "high" | "medium" | "low"; snippet?: string;
+  history?: { employers: string[]; schools: string[] };
 };
 export type FoundPerson = PersonCard & { text?: string };
 export type RankedPerson = PersonCard & { score: number; reasons: string[]; connection?: string };
-export type PeopleSet = { hiringManager: RankedPerson | null; otherManagers: RankedPerson[]; referrals: RankedPerson[]; notes: string[]; madeAt: string };
+export type PeopleSet = {
+  hiringManager: RankedPerson | null; otherManagers: RankedPerson[]; founders?: RankedPerson[]; referrals: RankedPerson[];
+  /** How many were left out because they have worked at the current employer. */
+  leftOut?: number;
+  notes: string[]; madeAt: string;
+};
 
 const SENIOR = /\b(chief|vp|vice president|head|director|founder|co-?founder|general manager|gm|president|partner)\b/i;
 const MANAGES = /\b(manager|lead|leader|principal|head|director|vp|vice president|chief)\b/i;
 const RECRUITER = /\b(recruit\w*|talent|sourcer|people partner|human resources|hr)\b/i;
+const FOUNDER = /\b(co-?founder|founder|ceo|chief executive)\b/i;
 const JUNIOR = /\b(intern|student|trainee|apprentice)\b/i;
 
 /** Titles of the person who would run this team, from the role's own words. */
@@ -32,15 +41,13 @@ export function managerTitles(role: string): string[] {
 }
 
 const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/).filter(w => w.length > 3 && !["senior", "manager", "lead", "with", "and", "head"].includes(w)));
-const has = (text: string, name: string) => {
-  const n = normalizeName(name).replace(/\s+and$/, "");
-  return n.length > 3 && ` ${normalizeName(text)} `.includes(` ${n} `);
-};
+const has = mentionsCompany;
 
-/** The background a stranger could share with this person. */
+/** The past background a stranger could share with this person. */
 export function sharedGround(profile: Profile): { employers: string[]; schools: string[]; places: string[] } {
   return {
-    employers: [...new Set(profile.experience.map(e => e.company.trim()).filter(Boolean))].slice(0, 5),
+    // Past employers only: people from the current one are never contacted.
+    employers: [...new Set(profile.experience.map(e => e.company.trim()).filter(c => c && !currentEmployers(profile).includes(c)))].slice(0, 5),
     schools: [...new Set((profile.education ?? []).map(e => e.institution.trim()).filter(Boolean))].slice(0, 3),
     places: (profile.location ?? "").split(/[,/]/).map(x => x.trim()).filter(x => x.length > 3),
   };
@@ -51,18 +58,25 @@ export function rankPeople(people: FoundPerson[], ctx: { profile: Profile; role:
   const roleWords = words(ctx.role);
   const self = normalizeName(ctx.profile.name ?? "");
   const seen = new Set<string>();
+  const avoid = currentEmployers(ctx.profile);
+  let leftOut = 0;
+  const background = (p: FoundPerson) => [...(p.history?.employers ?? []), ...(p.history?.schools ?? []), p.text ?? "", p.snippet ?? "", p.title ?? ""].join(" | ");
   const unique = people.filter(p => {
     const key = (p.linkedinUrl ?? `${p.name}|${p.company}`).toLowerCase().replace(/\/+$/, "");
     if (seen.has(key) || normalizeName(p.name) === self || JUNIOR.test(p.title ?? "")) return false;
     seen.add(key);
     return true;
+  }).filter(p => {
+    const from = avoid.some(c => has(background(p), c));
+    if (from) leftOut++;
+    return !from;
   });
   const overlap = (p: FoundPerson) => [...words(p.title ?? "")].filter(w => roleWords.has(w));
-  const strip = ({ text: _text, ...p }: FoundPerson): PersonCard => p;
+  const strip = ({ text: _text, history: _history, ...p }: FoundPerson): PersonCard => p;
   const jobPlaces = (ctx.location ?? "").split(/[,;/]/).map(x => x.trim()).filter(x => x.length > 3 && !/remote/i.test(x));
   const near = (p: FoundPerson) => jobPlaces.find(x => has(`${p.location ?? ""} ${p.snippet ?? ""}`, x));
 
-  const managers: RankedPerson[] = unique.filter(p => MANAGES.test(p.title ?? "") && !RECRUITER.test(p.title ?? "")).map(p => {
+  const managers: RankedPerson[] = unique.filter(p => MANAGES.test(p.title ?? "") && !RECRUITER.test(p.title ?? "") && !FOUNDER.test(p.title ?? "")).map(p => {
     const reasons: string[] = [];
     let score = SENIOR.test(p.title ?? "") ? 30 : 15;
     const same = overlap(p);
@@ -76,8 +90,11 @@ export function rankPeople(people: FoundPerson[], ctx: { profile: Profile; role:
   }).sort((a, b) => b.score - a.score);
   const hiringManager = managers[0]?.score >= 30 ? managers[0] : null;
 
-  const referrals: RankedPerson[] = unique.filter(p => p.linkedinUrl !== hiringManager?.linkedinUrl || !hiringManager?.linkedinUrl).filter(p => p.name !== hiringManager?.name && !RECRUITER.test(p.title ?? "")).map(p => {
-    const text = `${p.text ?? ""} ${p.snippet ?? ""}`;
+  const founders: RankedPerson[] = unique.filter(p => FOUNDER.test(p.title ?? "")).slice(0, 2).map(p => ({ ...strip(p), score: 50, reasons: [`${p.title}: write only with a problem worth their time`] }));
+  const taken = new Set([...managers.slice(0, 3), ...founders].map(p => p.name));
+
+  const referrals: RankedPerson[] = unique.filter(p => !taken.has(p.name) && !RECRUITER.test(p.title ?? "")).map(p => {
+    const text = background(p);
     const reasons: string[] = [];
     let score = 0;
     let connection: string | undefined;
@@ -93,15 +110,14 @@ export function rankPeople(people: FoundPerson[], ctx: { profile: Profile; role:
     if (/\b(chief|president|founder|vp|vice president)\b/i.test(p.title ?? "")) score -= 15;
     if (p.confidence === "low") score -= 15;
     return { ...strip(p), score, reasons, ...(connection ? { connection } : {}) };
-  }).filter(p => p.score >= 15).sort((a, b) => b.score - a.score).slice(0, 3);
+  }).filter(p => p.score >= 15).sort((a, b) => b.score - a.score).slice(0, 2);
 
   const notes: string[] = [];
   if (!hiringManager) notes.push("No clear hiring manager was found: check the posting for a name, or search by title below.");
-  if (referrals.length < 2) notes.push(`Only ${referrals.length} likely referral${referrals.length === 1 ? "" : "s"} found in public profiles: use the LinkedIn links below to look yourself.`);
-  const now = ctx.profile.experience.find(e => e.current)?.company;
-  if (now && referrals.some(r => r.connection?.includes(`worked at ${now}`))) notes.push(`Someone below shares your current employer, ${now}: they may still know your colleagues, so choose what you tell them.`);
+  if (leftOut) notes.push(`${leftOut} ${leftOut === 1 ? "person was" : "people were"} left out for having worked at your current employer.`);
+  if (avoid.length && [...managers.slice(0, 3), ...founders, ...referrals].some(r => !unique.find(u => u.name === r.name)?.history)) notes.push(`Some profiles showed no work history: look for ${avoid[0]} on their page before writing.`);
   if (referrals.length && !referrals.some(r => r.connection)) notes.push("Nobody found shares an employer or school with you, so these are warm at best: ask a question before asking for a referral.");
-  return { hiringManager, otherManagers: managers.filter(m => m !== hiringManager).slice(0, 3), referrals, notes, madeAt: (ctx.now ?? new Date()).toISOString() };
+  return { hiringManager, otherManagers: managers.filter(m => m !== hiringManager).slice(0, 2), founders, referrals, leftOut, notes, madeAt: (ctx.now ?? new Date()).toISOString() };
 }
 
 /** LinkedIn people searches for the person to open by hand (the app never fetches LinkedIn). */

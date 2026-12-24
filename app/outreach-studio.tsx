@@ -5,11 +5,12 @@ import { updateApplication, type Application } from "../lib/store";
 import type { Profile } from "../lib/profile";
 import { fetchOutreachBrief, fetchPeopleSet, type ManualSearch } from "../lib/outreach-client";
 import { bestVideoLink } from "../lib/portfolio-catalog";
-import type { OutreachBrief } from "../lib/outreach-brief";
+import { briefIsCurrent, type OutreachBrief } from "../lib/outreach-brief";
 import type { PeopleSet, RankedPerson } from "../lib/people-set";
 
-type Action = "dm" | "referral" | "outreach";
-type As = "hiring_manager" | "referral_candidate";
+type Action = "dm" | "referral" | "outreach" | "ceo-email";
+type As = "hiring_manager" | "referral_candidate" | "ceo";
+type Draft = { text: string; toCheck: string[] };
 const mono = { fontFamily: "var(--font-mono)", fontSize: "0.6875rem", color: "var(--text-tertiary)" } as const;
 const card = { border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: 12, background: "var(--bg-primary)" } as const;
 const small = { fontSize: "0.625rem", padding: "4px 10px" } as const;
@@ -17,7 +18,7 @@ const small = { fontSize: "0.625rem", padding: "4px 10px" } as const;
 /** One job's outreach in order: the company's problem and your tool for it, the people, then a message for each. Drafts only. */
 export function OutreachStudio({ app, profile, onDraft }: {
   app: Application; profile: Profile;
-  onDraft: (p: RankedPerson, action: Action, as: As, forApp: Application) => Promise<string | null>;
+  onDraft: (p: RankedPerson, action: Action, as: As, forApp: Application) => Promise<Draft | null>;
 }) {
   const [brief, setBrief] = useState<OutreachBrief | null>(app.outreachBrief ?? null);
   const [people, setPeople] = useState<PeopleSet | null>(app.peopleSet ?? null);
@@ -25,8 +26,9 @@ export function OutreachStudio({ app, profile, onDraft }: {
   const [own, setOwn] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
 
+  const ready = briefIsCurrent(brief);
   const saveBrief = (b: OutreachBrief) => { setBrief(b); updateApplication(app.id, { outreachBrief: b }); };
   const run = async (label: string, f: () => Promise<void>) => {
     setBusy(label); setError("");
@@ -43,11 +45,13 @@ export function OutreachStudio({ app, profile, onDraft }: {
   });
   const key = (p: RankedPerson, a: Action) => `${p.linkedinUrl ?? p.name}|${a}`;
   const draft = async (p: RankedPerson, a: Action, as: As) => {
-    const text = await onDraft(p, a, as, { ...app, ...(brief ? { outreachBrief: brief } : {}) });
-    if (text) setDrafts(d => ({ ...d, [key(p, a)]: text }));
+    const d1 = await onDraft(p, a, as, { ...app, ...(brief ? { outreachBrief: brief } : {}) });
+    if (d1) setDrafts(d => ({ ...d, [key(p, a)]: d1 }));
   };
   const everyone: [RankedPerson, Action, As][] = people ? [
     ...(people.hiringManager ? [[people.hiringManager, people.hiringManager.email ? "outreach" : "dm", "hiring_manager"] as [RankedPerson, Action, As]] : []),
+    ...people.otherManagers.map(m => [m, m.email ? "outreach" : "dm", "hiring_manager"] as [RankedPerson, Action, As]),
+    ...(people.founders ?? []).slice(0, 1).map(f => [f, "ceo-email", "ceo"] as [RankedPerson, Action, As]),
     ...people.referrals.map(r => [r, "referral", "referral_candidate"] as [RankedPerson, Action, As]),
   ] : [];
   const draftAll = () => run("all", async () => { for (const [p, a, as] of everyone) await draft(p, a, as); });
@@ -59,17 +63,18 @@ export function OutreachStudio({ app, profile, onDraft }: {
       <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>{p.title ?? "Title not known"}{p.location ? `, ${p.location}` : ""}</div>
       <ul style={{ ...mono, margin: "6px 0", paddingLeft: 16 }}>{p.reasons.map(r => <li key={r}>{r}</li>)}</ul>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-        {(as === "hiring_manager" ? (["outreach", "dm"] as Action[]) : (["referral"] as Action[])).map(a => (
-          <button key={a} className="btn" style={small} disabled={!!busy} onClick={() => run(key(p, a), () => draft(p, a, as))}>
-            {busy === key(p, a) ? "WRITING..." : a === "outreach" ? "WRITE EMAIL" : a === "dm" ? "WRITE LINKEDIN MESSAGE" : "WRITE REFERRAL MESSAGE"}
+        {(as === "hiring_manager" ? (["outreach", "dm"] as Action[]) : as === "ceo" ? (["ceo-email"] as Action[]) : (["referral"] as Action[])).map(a => (
+          <button key={a} className="btn" style={small} disabled={!!busy || !ready} onClick={() => run(key(p, a), () => draft(p, a, as))}>
+            {busy === key(p, a) ? "WRITING..." : a === "outreach" ? "WRITE EMAIL" : a === "dm" ? "WRITE LINKEDIN MESSAGE" : a === "ceo-email" ? "WRITE FOUNDER PITCH" : "WRITE REFERRAL MESSAGE"}
           </button>
         ))}
         {p.linkedinUrl && <a href={p.linkedinUrl} target="_blank" rel="noopener noreferrer" style={{ ...mono, color: "var(--accent)" }}>PROFILE</a>}
       </div>
-      {(["outreach", "dm", "referral"] as Action[]).map(a => drafts[key(p, a)] ? (
+      {(["outreach", "dm", "ceo-email", "referral"] as Action[]).map(a => drafts[key(p, a)] ? (
         <div key={a} style={{ marginTop: 10, borderTop: "1px solid var(--border-light)", paddingTop: 10 }}>
-          <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: "0.8125rem", lineHeight: 1.55 }}>{drafts[key(p, a)]}</div>
-          <button className="btn" style={{ ...small, marginTop: 8 }} onClick={() => navigator.clipboard.writeText(drafts[key(p, a)])}>COPY</button>
+          <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: "0.8125rem", lineHeight: 1.55 }}>{drafts[key(p, a)].text}</div>
+          {drafts[key(p, a)].toCheck.length > 0 && <div role="alert" style={{ ...mono, color: "var(--error)", marginTop: 8 }}>Fix before sending:<ul style={{ margin: "4px 0", paddingLeft: 16 }}>{drafts[key(p, a)].toCheck.map(x => <li key={x}>{x}</li>)}</ul></div>}
+          <button className="btn" style={{ ...small, marginTop: 8 }} onClick={() => navigator.clipboard.writeText(drafts[key(p, a)].text)}>COPY</button>
         </div>
       ) : null)}
     </div>
@@ -77,9 +82,9 @@ export function OutreachStudio({ app, profile, onDraft }: {
 
   return (
     <div>
-      <div className="label" style={{ marginBottom: 6 }}>1. THEIR PROBLEM, AND YOUR TOOL FOR IT</div>
+      <div className="label" style={{ marginBottom: 6 }}>1. A PROBLEM WORTH THEIR TIME</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-        <button className="btn btn-primary" onClick={() => findProblems()} disabled={!!busy}>{busy === "brief" ? "READING..." : brief ? "FIND AGAIN" : "FIND THEIR PROBLEMS"}</button>
+        <button className="btn btn-primary" onClick={() => findProblems()} disabled={!!busy}>{busy === "brief" ? "RESEARCHING, A FEW MINUTES..." : ready ? "RESEARCH AGAIN" : "RESEARCH THEIR PROBLEMS"}</button>
         <input aria-label="Or write the problem yourself" placeholder="Or write the problem yourself" value={own} onChange={e => setOwn(e.target.value)} style={{ flex: "1 1 220px", minWidth: 0, padding: "6px 10px", border: "1px solid var(--border)", borderRadius: "var(--radius)", background: "transparent" }} />
         {own.trim() && <button className="btn" onClick={() => findProblems(own)} disabled={!!busy}>USE MINE</button>}
       </div>
@@ -89,23 +94,35 @@ export function OutreachStudio({ app, profile, onDraft }: {
           <input type="radio" name="angle" checked={i === brief.chosen} onChange={() => saveBrief({ ...brief, chosen: i })} style={{ marginTop: 3 }} />
           <span style={{ minWidth: 0 }}>
             <span style={{ fontSize: "0.8125rem", display: "block" }}>{a.problem}</span>
-            <span style={{ ...mono, display: "block", margin: "6px 0" }}>&ldquo;{a.quote}&rdquo; {a.source.url ? <a href={a.source.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>{a.source.title}</a> : a.source.title}</span>
+            {a.who && <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)", display: "block", marginTop: 4 }}>{a.who}: {a.step}. {a.whyItMatters}</span>}
+            {(a.evidence?.length ? a.evidence : [{ quote: a.quote, ...a.source }]).map(e => <span key={e.quote} style={{ ...mono, display: "block", margin: "6px 0" }}>&ldquo;{e.quote}&rdquo; {e.url ? <a href={e.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>{e.title}</a> : e.title}{e.date ? `, ${e.date.slice(0, 10)}` : ""}</span>)}
             <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)", display: "block" }}><strong>{a.tool.name}</strong>: {a.bridge} {a.adapt} <a href={bestVideoLink(a.tool)} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>Watch the video</a></span>
+            {a.demo && <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)", display: "block", marginTop: 6 }}><strong>Demo to build, {a.demo.days} days:</strong> run it on {a.demo.input}; it gives {a.demo.output}; it ends with {a.demo.number}.</span>}
+            {a.wrongIf && <span style={{ ...mono, display: "block", marginTop: 6 }}>Check first. This is wrong if: {a.wrongIf}</span>}
           </span>
         </label>
       ))}
+      {brief && !brief.angles.length && <div style={{ fontSize: "0.8125rem", marginBottom: 8 }}>Nothing found is worth sending to {app.company}. Better no message than a generic one.</div>}
       {brief?.notes.map(n => <div key={n} style={mono}>{n}</div>)}
+      {!!brief?.rejected?.length && <details style={{ ...mono, marginTop: 8 }}><summary>{brief.rejected.length} considered and turned down</summary>
+        {brief.rejected.map(x => <div key={x.problem} style={{ padding: "8px 0", borderTop: "1px solid var(--border-light)" }}>
+          <div style={{ color: "var(--text-secondary)" }}>{x.problem}</div>
+          <ul style={{ margin: "4px 0", paddingLeft: 16 }}>{x.why.map(w => <li key={w}>{w}</li>)}</ul>
+          {x.angle && <button className="btn" style={small} onClick={() => saveBrief({ ...brief, angles: [...brief.angles, x.angle!], chosen: brief.angles.length, rejected: brief.rejected!.filter(y => y !== x) })}>USE IT ANYWAY</button>}
+        </div>)}
+      </details>}
 
-      <div className="label" style={{ margin: "18px 0 6px" }}>2. THE HIRING MANAGER AND YOUR REFERRALS</div>
+      <div className="label" style={{ margin: "18px 0 6px" }}>2. HIRING MANAGERS, A FOUNDER, THEN REFERRALS</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
         <button className="btn btn-primary" onClick={findPeople} disabled={!!busy}>{busy === "people" ? "SEARCHING..." : people ? "SEARCH AGAIN" : "FIND THE PEOPLE"}</button>
-        {everyone.length > 0 && <button className="btn" onClick={draftAll} disabled={!!busy || !brief?.angles.length}>{busy === "all" ? "WRITING..." : `WRITE ALL ${everyone.length} MESSAGES`}</button>}
+        {everyone.length > 0 && <button className="btn" onClick={draftAll} disabled={!!busy || !ready}>{busy === "all" ? "WRITING..." : `WRITE ALL ${everyone.length} MESSAGES`}</button>}
       </div>
       {people && (
         <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" }}>
           {people.hiringManager && person(people.hiringManager, "hiring_manager", "LIKELY HIRING MANAGER")}
+          {people.otherManagers.map((m, i) => person(m, "hiring_manager", `HIRING MANAGER ${i + 2}`))}
+          {(people.founders ?? []).slice(0, 1).map(f => person(f, "ceo", "FOUNDER"))}
           {people.referrals.map((r, i) => person(r, "referral_candidate", `REFERRAL ${i + 1}`))}
-          {people.otherManagers.slice(0, 2).map(m => person(m, "hiring_manager", "ALSO SENIOR THERE"))}
         </div>
       )}
       {people?.notes.map(n => <div key={n} style={{ ...mono, marginTop: 6 }}>{n}</div>)}

@@ -8,7 +8,7 @@ import type { ProviderSettings } from "../../../../lib/ai-client";
 import type { Application } from "../../../../lib/store";
 
 export const runtime = "nodejs";
-export const maxDuration = 180;
+export const maxDuration = 300;
 
 // A sourced company problem and the portfolio tool that goes at it. Research only: nothing is sent.
 export async function POST(req: NextRequest) {

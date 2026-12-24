@@ -1,48 +1,72 @@
 import "server-only";
-// Builds the outreach brief for a job: recent articles about the company
-// (Exa, when a key is set) plus the job description, read by the model, then
-// checked by code (lib/outreach-brief.ts). Nothing is sent to anyone.
+// Builds the outreach brief for a job (lib/problem-research.ts): a wide web
+// search through Exa plus the company's other open postings, candidates,
+// a second search to confirm or kill them, then a judge that starts from
+// "no". Nothing is sent to anyone.
 
+import { z } from "zod";
 import { chatJSON, type ProviderSettings } from "../../ai-client";
 import { exaSearch } from "../../exa-client";
-import { shortlistTools } from "../../portfolio-catalog";
-import { BriefModelSchema, briefPrompt, toBriefTool, verifyAngles, type BriefModelOutput, type BriefSource, type OutreachBrief } from "../../outreach-brief";
+import { companyDomain, type CompanyTarget } from "../../company-targets";
+import { namesMatch } from "../../profile-merge";
+import { shortlistTools, type CatalogTool } from "../../portfolio-catalog";
+import { toBriefTool, claimsPrompt, unknownFigures, unsupportedClaims, type BriefSource, type OutreachBrief } from "../../outreach-brief";
+import { CandidatesSchema, JudgeSchema, candidatesPrompt, checkCandidate, decide, judgePrompt, researchLenses, type Candidates, type CheckedCandidate, type Judged } from "../../problem-research";
 import { getCatalog } from "./portfolio-catalog-service";
 import { screenDraft } from "../draft-confidentiality";
+import { settingsRepo } from "../repositories";
+import { getUserSingleton } from "../user-singletons";
 import type { Application } from "../../store";
 
-const MONTHS_BACK = 9;
-const NEWS_CHARS = 1_800;
+const PAGE_CHARS = 2_600;
+const MAX_SOURCES = 22;
+const NEVER = ["linkedin.com", "glassdoor.com", "indeed.com"];
 
-export async function companySources(app: Application, exaKey: string | null, now: Date, search: typeof exaSearch = exaSearch): Promise<{ sources: BriefSource[]; notes: string[] }> {
-  const jd: BriefSource | null = app.jdRaw?.trim() ? { title: `${app.company} job description, ${app.role}`, url: app.sourceUrl ?? "", text: app.jdRaw.slice(0, 6_000) } : null;
-  const notes: string[] = [];
-  const news: BriefSource[] = [];
-  if (!exaKey) notes.push("No Exa key is set, so only the job description was read. Add one in Settings for recent company news.");
-  else {
-    const startPublishedDate = new Date(now.getTime() - MONTHS_BACK * 30 * 86_400_000).toISOString().slice(0, 10);
-    const queries = [
-      `${app.company} customers struggling to deploy or adopt, challenges, delays, criticism`,
-      `${app.company} strategy expansion ${app.location?.split(/[,;]/)[0] ?? ""} enterprise customers interview`,
-    ];
-    const runs = await Promise.allSettled(queries.map(q => search(q, exaKey, { numResults: 4, type: "auto", startPublishedDate, excludeDomains: ["linkedin.com", "glassdoor.com", "indeed.com"], contents: { text: true } })));
-    const seen = new Set<string>();
-    for (const r of runs) {
-      if (r.status === "rejected") { notes.push(`Company news search failed: ${(r.reason as Error).message.slice(0, 120)}`); continue; }
-      for (const x of r.value) {
-        // The article must really be about the company.
-        if (!x.text || seen.has(x.url) || !`${x.title} ${x.text}`.toLowerCase().includes(app.company.toLowerCase())) continue;
-        seen.add(x.url);
-        const at = Math.max(0, x.text.toLowerCase().indexOf(app.company.toLowerCase()) - 300);
-        news.push({ title: x.title, url: x.url, date: x.publishedDate, text: x.text.slice(at, at + NEWS_CHARS) });
-      }
-    }
-  }
-  return { sources: [...news.slice(0, 6), ...(jd ? [jd] : [])], notes };
+/** The part of a page worth reading: around the company's name, else the start. */
+function excerpt(text: string, company: string): string {
+  const at = text.toLowerCase().indexOf(company.toLowerCase());
+  const from = Math.max(0, at - 500);
+  return text.slice(from, from + PAGE_CHARS);
 }
 
-export async function makeOutreachBrief(userEmail: string, app: Application, exaKey: string | null, providerSettings?: ProviderSettings, opts: { ownProblem?: string; now?: Date } = {}): Promise<OutreachBrief> {
+type Search = typeof exaSearch;
+type Found = { sources: BriefSource[]; notes: string[] };
+
+async function searchAll(queries: { query: string; days: number; aboutCompany: boolean; domains?: string[] }[], company: string, exaKey: string, now: Date, seen: Set<string>, search: Search): Promise<Found> {
+  const notes: string[] = [];
+  const runs = await Promise.allSettled(queries.map(q => search(q.query, exaKey, {
+    numResults: 5, type: "auto", startPublishedDate: new Date(now.getTime() - q.days * 86_400_000).toISOString().slice(0, 10),
+    ...(q.domains ? { includeDomains: q.domains } : { excludeDomains: NEVER }), contents: { text: true },
+  })));
+  const failed = runs.filter(r => r.status === "rejected") as PromiseRejectedResult[];
+  if (failed.length) notes.push(`${failed.length} of ${runs.length} web searches failed: ${(failed[0].reason as Error).message.slice(0, 120)}`);
+  // Round-robin, so every search contributes before any gives a second page.
+  const lists = runs.map((r, i) => (r.status === "fulfilled" ? r.value.filter(x => x.text && (!queries[i].aboutCompany || `${x.title} ${x.text}`.toLowerCase().includes(company.toLowerCase()))) : []));
+  const sources: BriefSource[] = [];
+  for (let k = 0; k < 5; k++) for (const l of lists) {
+    const x = l[k];
+    if (!x || seen.has(x.url)) continue;
+    seen.add(x.url);
+    sources.push({ title: x.title || x.url, url: x.url, date: x.publishedDate, text: excerpt(x.text!, company) });
+  }
+  return { sources, notes };
+}
+
+/** The company's other open postings from the last AI role search: what it is staffing for is evidence too. */
+function otherPostings(userEmail: string, app: Application): BriefSource[] {
+  const s = getUserSingleton<{ roles: { url: string; title: string; company: string }[]; jd: Record<string, string> }>(userEmail, "ai_role_search");
+  return (s?.roles ?? []).filter(r => namesMatch(r.company, app.company) && r.url !== app.sourceUrl && s?.jd[r.url]).slice(0, 3)
+    .map(r => ({ title: `${app.company} job description, ${r.title}`, url: r.url, text: s!.jd[r.url].slice(0, 2_000), isJd: true }));
+}
+
+function domainOf(userEmail: string, company: string): string | null {
+  const t: CompanyTarget | undefined = settingsRepo.getCompanyTargets(userEmail).find(x => namesMatch(x.name, company));
+  return t ? companyDomain(t) : null;
+}
+
+export async function makeOutreachBrief(userEmail: string, app: Application, exaKey: string | null, providerSettings?: ProviderSettings, opts: { ownProblem?: string; now?: Date; search?: Search } = {}): Promise<OutreachBrief> {
   const now = opts.now ?? new Date();
+  const search = opts.search ?? exaSearch;
   const catalog = await getCatalog(userEmail);
   const tools = catalog.tools.filter(t => t.shareable);
   if (!tools.length) throw new Error(`The portfolio could not be read. ${catalog.problems[0] ?? ""}`.trim());
@@ -50,18 +74,56 @@ export async function makeOutreachBrief(userEmail: string, app: Application, exa
   if (opts.ownProblem?.trim()) {
     const own = opts.ownProblem.trim();
     const tool = shortlistTools(tools, own, 1)[0].tool;
-    return { angles: [{ problem: own, whyItMatters: "Your own reading of the company.", quote: own, source: { title: "your own note", url: "" }, tool: toBriefTool(tool), bridge: tool.problem ?? tool.line, adapt: `Your call: say what would change for ${app.company}.` }], chosen: 0, madeAt: now.toISOString(), dropped: 0, notes: [] };
+    return { angles: [{ problem: own, whyItMatters: "Your own reading of the company.", quote: own, source: { title: "your own note", url: "" }, tool: toBriefTool(tool), bridge: tool.problem ?? tool.line, adapt: `Your call: say what would change for ${app.company}.` }], chosen: 0, madeAt: now.toISOString(), dropped: 0, notes: ["Written by you: it was not researched or judged."] };
   }
+  if (!exaKey) throw new Error("Finding a problem worth sending needs web research. Add an Exa key in Settings, Integrations, or write the problem yourself.");
 
-  const { sources, notes } = await companySources(app, exaKey, now);
-  if (!sources.length) throw new Error("There is nothing to read about this company: paste the job description first.");
-  const shortlist = shortlistTools(tools, sources.map(s => s.text).join("\n"), 14).map(m => m.tool);
-  const out = await chatJSON<BriefModelOutput>([{ role: "user", content: briefPrompt(app, sources, shortlist) }], { temperature: 0.3, maxTokens: 2500 }, providerSettings, BriefModelSchema);
-  const brief = verifyAngles(out, sources, shortlist, now);
+  const seen = new Set<string>();
+  const jd: BriefSource[] = app.jdRaw?.trim() ? [{ title: `${app.company} job description, ${app.role}`, url: app.sourceUrl ?? "", text: app.jdRaw.slice(0, 4_000), isJd: true }] : [];
+  const first = await searchAll(researchLenses(app, domainOf(userEmail, app.company)), app.company, exaKey, now, seen, search);
+  const notes = [...first.notes];
+  let sources = [...first.sources.slice(0, MAX_SOURCES), ...jd, ...otherPostings(userEmail, app)];
+  if (!first.sources.length) throw new Error(`The web search found no recent pages about ${app.company}. ${notes[0] ?? ""}`.trim());
+
+  const ask = async (round: 1 | 2, shortlist: CatalogTool[]) => chatJSON<Candidates>([{ role: "user", content: candidatesPrompt(app, sources, shortlist, round) }], { temperature: 0.4, maxTokens: 6_000 }, providerSettings, CandidatesSchema);
+  let shortlist = shortlistTools(tools, sources.map(s => s.text).join("\n"), 16).map(m => m.tool);
+  let out = await ask(1, shortlist);
+  const lookUp = out.lookUp.map(q => q.trim()).filter(Boolean).slice(0, 5);
+  let searches = 8;
+  if (lookUp.length) {
+    searches += lookUp.length;
+    const more = await searchAll(lookUp.map(query => ({ query, days: 700, aboutCompany: false })), app.company, exaKey, now, seen, search);
+    notes.push(...more.notes);
+    if (more.sources.length) {
+      // What the first round leaned on stays; the confirming pages join it.
+      const used = new Set(out.candidates.flatMap(c => c.evidence.map(e => e.source - 1)));
+      const kept = sources.filter((s, i) => used.has(i) || s.isJd);
+      const rest = sources.filter((s, i) => !used.has(i) && !s.isJd);
+      sources = [...kept, ...more.sources.slice(0, 12), ...rest].slice(0, MAX_SOURCES + 4);
+      shortlist = shortlistTools(tools, [...out.candidates.map(c => `${c.problem} ${c.step}`), ...sources.map(s => s.text)].join("\n"), 16).map(m => m.tool);
+      out = await ask(2, shortlist);
+    }
+  }
+  const checked = out.candidates.map(c => checkCandidate(c, sources, shortlist)).filter((c): c is CheckedCandidate => !!c);
+  const judged = checked.length
+    ? await chatJSON<Judged>([{ role: "user", content: judgePrompt(app, checked.map(c => ({ candidate: c.candidate, tool: c.tool, quotes: c.evidence.map(e => e.quote) }))) }], { temperature: 0, maxTokens: 3_000, task: "evaluator" }, providerSettings, JudgeSchema)
+    : null;
+  const brief = decide(checked, judged, now);
   // The same confidentiality substitution every draft gets.
   const clean = (t: string) => screenDraft(t).text;
-  const angles = brief.angles.map(a => ({ ...a, problem: clean(a.problem), whyItMatters: clean(a.whyItMatters), bridge: clean(a.bridge), adapt: clean(a.adapt) }));
-  if (brief.dropped) notes.push(`${brief.dropped} suggested problem${brief.dropped === 1 ? " was" : "s were"} dropped: the quote was not in its source.`);
-  if (!angles.length) notes.push("No problem could be backed by a real quote. Write the problem yourself below, or add an Exa key for company news.");
-  return { ...brief, angles, notes };
+  notes.unshift(`${searches} web searches, ${seen.size} pages, ${out.candidates.length} problems considered, ${brief.angles.length} good enough to send.`);
+  return { ...brief, angles: brief.angles.map(a => ({ ...a, problem: clean(a.problem), whyItMatters: clean(a.whyItMatters), bridge: clean(a.bridge), adapt: clean(a.adapt), ...(a.opening ? { opening: clean(a.opening) } : {}) })), dropped: out.candidates.length - checked.length, notes };
+}
+
+const ClaimsSchema = z.object({ claims: z.array(z.object({ claim: z.string(), support: z.string(), problem: z.string() })) });
+
+/** What a message says that the facts do not: figures by code, claims by a second reader whose quotes are checked by code. */
+export async function checkClaims(text: string, facts: string, providerSettings?: ProviderSettings): Promise<string[]> {
+  const numbers = unknownFigures(text, facts).map(n => `The figure ${n} is not in your profile, the tool or the research`);
+  try {
+    const out = await chatJSON<z.infer<typeof ClaimsSchema>>([{ role: "user", content: claimsPrompt(text, facts) }], { temperature: 0, maxTokens: 2_500, task: "evaluator" }, providerSettings, ClaimsSchema);
+    return [...numbers, ...unsupportedClaims(out, facts)];
+  } catch (e) {
+    return [...numbers, `The claim check could not run (${(e as Error).message.slice(0, 100)}): read it against your profile yourself`];
+  }
 }

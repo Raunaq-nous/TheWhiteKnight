@@ -1,4 +1,3 @@
-import { pitchBriefBlock } from "./outreach-brief";
 import { Profile } from "./profile";
 import { Application } from "./store";
 import { ResumeArchetype, RESUME_SPECS } from "./resume-archetype";
@@ -600,10 +599,6 @@ ${buildProfileContext(profile)}
 
 ${buildJDContext(app)}
 
-${pitchBriefBlock(app.outreachBrief, app) ? `---
-
-${pitchBriefBlock(app.outreachBrief, app)}
-` : ""}
 ${researchContext ? `---
 
 RECENT COMPANY RESEARCH (use this to be specific):

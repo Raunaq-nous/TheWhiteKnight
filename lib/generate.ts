@@ -12,7 +12,7 @@ import type { GenerationAction, SkillGapResult, ContactProfile } from "./prompts
 
 // A cover letter or outreach draft with the fresh-context evaluator's
 // verdict (never just the text: a FAIL must reach the user).
-export type EvaluatedText = { content: string; evaluation: ArtifactEvaluation | null };
+export type EvaluatedText = { content: string; evaluation: ArtifactEvaluation | null; /** Claims nothing in the profile or research supports. */ toCheck?: string[] };
 
 async function callGenerate<T = any>(action: GenerationAction, profile: Profile, app: Application, target?: ContactProfile, researchContext?: string, extra?: Record<string, unknown>): Promise<T> {
   const settings = getModelSettings();

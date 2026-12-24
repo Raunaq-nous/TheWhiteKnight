@@ -70,7 +70,7 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
     finally { setLoading(false); }
   };
 
-  const saveAndDraft = async (c: ContactCard, action: "dm" | "referral" | "outreach" | "ceo-email", as: SearchType = searchType, forApp: Application = app): Promise<string | null> => {
+  const saveAndDraft = async (c: ContactCard, action: "dm" | "referral" | "outreach" | "ceo-email", as: SearchType = searchType, forApp: Application = app): Promise<{ text: string; toCheck: string[] } | null> => {
     const target: ContactProfile = {
       name: c.name,
       title: c.title,
@@ -99,23 +99,24 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
     try {
       let content = "";
       let evaluation: ArtifactEvaluation | null = null;
+      let toCheck: string[] | undefined;
       if (action === "dm") {
-        ({ content, evaluation } = await generateLinkedInDM(profile, forApp, target));
+        ({ content, evaluation, toCheck } = await generateLinkedInDM(profile, forApp, target));
         queueDM(app.slug, app.company, app.role, content, { name: c.name, linkedinUrl: c.linkedinUrl, contactId: stored.id });
       } else if (action === "referral") {
-        ({ content, evaluation } = await generateReferralDM(profile, forApp, target));
+        ({ content, evaluation, toCheck } = await generateReferralDM(profile, forApp, target));
         queueReferralDM(app.slug, app.company, app.role, content, { name: c.name, linkedinUrl: c.linkedinUrl, contactId: stored.id });
       } else if (action === "outreach") {
-        ({ content, evaluation } = await generateHMOutreach(profile, forApp, target));
+        ({ content, evaluation, toCheck } = await generateHMOutreach(profile, forApp, target));
         queueOutreach(app.slug, app.company, app.role, content, { name: c.name, email: c.email, linkedinUrl: c.linkedinUrl, contactId: stored.id });
       } else if (action === "ceo-email") {
-        ({ content, evaluation } = await generateCEOColdEmail(profile, forApp, target));
+        ({ content, evaluation, toCheck } = await generateCEOColdEmail(profile, forApp, target));
         queueCEOEmail(app.slug, app.company, app.role, content, { name: c.name, email: c.email, linkedinUrl: c.linkedinUrl, contactId: stored.id });
       }
       setLastEvaluation(evaluation);
       const kind: Record<string, EvaluatedKind> = { dm: "linkedin-dm", referral: "referral-dm", outreach: "outreach-hm", "ceo-email": "ceo-cold-email" };
       if (evaluation && kind[action]) updateApplication(app.id, { evaluations: { ...(app.evaluations ?? {}), [kind[action]]: evaluation } });
-      return content;
+      return { text: content, toCheck: toCheck ?? [] };
     } catch (e: any) {
       setError(`Draft failed: ${e.message}`);
       return null;

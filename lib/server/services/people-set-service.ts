@@ -29,13 +29,17 @@ export async function buildPeopleSet(app: Application, profile: Profile, saved: 
   if (exa.key) {
     const g = sharedGround(profile);
     const queries = [
-      `${titles.slice(0, 4).join(" or ")} at ${app.company}${place ? ` ${place}` : ""}`,
-      `${app.role} at ${app.company}${place ? ` ${place}` : ""}`,
-      ...g.employers.slice(0, 4).map(e => `works at ${app.company}, previously worked at ${e}`),
+      // Hiring managers first: by title near the job, by title anywhere, and whoever runs the region.
+      `${titles.slice(0, 3).join(" or ")} at ${app.company}${place ? `, ${place}` : ""}`,
+      `${titles.slice(0, 5).join(" or ")} at ${app.company}`,
+      `General manager, country head or regional lead at ${app.company}${place ? `, ${place}` : ""}`,
+      `Founder or CEO of ${app.company}`,
+      `${app.role} at ${app.company}${place ? `, ${place}` : ""}`,
+      ...g.employers.slice(0, 3).map(e => `works at ${app.company}, previously at ${e}`),
       ...g.schools.slice(0, 2).map(s => `works at ${app.company}, studied at ${s}`),
     ];
     for (const q of queries) jobs.push(run("exa", async () => {
-      const found: ExaResult[] = await deps.exa(`LinkedIn profile: ${q}`, exa.key!, { numResults: 8, includeDomains: ["linkedin.com"], category: "linkedin profile", type: "neural", contents: { text: true, highlights: { numSentences: 2 } } });
+      const found: ExaResult[] = await deps.exa(q, exa.key!, { numResults: 10, category: "people", type: "auto", contents: { text: true } });
       return found.flatMap(r => { const c = parseExaProfile(r, app.company); return c ? [{ ...c, text: r.text?.slice(0, 6_000) }] : []; });
     }));
   }

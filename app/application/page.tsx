@@ -13,6 +13,7 @@ import { generateTailoredResume, refineResume, generateCoverLetter, generateExec
 import { queueDM, queueOutreach, queueCEOEmail, scheduleFollowUp } from "../../lib/notifications";
 import { ContactsPanel } from "../contacts-panel";
 import { fetchOutreachBrief } from "../../lib/outreach-client";
+import { briefIsCurrent } from "../../lib/outreach-brief";
 import { FormQASection } from "../form-qa-section";
 import { ProfileEnrichmentBanner, ProfileSuggestion } from "../profile-enrichment-banner";
 import { ResumeContent } from "../../lib/resume-schema";
@@ -281,52 +282,31 @@ function ApplicationDetail() {
       } else {
         let content = "";
         let evaluation: ArtifactEvaluation | null = null;
+        // Pitches and messages rest on a researched problem. When none is good enough, say so instead of writing something generic.
+        const withBrief = async (): Promise<Application> => {
+          if (briefIsCurrent(app.outreachBrief)) return app;
+          setResearchingPitch(true);
+          try {
+            const outreachBrief = await fetchOutreachBrief(app);
+            setApp(prev => prev ? { ...prev, outreachBrief } : prev);
+            updateApplication(app.id, { outreachBrief });
+            if (!outreachBrief.angles.length) throw new Error(`Nothing worth sending was found at ${app.company}, so nothing was written. ${outreachBrief.notes[0] ?? ""} Open Contacts to see what was considered, or write the problem yourself there.`);
+            return { ...app, outreachBrief };
+          } finally { setResearchingPitch(false); }
+        };
         if (action === "cover-letter") ({ content, evaluation } = await generateCoverLetter(profile, app));
         else if (action === "executive-summary") content = await generateExecutiveSummary(profile, app);
         else if (action === "problem-solver") {
-          setResearchingPitch(true);
-          let researchContext: string | undefined;
-          try {
-            // The server reads the Exa key; with none configured it returns no research.
-            {
-              const rRes = await fetch("/api/research-company", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ company: app.company, role: app.role, sector: app.sector }),
-              });
-              if (rRes.ok) {
-                const rData = await rRes.json();
-                researchContext = rData.research || undefined;
-              }
-            }
-          } catch {
-            // research failed — proceed without it
-          } finally {
-            setResearchingPitch(false);
-          }
-          // The pitch rests on a sourced problem and the portfolio tool that goes at it.
-          let pitchApp = app;
-          if (!app.outreachBrief?.angles.length) {
-            setResearchingPitch(true);
-            try {
-              const outreachBrief = await fetchOutreachBrief(app);
-              if (outreachBrief.angles.length) {
-                pitchApp = { ...app, outreachBrief };
-                setApp(prev => prev ? { ...prev, outreachBrief } : prev);
-                updateApplication(app.id, { outreachBrief });
-              }
-            } catch { /* the pitch still works from the research above */ } finally { setResearchingPitch(false); }
-          }
-          content = await generateProblemSolverPitch(profile, pitchApp, researchContext);
+          content = await generateProblemSolverPitch(profile, await withBrief());
         }
         else if (action === "outreach-hm") {
-          ({ content, evaluation } = await generateHMOutreach(profile, app));
+          ({ content, evaluation } = await generateHMOutreach(profile, await withBrief()));
           queueOutreach(app.slug, app.company, app.role, content);
         } else if (action === "linkedin-dm") {
-          ({ content, evaluation } = await generateLinkedInDM(profile, app));
+          ({ content, evaluation } = await generateLinkedInDM(profile, await withBrief()));
           queueDM(app.slug, app.company, app.role, content);
         } else if (action === "ceo-cold-email") {
-          ({ content, evaluation } = await generateCEOColdEmail(profile, app));
+          ({ content, evaluation } = await generateCEOColdEmail(profile, await withBrief()));
           queueCEOEmail(app.slug, app.company, app.role, content);
         }
         setSkillGap(null);
@@ -899,7 +879,7 @@ window.addEventListener('load', function() {
                 {generating === "executive-summary" ? "GENERATING..." : "EXECUTIVE SUMMARY"}
               </button>
               <button className="btn" style={{ borderColor: "var(--accent)", color: "var(--accent)" }} onClick={() => handleGenerate("problem-solver")} disabled={!!generating}>
-                {generating === "problem-solver" ? (researchingPitch ? "RESEARCHING..." : "GENERATING...") : "PROBLEM SOLVER PITCH"}
+                {generating === "problem-solver" ? (researchingPitch ? "RESEARCHING..." : "GENERATING...") : "FOUNDER PITCH"}
               </button>
               <button className="btn" onClick={() => handleGenerate("skill-gap")} disabled={!!generating}>
                 {generating === "skill-gap" ? "ANALYZING..." : "SKILL GAP"}
@@ -953,7 +933,7 @@ window.addEventListener('load', function() {
                   {aiOutput.action === "resume" && "TAILORED RESUME"}
                   {aiOutput.action === "cover-letter" && "COVER LETTER"}
                   {aiOutput.action === "executive-summary" && "EXECUTIVE SUMMARY"}
-                  {aiOutput.action === "problem-solver" && "PROBLEM SOLVER PITCH"}
+                  {aiOutput.action === "problem-solver" && "FOUNDER PITCH"}
                   {aiOutput.action === "outreach-hm" && "OUTREACH EMAIL — HIRING MANAGER"}
                   {aiOutput.action === "linkedin-dm" && "LINKEDIN DM"}
                   {aiOutput.action === "ceo-cold-email" && "CEO COLD EMAIL"}

@@ -5,7 +5,8 @@ import { SkillGapResultSchema } from "../../../lib/schemas";
 import { ResumeContentSchema, ResumeContent } from "../../../lib/resume-schema";
 import type { ResumeArchetype } from "../../../lib/resume-archetype";
 import { generateEvaluatedResume, refineResumeContent } from "../../../lib/server/services/resume-generation-service";
-import { generateEvaluatedDraft, draftPlaybookRules } from "../../../lib/server/services/draft-service";
+import { generateEvaluatedDraft, draftPlaybookRules, draftPromptFor } from "../../../lib/server/services/draft-service";
+import { outreachProfile } from "../../../lib/outreach-profile";
 import { screenDraft } from "../../../lib/server/draft-confidentiality";
 import { playbookForGeneration } from "../../../lib/server/services/playbook-service";
 import { getSession } from "../../../lib/session";
@@ -15,7 +16,6 @@ import {
   ContactProfile,
   coverLetterPrompt,
   executiveSummaryPrompt,
-  problemSolverPrompt,
   skillGapPrompt,
   hmOutreachPrompt,
   hmOutreachPromptWithProfile,
@@ -100,8 +100,8 @@ export async function POST(req: NextRequest) {
 
     // Cover letters and outreach drafts go behind the evaluator gate.
     if ((EVALUATED_DRAFT_KINDS as string[]).includes(action)) {
-      const { text, evaluation, confidentiality } = await generateEvaluatedDraft({ action, profile, app, target, providerSettings, playbook });
-      return NextResponse.json({ content: text, evaluation, confidentiality: { ok: confidentiality.ok, terms: confidentiality.labels } });
+      const { text, evaluation, confidentiality, toCheck } = await generateEvaluatedDraft({ action, profile, app, target, providerSettings, playbook });
+      return NextResponse.json({ content: text, evaluation, toCheck, confidentiality: { ok: confidentiality.ok, terms: confidentiality.labels } });
     }
 
     let prompt = "";
@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
     let maxTokens = 2500;
     if (action === "cover-letter") { prompt = coverLetterPrompt(profile, app); temperature = 0.7; maxTokens = 2000; }
     else if (action === "executive-summary") { prompt = executiveSummaryPrompt(profile, app); temperature = 0.6; maxTokens = 3000; }
-    else if (action === "problem-solver") { prompt = problemSolverPrompt(profile, app, researchContext); temperature = 0.75; maxTokens = 4000; }
+    else if (action === "problem-solver") ({ prompt, temperature, maxTokens } = draftPromptFor({ action, profile, app, researchContext }));
     else if (action === "outreach-hm") {
       prompt = target ? hmOutreachPromptWithProfile(profile, app, target) : hmOutreachPrompt(profile, app);
       temperature = 0.7; maxTokens = 1500;
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "refine requires currentContent and instruction" }, { status: 400 });
       }
       const refineFor = (req.headers.get("x-refine-for") || "document").toString();
-      prompt = refinePrompt(profile, app, refineFor, currentContent, instruction);
+      prompt = refinePrompt(["outreach-hm", "linkedin-dm", "referral-dm", "ceo-cold-email", "problem-solver"].includes(refineFor) ? outreachProfile(profile) : profile, app, refineFor, currentContent, instruction);
       // Use the same maxTokens as the source action so the refined version doesn't get truncated
       const tokenBudget: Record<string, number> = {
         "cover-letter": 2000, "executive-summary": 3000, "problem-solver": 2500,

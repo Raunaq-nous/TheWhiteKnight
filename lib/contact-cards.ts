@@ -10,6 +10,8 @@ export type ContactCard = {
   source: "exa" | "apollo";
   confidence: "high" | "medium" | "low";
   snippet?: string;
+  /** Employers and schools in the person's public profile, when the search returned them. */
+  history?: { employers: string[]; schools: string[] };
 };
 
 function normalizeCompany(s: string): string {
@@ -28,7 +30,25 @@ export function companyMatches(found: string, target: string): boolean {
   return n === t || n.includes(t) || t.includes(n);
 }
 
+/** A person with a structured history: kept only when a job at the company has no end date. */
+function fromHistory(result: any, company: string): ContactCard | null | undefined {
+  const p = (Array.isArray(result.entities) ? result.entities : []).find((e: any) => e?.type === "person")?.properties;
+  const work: any[] = Array.isArray(p?.workHistory) ? p.workHistory : [];
+  if (!work.length) return undefined;
+  const now = work.find(w => !w?.dates?.to && companyMatches(w?.company?.name ?? "", company));
+  const name = (p.name ?? String(result.title ?? "").split(/\s+[-–—|]\s+/)[0] ?? "").trim();
+  if (!now || !name) return null;
+  const names = (xs: any[], f: (x: any) => unknown) => [...new Set(xs.map(f).filter((x): x is string => typeof x === "string" && !!x.trim()).map(x => x.trim()))];
+  return {
+    name, title: now.title?.trim() || undefined, company, linkedinUrl: result.url,
+    location: p.location ?? now.location ?? undefined, source: "exa", confidence: "high",
+    history: { employers: names(work, w => w?.company?.name), schools: names(p.educationHistory ?? [], e => e?.institution?.name) },
+  };
+}
+
 export function parseExaProfile(result: any, company: string): ContactCard | null {
+  const structured = fromHistory(result, company);
+  if (structured !== undefined) return structured;
   // LinkedIn title format: "First Last - Title at Company | LinkedIn"
   const title = result.title ?? "";
   const dashSplit = title.split(/\s+[-–—|]\s+/);

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { managerTitles, manualPeopleSearches, rankPeople, type FoundPerson } from "../people-set";
 import { buildPeopleSet } from "../server/services/people-set-service";
+import { parseExaProfile } from "../contact-cards";
 import { getSeedProfile, type Profile } from "../profile";
 import type { Application } from "../store";
 
@@ -21,9 +22,12 @@ describe("people for a job", () => {
     p("Test Person", "Deployment Strategist"),
     p("Peer One", "Deployment Strategist"),
   ], ctx);
-  it("picks who would run the team, not the CEO", () => expect(set.hiringManager?.name).toBe("Boss Lady"));
-  it("puts shared background first, with a checkable reason, at most three", () => {
-    expect(set.referrals.map(r => r.name)).toEqual(["Old Colleague", "School Mate", "Peer One"]);
+  it("picks who would run the team; the CEO is kept apart for a founder pitch", () => {
+    expect(set.hiringManager?.name).toBe("Boss Lady");
+    expect(set.founders?.map(f => f.name)).toEqual(["Big Chief"]);
+  });
+  it("puts shared background first, with a checkable reason, at most two", () => {
+    expect(set.referrals.map(r => r.name)).toEqual(["Old Colleague", "School Mate"]);
     expect(set.referrals[0].connection).toBe("both worked at Aranca");
     expect(set.referrals[1].reasons).toContain("both studied at Manipal Institute of Technology");
   });
@@ -32,13 +36,25 @@ describe("people for a job", () => {
     for (const n of ["Test Person", "Rec Ruiter", "Peer Two"]) expect(names).not.toContain(n);
   });
   it("does not send raw profile text to the browser", () => expect(JSON.stringify(set)).not.toContain("2019 to 2022"));
-  it("says so when there are too few, or when a contact shares the current employer", () => {
-    expect(rankPeople([], ctx).notes.join()).toMatch(/Only 0 likely referrals/);
-    expect(rankPeople([p("A B", "Deployment Strategist", { text: "Northwind" })], ctx).notes.join()).toMatch(/current employer, Northwind/);
+  it("never offers anyone who has worked at the current employer, manager or not", () => {
+    const h = (...employers: string[]) => ({ history: { employers, schools: [] } });
+    const r = rankPeople([
+      p("Ex Boss", "Head of Deployment", h("Acme AI", "Northwind & Company")),
+      p("Ex Peer", "Deployment Strategist", { text: "Northwind, then Aranca" }),
+      p("Clean Boss", "Director of Deployment Strategy", h("Acme AI", "Other Co")),
+    ], ctx);
+    expect(JSON.stringify([r.hiringManager, r.otherManagers, r.referrals])).not.toMatch(/Ex Boss|Ex Peer/);
+    expect(r.hiringManager?.name).toBe("Clean Boss");
+    expect(r.leftOut).toBe(2);
+    expect(r.notes.join()).toMatch(/2 people were left out/);
+  });
+  it("warns when a profile shows no history to check", () => {
+    expect(rankPeople([p("A B", "Head of Deployment")], ctx).notes.join()).toMatch(/look for Northwind/);
   });
   it("builds titles from the role, and LinkedIn searches to open by hand", () => {
     expect(managerTitles("Applied AI Architect")).toContain("Head of Applied AI");
-    expect(decodeURIComponent(manualPeopleSearches("Acme AI", profile)[1].url)).toContain('"Acme AI" "Aranca"');
+    expect(decodeURIComponent(manualPeopleSearches("Acme AI", profile)[0].url)).toContain('"Acme AI" "Aranca"');
+    expect(JSON.stringify(manualPeopleSearches("Acme AI", profile))).not.toContain("Northwind");
   });
 });
 
@@ -54,5 +70,16 @@ describe("the search behind it", () => {
   });
   it("says what is missing when no key is set", async () => {
     await expect(buildPeopleSet(app, profile, {}, { exa: vi.fn() as never, apollo: vi.fn() as never }, {})).rejects.toThrow(/Exa or Apollo key/);
+  });
+});
+
+describe("structured profiles", () => {
+  const person = (work: object[]) => ({ url: "https://linkedin.com/in/x", title: "Ann Ray", entities: [{ type: "person", properties: { name: "Ann Ray", location: "Dubai", workHistory: work, educationHistory: [{ institution: { name: "Some University" } }] } }] });
+  it("reads the real title and history of someone still at the company", () => {
+    expect(parseExaProfile(person([{ title: "Head of Deployment", company: { name: "Acme AI" }, dates: { from: "2024-01", to: null } }, { title: "Analyst", company: { name: "Aranca" }, dates: { from: "2019", to: "2022" } }]), "Acme AI"))
+      .toMatchObject({ name: "Ann Ray", title: "Head of Deployment", location: "Dubai", history: { employers: ["Acme AI", "Aranca"], schools: ["Some University"] } });
+  });
+  it("drops someone who has left", () => {
+    expect(parseExaProfile(person([{ title: "Head", company: { name: "Acme AI" }, dates: { from: "2020", to: "2023" } }, { title: "VP", company: { name: "Else" }, dates: { from: "2023", to: null } }]), "Acme AI")).toBeNull();
   });
 });

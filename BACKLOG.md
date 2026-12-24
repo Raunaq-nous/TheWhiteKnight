@@ -271,3 +271,10 @@ Status: DONE in code. Live model and Exa runs are server checks (SERVER-CHECKS.m
 - P8-4 People and outreach. Per job: likely hiring manager and up to three referrals ranked by shared employer, school, work and place, each with a reason seen in the public profile. A company problem is used only when its quote is found in its source by code. Messages may carry only the allowed links and must carry the video. Drafts only; the person sends.
 - ASSUMPTION: Exa returns enough profile text to see past employers and schools; when it does not, the set says so and gives LinkedIn searches to open by hand.
 - P8-5, from the first server run: "Remote" in the profile matched every country's remote roles ("Remote - US"), and one role posted twice was listed twice. Both fixed; --save now takes one role per company first.
+- P8-6, from the first live outreach run (Mistral) and the person's direction:
+  - People from the CURRENT employer are never offered as contacts, managers included, and outreach and pitches carry neither its name nor the work there (lib/outreach-profile.ts). Hiring managers come first (up to three), then a founder, then up to two referrals through past employers or schools.
+  - Titles were missing because Exa replaced the "linkedin profile" category with "people". The new one returns work history, so a contact is kept only when still at the company.
+  - Problems now come from lib/problem-research.ts: eight searches, up to five more to confirm or kill, then a judge that starts from no on six tests; evidence must include a quote found in a page outside the job description. When nothing passes, nothing is written.
+  - The pitch button is now a one-page founder pitch on one finding, with a demo to build that is never claimed to exist.
+  - Every message is checked against its facts; what is unsupported is listed as "Fix before sending". The live draft had claimed "ten years deploying AI".
+  - ASSUMPTION: the search lenses come from two companies researched by hand on 2026-12-24.

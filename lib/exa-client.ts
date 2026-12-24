@@ -10,6 +10,18 @@ export type ExaResult = {
   text?: string;
   highlights?: string[];
   score?: number;
+  /** Structured data; a "people" search returns the person's work and education history. */
+  entities?: ExaEntity[];
+};
+
+type ExaDates = { from?: string | null; to?: string | null } | null;
+export type ExaEntity = {
+  type?: string;
+  properties?: {
+    name?: string | null; location?: string | null;
+    workHistory?: { title?: string | null; location?: string | null; dates?: ExaDates; company?: { name?: string | null } | null }[];
+    educationHistory?: { degree?: string | null; dates?: ExaDates; institution?: { name?: string | null } | null }[];
+  };
 };
 
 export type ExaSearchOptions = {
@@ -17,7 +29,7 @@ export type ExaSearchOptions = {
   includeDomains?: string[];
   excludeDomains?: string[];
   startPublishedDate?: string;
-  category?: "company" | "research paper" | "news" | "linkedin profile" | "github" | "tweet" | "movie" | "song" | "personal site" | "pdf";
+  category?: "company" | "research paper" | "news" | "people" | "github" | "tweet" | "movie" | "song" | "personal site" | "pdf";
   type?: "neural" | "keyword" | "auto";
   contents?: { text?: boolean; highlights?: boolean | { numSentences?: number; query?: string } };
 };
@@ -70,12 +82,12 @@ export async function exaPeopleSearch(
 ): Promise<ExaResult[]> {
   const titleQuery = titleKeywords.join(" OR ");
   const locClause = location ? ` ${location}` : "";
-  const query = `LinkedIn profile of ${titleQuery} at ${company}${locClause}`;
+  const query = `${titleQuery} currently at ${company}${locClause}`;
   return exaSearch(query, apiKey, {
     numResults,
-    includeDomains: ["linkedin.com"],
-    category: "linkedin profile",
-    type: "neural",
+    // "people" replaced "linkedin profile" (which no longer returns titles or history).
+    category: "people",
+    type: "auto",
   });
 }
 
