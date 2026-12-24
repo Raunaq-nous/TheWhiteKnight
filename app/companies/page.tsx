@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { Header, Footer } from "../components";
 import { CompanyTarget, Region, Sector, getCompanyTargets, saveCompanyTargets, resetCompanyTargets } from "../../lib/company-targets";
 import { getProfile } from "../../lib/profile";
@@ -136,123 +135,98 @@ export default function CompaniesPage() {
   const enabledCount = targets.filter(t => t.enabled).length;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <>
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
-        <div className="section-header">
-          <span className="section-title">Target companies <span style={{ color: "var(--text-tertiary)", fontWeight: "normal" }}>{enabledCount}/{targets.length} active</span></span>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="btn btn-primary" onClick={runDiscover} disabled={discovering}>
-              {discovering ? "Discovering..." : "✨ Discover for me"}
-            </button>
-            <button className="btn" onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "+ Add"}</button>
-            <button className="btn" onClick={handleReset}>Reset</button>
-            <Link href="/" className="btn" style={{ textDecoration: "none" }}>Back</Link>
+      <main className="page stack">
+        <div className="line apart">
+          <h2>{enabledCount} of {targets.length} switched on</h2>
+          <div className="line">
+            <select value={discoverRegion} onChange={e => setDiscoverRegion(e.target.value as any)} aria-label="Where to suggest companies" style={{ width: "auto" }}>
+              <option value="auto">Suggest anywhere</option>
+              {Object.entries(REGION_LABELS).map(([k, v]) => <option key={k} value={k}>Suggest in {v}</option>)}
+            </select>
+            <button className="btn main" onClick={runDiscover} disabled={discovering}>{discovering ? "Looking..." : "Suggest companies for me"}</button>
+            <button className="btn" onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "Add one"}</button>
+            <button className="btn" onClick={handleReset}>Reset the list</button>
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap", alignItems: "center" }}>
-          <select value={regionFilter} onChange={e => setRegionFilter(e.target.value as any)} style={selectStyle}>
-            <option value="all">All Regions</option>
-            {Object.entries(REGION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-          <select value={sectorFilter} onChange={e => setSectorFilter(e.target.value as any)} style={selectStyle}>
-            <option value="all">All Sectors</option>
-            {Object.entries(SECTOR_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.875rem", color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>
-            <input type="checkbox" checked={showOnlyEnabled} onChange={e => setShowOnlyEnabled(e.target.checked)} /> Enabled only
-          </label>
-        </div>
-
-        {discoverError && (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--error)", color: "var(--error)", borderRadius: "var(--radius)", padding: 12, marginBottom: 16, fontSize: "0.9375rem", fontFamily: "var(--font-mono)" }}>
-            {discoverError}
-          </div>
-        )}
+        {discoverError && <p className="say bad" role="alert">{discoverError}</p>}
 
         {discovered.length > 0 && (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 16, marginBottom: 16 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-              <div className="label" style={{ color: "var(--accent)" }}>AI suggestions: {discovered.filter(d => d.selected).length}/{discovered.length} selected</div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn" style={{ fontSize: "0.8125rem" }} onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: true })))}>All</button>
-                <button className="btn" style={{ fontSize: "0.8125rem" }} onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: false })))}>None</button>
-                <button className="btn btn-primary" onClick={addDiscovered}>Add selected</button>
-                <button className="btn" onClick={() => setDiscovered([])}>Dismiss</button>
+          <section className="panel pad on stack">
+            <div className="line apart">
+              <h2>Suggested for you, {discovered.filter(d => d.selected).length} of {discovered.length} selected</h2>
+              <div className="line">
+                <button className="btn small" onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: true })))}>All</button>
+                <button className="btn small" onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: false })))}>None</button>
+                <button className="btn small" onClick={() => setDiscovered([])}>Dismiss</button>
+                <button className="btn main" onClick={addDiscovered}>Add selected</button>
               </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 8, maxHeight: 480, overflowY: "auto" }}>
+            <div className="cards scroll">
               {discovered.map((d, i) => (
-                <label key={`${d.name}-${i}`} style={{ background: "var(--bg)", border: `1px solid ${d.selected ? "var(--accent)" : "var(--border-light)"}`, borderRadius: "var(--radius)", padding: 12, cursor: "pointer", display: "block" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
-                    <span style={{ fontSize: "1rem", color: "var(--text-primary)", fontWeight: 500, flex: 1, minWidth: 0, wordBreak: "break-word" }}>{d.name}</span>
-                    <input type="checkbox" checked={d.selected} onChange={() => toggleDiscovered(i)} />
-                  </div>
-                  <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginTop: 4 }}>
-                    {d.sector} · {d.seniorityFit} · {d.region?.join(", ")}
-                  </div>
-                  <div style={{ fontSize: "0.875rem", color: "var(--text-secondary)", marginTop: 6, lineHeight: 1.45 }}>{d.rationale}</div>
-                  <div style={{ fontSize: "0.8125rem", color: "var(--accent)", marginTop: 6, fontFamily: "var(--font-mono)", wordBreak: "break-all" }}>{d.careersUrl}</div>
+                <label key={`${d.name}-${i}`} className="well stack tight" style={{ cursor: "pointer" }}>
+                  <span className="line apart start"><h3>{d.name}</h3><input type="checkbox" checked={d.selected} onChange={() => toggleDiscovered(i)} /></span>
+                  <small>{[d.sector, d.seniorityFit, d.region?.join(", ")].filter(Boolean).join(", ")}</small>
+                  <span>{d.rationale}</span>
+                  <small style={{ wordBreak: "break-all" }}>{d.careersUrl}</small>
                 </label>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
         {adding && (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 12 }}>Add company</div>
-            <div className="add-company-grid">
-              <input placeholder="Company name *" value={draft.name ?? ""} onChange={e => setDraft({ ...draft, name: e.target.value })} style={inputStyle} />
-              <input placeholder="Careers URL *" value={draft.careersUrl ?? ""} onChange={e => setDraft({ ...draft, careersUrl: e.target.value })} style={inputStyle} />
-              <select value={draft.sector} onChange={e => setDraft({ ...draft, sector: e.target.value as Sector })} style={inputStyle}>
-                {Object.entries(SECTOR_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-              <select value={draft.ats} onChange={e => setDraft({ ...draft, ats: e.target.value as any })} style={inputStyle}>
-                <option value="custom">Custom site</option>
-                <option value="greenhouse">Greenhouse</option>
-                <option value="ashby">Ashby</option>
-                <option value="lever">Lever</option>
-                <option value="workday">Workday</option>
-                <option value="smartrecruiters">SmartRecruiters</option>
-              </select>
-              <input placeholder="ATS tenant slug (optional)" value={draft.atsTenant ?? ""} onChange={e => setDraft({ ...draft, atsTenant: e.target.value })} style={inputStyle} />
-              <select value={draft.region?.[0] ?? "global"} onChange={e => setDraft({ ...draft, region: [e.target.value as Region] })} style={inputStyle}>
-                {Object.entries(REGION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+          <section className="panel pad on stack">
+            <h2>Add a company</h2>
+            <div className="three">
+              <label className="field"><span>Company name</span><input value={draft.name ?? ""} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
+              <label className="field"><span>Careers page</span><input value={draft.careersUrl ?? ""} onChange={e => setDraft({ ...draft, careersUrl: e.target.value })} placeholder="https://" /></label>
+              <label className="field"><span>Sector</span><select value={draft.sector} onChange={e => setDraft({ ...draft, sector: e.target.value as Sector })}>{Object.entries(SECTOR_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+              <label className="field"><span>Jobs run on <small>(ATS)</small></span>
+                <select value={draft.ats} onChange={e => setDraft({ ...draft, ats: e.target.value as any })}>
+                  <option value="custom">Custom site</option>
+                  <option value="greenhouse">Greenhouse</option>
+                  <option value="ashby">Ashby</option>
+                  <option value="lever">Lever</option>
+                  <option value="workday">Workday</option>
+                  <option value="smartrecruiters">SmartRecruiters</option>
+                </select>
+              </label>
+              <label className="field"><span>ATS tenant slug <small>(optional)</small></span><input value={draft.atsTenant ?? ""} onChange={e => setDraft({ ...draft, atsTenant: e.target.value })} /></label>
+              <label className="field"><span>Region</span><select value={draft.region?.[0] ?? "global"} onChange={e => setDraft({ ...draft, region: [e.target.value as Region] })}>{Object.entries(REGION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             </div>
-            <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={handleAdd} disabled={!draft.name || !draft.careersUrl}>Save</button>
-          </div>
+            <p><button className="btn main" onClick={handleAdd} disabled={!draft.name || !draft.careersUrl}>Save</button></p>
+          </section>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 8 }}>
+        <div className="line">
+          <select value={regionFilter} onChange={e => setRegionFilter(e.target.value as any)} aria-label="Region" style={{ width: "auto" }}>
+            <option value="all">All regions</option>
+            {Object.entries(REGION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <select value={sectorFilter} onChange={e => setSectorFilter(e.target.value as any)} aria-label="Sector" style={{ width: "auto" }}>
+            <option value="all">All sectors</option>
+            {Object.entries(SECTOR_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <label className="check"><input type="checkbox" checked={showOnlyEnabled} onChange={e => setShowOnlyEnabled(e.target.checked)} />Only the ones switched on</label>
+        </div>
+
+        <div className="cards">
           {filtered.map(t => (
-            <div key={t.id} style={{ background: "var(--surface)", border: `1px solid ${t.enabled ? "var(--border)" : "var(--border-light)"}`, borderRadius: "var(--radius)", padding: 12, opacity: t.enabled ? 1 : 0.55 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-                <span style={{ fontSize: "0.9375rem", color: "var(--text-primary)", fontWeight: 500 }}>{t.name}</span>
-                <input type="checkbox" checked={t.enabled} onChange={() => toggle(t.id)} />
+            <article key={t.id} className={`panel stack tight${t.enabled ? "" : " off"}`}>
+              <label className="line apart start" style={{ cursor: "pointer" }}><h3>{t.name}</h3><input type="checkbox" checked={t.enabled} onChange={() => toggle(t.id)} aria-label={`Search ${t.name}`} /></label>
+              <p>{SECTOR_LABELS[t.sector]}<br /><small>{t.region.map(r => REGION_LABELS[r]).join(", ")}</small></p>
+              <div className="line apart">
+                <span className="tag">{t.ats}{t.atsTenant ? `: ${t.atsTenant}` : ""}</span>
+                <span className="line"><a href={t.careersUrl} target="_blank" rel="noopener noreferrer">Visit</a><button className="btn small plain" onClick={() => remove(t.id)} aria-label={`Remove ${t.name}`}>Remove</button></span>
               </div>
-              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 4 }}>
-                <span style={tagStyle("var(--accent)")}>{SECTOR_LABELS[t.sector]}</span>
-                <span style={tagStyle("var(--text-tertiary)")}>{t.ats}{t.atsTenant ? `:${t.atsTenant}` : ""}</span>
-              </div>
-              <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 4 }}>
-                {t.region.map(r => REGION_LABELS[r]).join(" · ")}
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <a href={t.careersUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", minHeight: 32, lineHeight: "32px", fontSize: "0.8125rem", color: "var(--accent)", textDecoration: "none", fontFamily: "var(--font-mono)" }}>Visit →</a>
-                <button onClick={() => remove(t.id)} style={{ display: "inline-block", minHeight: 32, lineHeight: "32px", background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.8125rem", fontFamily: "var(--font-mono)" }}>Remove</button>
-              </div>
-            </div>
+            </article>
           ))}
         </div>
       </main>
       <Footer />
-    </div>
+    </>
   );
 }
-
-const inputStyle: React.CSSProperties = { padding: "8px 10px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.875rem", borderRadius: "var(--radius)" };
-const selectStyle: React.CSSProperties = { ...inputStyle, padding: "6px 10px" };
-const tagStyle = (color: string): React.CSSProperties => ({ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color, border: `1px solid ${color}`, padding: "1px 5px", borderRadius: 10 });

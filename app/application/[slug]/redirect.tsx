@@ -10,8 +10,8 @@ export default function SlugRedirect({ slug }: { slug: string }) {
   }, [slug, router]);
 
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", fontFamily: "var(--font-mono)", color: "var(--text-tertiary)", fontSize: "1rem" }}>
+    <main className="page">
       Redirecting...
-    </div>
+    </main>
   );
 }

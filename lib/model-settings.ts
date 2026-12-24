@@ -13,7 +13,7 @@ export const MODEL_OPTIONS = [
     label: "DeepSeek V4 Pro",
     sublabel: "Together AI",
     description: "Best open-source model for reasoning and agentic tasks. 1T param MoE, 128K context.",
-    pricing: "Included — no key needed",
+    pricing: "Included, no key needed",
     requiresKey: false,
   },
   {

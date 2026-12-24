@@ -1,4 +1,4 @@
-import { Header, Footer } from "../components";
+import { Header, Footer, Hold } from "../components";
 
 const buckets = [
   { name: "MBB Strategy", titles: "Project Leader, Engagement Manager, Associate Partner", seniority: "Senior+", geo: "India, Middle East", sectors: "Consulting", count: 3 },
@@ -24,83 +24,49 @@ const portals = [
   { name: "Ashby", url: "ashbyhq.com", status: "configured", lastScan: "never" },
 ];
 
+const NAMES: Record<string, string> = { name: "Name", email: "Email", phone: "Phone", location: "Location", linkedin: "LinkedIn", portfolio: "Portfolio", github: "GitHub" };
+
 export default function ConfigPage() {
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <>
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
-        <div className="section-header">
-          <span className="section-title">Configuration</span>
-          <span className="label">User layer</span>
-        </div>
-
-        <div className="config-grid">
-          {/* Profile */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-            <div className="label" style={{ marginBottom: 16 }}>Profile</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {Object.entries(profile).map(([key, val]) => (
-                <div key={key}>
-                  <div className="label" style={{ fontSize: "0.8125rem", marginBottom: 2 }}>{({ name: "Name", email: "Email", phone: "Phone", location: "Location", linkedin: "LinkedIn", portfolio: "Portfolio", github: "GitHub" } as Record<string, string>)[key] ?? key}</div>
-                  <div className="mono" style={{ fontSize: "0.9375rem" }}>{val}</div>
-                </div>
-              ))}
-            </div>
+      <main className="page stack wide">
+        <section className="stack">
+          <div><h2>The kinds of job it looks for</h2><p style={{ marginTop: 8 }}>{buckets.length} set up. Each job you add is put in the kind it fits best.</p></div>
+          <div className="cards">
+            {buckets.map((b, i) => (
+              <article key={b.name} className="panel stack tight">
+                <div className="line apart start"><h3>{b.name}</h3><Hold paint={["yellow", "blue", "pink", "mint"][i % 4]} shape={i + 1} w={58} h={46} /></div>
+                <dl className="about">
+                  {[["Titles", b.titles], ["Seniority", b.seniority], ["Places", b.geo], ["Sectors", b.sectors]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                </dl>
+                <p className="fine">{b.count} {b.count === 1 ? "application" : "applications"}</p>
+              </article>
+            ))}
           </div>
-
-          {/* Portals */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-            <div className="label" style={{ marginBottom: 16 }}>Job portals</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        </section>
+        <div className="two">
+          <section className="panel pad">
+            <h2>The job sites it reads</h2>
+            <ul className="rows" style={{ marginTop: 20 }}>
               {portals.map(p => (
-                <div key={p.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border-light)" }}>
-                  <div>
-                    <div className="mono" style={{ fontSize: "0.9375rem" }}>{p.name}</div>
-                    <div className="label" style={{ fontSize: "0.8125rem" }}>{p.url}</div>
-                  </div>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <span className="label" style={{ fontSize: "0.8125rem" }}>Scan: {p.lastScan}</span>
-                    <span className={`pill ${p.status === "active" ? "pill-offer" : "pill-sourced"}`}>
-                      {p.status}
-                    </span>
-                  </div>
-                </div>
+                <li key={p.name} style={{ alignItems: "center" }}>
+                  <div className="grow"><h3>{p.name}</h3><small>{p.url}</small></div>
+                  <small>Last read: {p.lastScan}</small>
+                  <span className={`tag ${p.status === "active" ? "is-good" : ""}`}>{p.status}</span>
+                </li>
               ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Target role buckets */}
-        <div className="section-header">
-          <span className="section-title">Target role buckets</span>
-          <span className="label">{buckets.length} configured</span>
-        </div>
-
-        <div className="config-grid">
-          {buckets.map(b => (
-            <div key={b.name} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <span className="mono" style={{ fontWeight: 500 }}>{b.name}</span>
-                <span className="column-count">{b.count} apps</span>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {[
-                  ["Titles", b.titles],
-                  ["Seniority", b.seniority],
-                  ["Geo", b.geo],
-                  ["Sectors", b.sectors],
-                ].map(([label, value]) => (
-                  <div key={label as string}>
-                    <span className="label" style={{ fontSize: "0.8125rem" }}>{label}: </span>
-                    <span style={{ fontSize: "0.9375rem", color: "var(--text-secondary)" }}>{value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+            </ul>
+          </section>
+          <section className="panel pad">
+            <h2>Who it is for</h2>
+            <dl className="about" style={{ marginTop: 20 }}>
+              {Object.entries(profile).map(([key, val]) => <div key={key}><dt>{NAMES[key] ?? key}</dt><dd>{val}</dd></div>)}
+            </dl>
+          </section>
         </div>
       </main>
       <Footer />
-    </div>
+    </>
   );
 }

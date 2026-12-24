@@ -3,6 +3,9 @@ import { verifySession, COOKIE_NAME } from "./lib/session";
 
 const PUBLIC_PATHS = ["/login", "/register", "/onboard", "/admin/setup", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/admin/setup"];
 
+// Pictures and icons the sign-in and first-visit pages need. Nothing here is personal.
+const PUBLIC_FILES = /^\/(wall\/[\w-]+\.webp|mark\.svg|manifest\.json|icon-(192|512)\.png)$/;
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -10,7 +13,7 @@ export async function middleware(req: NextRequest) {
   if (PUBLIC_PATHS.some(p => pathname.startsWith(p))) return NextResponse.next();
 
   // Allow static files and Next.js internals
-  if (pathname.startsWith("/_next") || pathname.startsWith("/favicon") || pathname === "/api/health") {
+  if (pathname.startsWith("/_next") || pathname.startsWith("/favicon") || PUBLIC_FILES.test(pathname) || pathname === "/api/health") {
     return NextResponse.next();
   }
 

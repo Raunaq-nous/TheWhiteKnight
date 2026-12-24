@@ -1,9 +1,34 @@
-# TheWhiteKnight
+# Career Operating System
 
-## The front end: Next Move
+One place to find a job that fits, prepare for it, and see how near you are to an offer.
 
-`studio/` is a new, plain-files interface called Next Move: every job is a stone in still water, and the nearer it is, the more
-of it you can already do. Run `python3 -m http.server` in this folder and open `studio/`. `node studio/check.mjs` tests its
-rules. There is a short film in `studio/film/film.mp4`. The people, jobs and places in it are invented; it reads nothing from
-`persona/`, `config/` or `applications/`. The app itself (`app/`) now uses the same
-look: the water is its home page, and the menu asks four questions. What it does is unchanged. Earlier screens are on the `classic-ui` branch.
+## How it looks, and why
+
+Every screen is one climbing wall. Each job you save is a hold on it.
+
+| You see | It means |
+| --- | --- |
+| Colour | How far you have got: white found, yellow looked at, blue applied, pink interview, green offer, grey they said no |
+| Size | How well the job fits you |
+| Height | How near you are to an offer |
+
+There are four places. **The wall** shows every job and what needs you now. **Find jobs** adds one posting, searches many, or picks
+companies. **People** keeps who can help. **You** holds what you have done, what to learn and the settings. Drafts wait in the inbox
+until you press send.
+
+- Design file: [Career Operating System in Figma](https://www.figma.com/design/mEjfaIMvgUX5X9UT0fZZSN). The holds, objects, walls and people were made there; the cut-outs are in `public/wall/`.
+- Styles: `app/globals.css`. Shared parts: `app/components.tsx`. The wall itself: `app/wall.tsx`.
+- Typefaces: Gabarito for headings, Geist for everything else.
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+It needs `SESSION_SECRET` in the environment. See `DEPLOYMENT.md` for the rest.
+
+## Earlier versions
+
+`studio/` holds an earlier plain-files prototype called Next Move, with invented people and jobs. Older screens of the app are on the `classic-ui` branch.

@@ -1,26 +1,16 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
-import { Header, Footer } from "../components";
-import { Contact, ContactRole, getContacts, addContact, deleteContact, updateContact, searchContacts, markContacted } from "../../lib/contacts-store";
+import { Header, Footer, Thing } from "../components";
+import { Contact, ContactRole, getContacts, addContact, deleteContact, searchContacts } from "../../lib/contacts-store";
 
 const ROLE_LABELS: Record<ContactRole, string> = {
-  hiring_manager: "HM",
+  hiring_manager: "Hiring manager",
   referral_candidate: "Referral",
   ceo: "CEO",
-  executive: "Exec",
+  executive: "Executive",
   recruiter: "Recruiter",
   other: "Other",
-};
-
-const ROLE_COLORS: Record<ContactRole, string> = {
-  hiring_manager: "var(--accent)",
-  referral_candidate: "var(--info)",
-  ceo: "var(--error)",
-  executive: "var(--info)",
-  recruiter: "var(--text-secondary)",
-  other: "var(--text-tertiary)",
 };
 
 export default function ContactsPage() {
@@ -57,111 +47,66 @@ export default function ContactsPage() {
     refresh();
   };
 
-  return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
-        <div className="section-header">
-          <span className="section-title">Contacts</span>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className="btn btn-primary" onClick={() => setAdding(!adding)}>
-              {adding ? "Cancel" : "+ Add contact"}
-            </button>
-            <Link href="/" className="btn" style={{ textDecoration: "none" }}>Back</Link>
-          </div>
-        </div>
+  const field = (key: "name" | "company" | "title" | "linkedinUrl" | "email" | "location" | "notes", label: string) => (
+    <label className="field"><span>{label}</span><input value={draft[key] ?? ""} onChange={e => setDraft({ ...draft, [key]: e.target.value })} /></label>
+  );
 
-        <div style={{ marginBottom: 16 }}>
-          <input
-            type="text"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Search by name, company, title, email, tag..."
-            style={{ width: "100%", padding: "10px 14px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "1rem", borderRadius: "var(--radius)" }}
-          />
+  return (
+    <>
+      <Header />
+      <main className="page stack">
+        <div className="line">
+          <input className="grow" type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search people" placeholder="Search by name, company, title, email or tag" />
+          <button className="btn main" onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "Add a person"}</button>
         </div>
 
         {adding && (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 12 }}>New contact</div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <input placeholder="Full name *" value={draft.name ?? ""} onChange={e => setDraft({ ...draft, name: e.target.value })} style={inputStyle} />
-              <input placeholder="Company *" value={draft.company ?? ""} onChange={e => setDraft({ ...draft, company: e.target.value })} style={inputStyle} />
-              <input placeholder="Title" value={draft.title ?? ""} onChange={e => setDraft({ ...draft, title: e.target.value })} style={inputStyle} />
-              <select value={draft.role} onChange={e => setDraft({ ...draft, role: e.target.value as ContactRole })} style={inputStyle}>
-                <option value="hiring_manager">Hiring Manager</option>
-                <option value="referral_candidate">Referral Candidate</option>
-                <option value="ceo">CEO</option>
-                <option value="executive">Executive</option>
-                <option value="recruiter">Recruiter</option>
-                <option value="other">Other</option>
-              </select>
-              <input placeholder="LinkedIn URL" value={draft.linkedinUrl ?? ""} onChange={e => setDraft({ ...draft, linkedinUrl: e.target.value })} style={inputStyle} />
-              <input placeholder="Email" value={draft.email ?? ""} onChange={e => setDraft({ ...draft, email: e.target.value })} style={inputStyle} />
-              <input placeholder="Location" value={draft.location ?? ""} onChange={e => setDraft({ ...draft, location: e.target.value })} style={inputStyle} />
-              <input placeholder="Notes" value={draft.notes ?? ""} onChange={e => setDraft({ ...draft, notes: e.target.value })} style={inputStyle} />
+          <section className="panel pad on stack">
+            <h2>Who is it?</h2>
+            <div className="two">
+              {field("name", "Full name")}{field("company", "Company")}{field("title", "Title")}
+              <label className="field"><span>They are a</span>
+                <select value={draft.role} onChange={e => setDraft({ ...draft, role: e.target.value as ContactRole })}>
+                  <option value="hiring_manager">Hiring manager</option>
+                  <option value="referral_candidate">Referral candidate</option>
+                  <option value="ceo">CEO</option>
+                  <option value="executive">Executive</option>
+                  <option value="recruiter">Recruiter</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+              {field("linkedinUrl", "LinkedIn link")}{field("email", "Email")}{field("location", "Location")}{field("notes", "Notes")}
             </div>
-            <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={handleAdd} disabled={!draft.name || !draft.company}>Save contact</button>
-          </div>
+            <p><button className="btn main" onClick={handleAdd} disabled={!draft.name || !draft.company}>Save this person</button></p>
+          </section>
         )}
 
         {filtered.length === 0 ? (
-          <div style={{ padding: 48, textAlign: "center", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
-            {contacts.length === 0 ? "No contacts yet. Add one manually or use FIND CONTACTS on an application page." : "No matches."}
+          <div className="wallpaper empty">
+            <Thing name="rope" />
+            <div>{contacts.length === 0 ? <><h3>Nobody on your rope yet</h3><p>Add a person, or open a job and press &quot;Find contacts&quot;. It looks for the hiring manager, people who could refer you, and who runs it.</p></> : <h3>No matches</h3>}</div>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
+          <div className="cards">
             {filtered.map(c => (
-              <div key={c.id} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: "1rem", color: "var(--text-primary)", fontWeight: 500 }}>{c.name}</div>
-                    {c.title && <div style={{ fontSize: "0.875rem", color: "var(--text-secondary)" }}>{c.title}</div>}
-                    <div style={{ fontSize: "0.875rem", color: "var(--text-tertiary)", marginTop: 2 }}>{c.company}{c.location ? ` · ${c.location}` : ""}</div>
-                  </div>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: ROLE_COLORS[c.role], border: `1px solid ${ROLE_COLORS[c.role]}`, padding: "2px 6px", borderRadius: 10 }}>
-                    {ROLE_LABELS[c.role]}
-                  </span>
+              <article key={c.id} className="panel stack tight">
+                <div><h3>{c.name}</h3>{c.title && <p>{c.title}</p>}<p>{c.company}{c.location ? `, ${c.location}` : ""}</p></div>
+                <p><span className="tag">{ROLE_LABELS[c.role]}</span></p>
+                {c.notes && <p>{c.notes}</p>}
+                <div className="line">
+                  {c.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noopener noreferrer" className="btn small">LinkedIn</a>}
+                  {c.email && <a href={`mailto:${c.email}`} className="btn small" style={{ wordBreak: "break-all" }}>{c.email}</a>}
                 </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                  {c.linkedinUrl && (
-                    <a href={c.linkedinUrl} target="_blank" rel="noopener noreferrer" style={smallBtn}>LinkedIn</a>
-                  )}
-                  {c.email && (
-                    <a href={`mailto:${c.email}`} style={smallBtn}>{c.email}</a>
-                  )}
+                <div className="line apart">
+                  <small>Added from {c.source}{c.lastContactedAt ? `, contacted ${c.lastContactedAt.split("T")[0]}` : ""}</small>
+                  <button className="btn small plain" onClick={() => { if (confirm(`Delete ${c.name}?`)) { deleteContact(c.id); refresh(); } }} aria-label={`Delete ${c.name}`}>Delete</button>
                 </div>
-                {c.notes && <div style={{ marginTop: 8, fontSize: "0.875rem", color: "var(--text-secondary)", lineHeight: 1.4 }}>{c.notes}</div>}
-                <div style={{ marginTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
-                  <span>{c.source}{c.lastContactedAt ? ` · Contacted ${c.lastContactedAt.split("T")[0]}` : ""}</span>
-                  <button onClick={() => { if (confirm(`Delete ${c.name}?`)) { deleteContact(c.id); refresh(); } }} style={{ display: "inline-block", minHeight: 32, lineHeight: "32px", background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: "0.8125rem" }}>Delete</button>
-                </div>
-              </div>
+              </article>
             ))}
           </div>
         )}
       </main>
       <Footer />
-    </div>
+    </>
   );
 }
-
-const inputStyle: React.CSSProperties = {
-  padding: "8px 10px",
-  background: "var(--bg-primary)",
-  border: "1px solid var(--border)",
-  color: "var(--text-primary)",
-  fontFamily: "var(--font-mono)",
-  fontSize: "0.875rem",
-  borderRadius: "var(--radius)",
-};
-
-const smallBtn: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: "0.8125rem",
-  color: "var(--accent)",
-  textDecoration: "none",
-  border: "1px solid var(--border)",
-  padding: "3px 6px",
-  borderRadius: 10,
-  };

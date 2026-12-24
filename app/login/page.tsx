@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Logo } from "../components";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -33,65 +34,21 @@ export default function LoginPage() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
-      <div style={{ width: "100%", maxWidth: 400 }}>
-        <div style={{ marginBottom: 32, textAlign: "center" }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: "1.25rem", fontWeight: 500, color: "var(--accent)", marginBottom: 8 }}>
-            CareerOS
-          </div>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-tertiary)", }}>
-            Sign in to your account
-          </div>
-        </div>
-
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 32 }}>
-          {error && (
-            <div style={{ background: "color-mix(in srgb, var(--error) 10%, transparent)", border: "1px solid var(--error)", padding: "10px 14px", borderRadius: "var(--radius)", marginBottom: 20, fontSize: "0.9375rem", color: "var(--error)", fontFamily: "var(--font-mono)" }}>
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div>
-              <label className="label" style={{ display: "block", marginBottom: 6 }}>Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                style={{ width: "100%", padding: "10px 12px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "1rem", borderRadius: "var(--radius)" }}
-              />
-            </div>
-            <div>
-              <label className="label" style={{ display: "block", marginBottom: 6 }}>Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-                style={{ width: "100%", padding: "10px 12px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "1rem", borderRadius: "var(--radius)" }}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn btn-primary"
-              style={{ width: "100%", padding: "12px", justifyContent: "center", marginTop: 8 }}
-            >
-              {loading ? "Signing in..." : "Sign in"}
-            </button>
+    <main className="door">
+      <div className="door-in">
+        <span className="brand"><Logo /></span>
+        <div className="door-body">
+          <div><h1>Ready to climb?</h1><p style={{ marginTop: 12 }}>Sign in to your Career Operating System.</p></div>
+          {error && <p className="say bad" role="alert">{error}</p>}
+          <form className="stack" onSubmit={handleSubmit}>
+            <label className="field"><span>Email</span><input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></label>
+            <label className="field"><span>Password</span><input type="password" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="current-password" /></label>
+            <button type="submit" disabled={loading} className="btn main big full">{loading ? "Signing in..." : "Sign in"}</button>
           </form>
-
-          <div style={{ marginTop: 20, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-tertiary)" }}>
-            Have an invite code?{" "}
-            <Link href="/register" style={{ color: "var(--accent)", textDecoration: "none" }}>
-              Create account
-            </Link>
-          </div>
+          <p>Have an invite code? <Link href="/register">Create an account</Link></p>
         </div>
       </div>
-    </div>
+      <div className="door-art" role="img" aria-label="A person sits on a blue mat and looks up at a climbing wall" />
+    </main>
   );
 }

@@ -1,6 +1,6 @@
 # DATA_CONTRACT.md
 
-> **What this is:** the boundary between files the system can update automatically and files only the user controls. This is the single most important file for protecting your work. Borrowed from career-ops's pattern, customized for CareerOS.
+> **What this is:** the boundary between files the system can update automatically and files only the user controls. This is the single most important file for protecting your work. Borrowed from career-ops's pattern, customized for Career Operating System.
 >
 > **Where this file lives:** at the root of your repo, alongside CLAUDE.md.
 
@@ -68,7 +68,7 @@ A hypothetical `migrate-resumes` skill that wants to rewrite all resumes in `per
 
 ### Rule 2: Update scripts respect the boundary
 
-When a future version of CareerOS adds new System Layer files (new skills, new templates), the update script:
+When a future version of Career Operating System adds new System Layer files (new skills, new templates), the update script:
 - Replaces System Layer files unconditionally
 - Never touches User Layer files
 - Surfaces any conflicts to the user
@@ -101,7 +101,7 @@ reports/
 Without the User Layer / System Layer boundary, every system update risks overwriting your hard work. You spent 90 minutes tailoring a resume — a careless skill update wipes it.
 
 With the boundary, you can:
-- Pull in CareerOS improvements without losing data
+- Pull in Career Operating System improvements without losing data
 - Forks and copies don't pollute each other's user data
 - Multi-profile (v2) works cleanly: each user's persona/ and config/ stay separate
 - You can blow away `.claude/` and re-bootstrap without losing applications

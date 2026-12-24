@@ -31,21 +31,10 @@ export default function PersonaPage() {
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <>
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
-        <div className="section-header">
-          <span className="section-title">Persona corpus</span>
-          <span className="label">User layer · never auto-overwritten</span>
-        </div>
-
-        <PersonaBrowser
-          coreFiles={coreFiles}
-          resumes={resumes}
-          expectedFiles={expectedFiles}
-        />
-      </main>
+      <main className="page"><PersonaBrowser coreFiles={coreFiles} resumes={resumes} expectedFiles={expectedFiles} /></main>
       <Footer />
-    </div>
+    </>
   );
 }

@@ -49,101 +49,41 @@ export function PersonaBrowser({
   };
 
   return (
-    <div className="config-grid">
-      {/* Left: core files */}
-      <div>
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-          <div className="label" style={{ marginBottom: 16 }}>Core persona files</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {expectedFiles.map(f => {
-              const isReady = coreFiles.includes(f.name);
-              const isOpen = openFile === f.name;
-              return (
-                <div key={f.name} style={{ borderBottom: "1px solid var(--border-light)" }}>
-                  <button
-                    onClick={() => isReady ? openFileContent(f.name) : null}
-                    disabled={!isReady}
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 12,
-                      padding: "10px 0",
-                      width: "100%",
-                      background: "transparent",
-                      border: "none",
-                      cursor: isReady ? "pointer" : "default",
-                      textAlign: "left",
-                      color: "inherit",
-                    }}
-                  >
-                    <span style={{ color: isReady ? "var(--success)" : "var(--text-tertiary)", fontSize: "0.875rem", marginTop: 2, flexShrink: 0 }}>
-                      {isReady ? (isOpen ? "▼" : "▶") : "○"}
-                    </span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="mono" style={{ fontSize: "0.9375rem", marginBottom: 2, wordBreak: "break-word" }}>{f.name}</div>
-                      <div style={{ fontSize: "0.875rem", color: "var(--text-tertiary)" }}>{f.desc}</div>
-                    </div>
-                    <span className={`pill ${isReady ? "pill-offer" : "pill-sourced"}`} style={{ flexShrink: 0 }}>
-                      {isReady ? "Ready" : "Pending"}
-                    </span>
-                  </button>
-                  {isOpen && (
-                    <div style={{ padding: "0 0 16px 24px" }}>
-                      {loading && <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-tertiary)" }}>Loading...</div>}
-                      {error && <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--error)" }}>{error}</div>}
-                      {!loading && !error && content && (
-                        <>
-                          <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                            <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={() => navigator.clipboard.writeText(content)}>Copy</button>
-                            <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={() => downloadFile(f.name)}>Download</button>
-                          </div>
-                          <pre style={{
-                            background: "var(--bg)",
-                            border: "1px solid var(--border-light)",
-                            borderRadius: "var(--radius)",
-                            padding: 12,
-                            fontFamily: "var(--font-mono)",
-                            fontSize: "0.875rem",
-                            color: "var(--text-secondary)",
-                            lineHeight: 1.6,
-                            maxHeight: 480,
-                            overflowY: "auto",
-                            margin: 0,
-                            whiteSpace: "pre-wrap",
-                            wordBreak: "break-word",
-                          }}>{content}</pre>
-                        </>
-                      )}
-                    </div>
+    <div className="cols">
+      <section className="panel pad">
+        <h2>The files it reads</h2>
+        <p style={{ marginTop: 10 }}>These are yours. Nothing here is ever overwritten.</p>
+        <ul className="rows" style={{ marginTop: 22 }}>
+          {expectedFiles.map(f => {
+            const isReady = coreFiles.includes(f.name);
+            const isOpen = openFile === f.name;
+            return (
+              <li key={f.name}>
+                <div className="grow stack tight">
+                  <div className="line apart start">
+                    <div><h3>{f.desc}</h3><small>{f.name}</small></div>
+                    {isReady ? <button className="btn small" onClick={() => openFileContent(f.name)} aria-expanded={isOpen}>{isOpen ? "Close" : "Read"}</button> : <span className="tag">Not added yet</span>}
+                  </div>
+                  {isOpen && loading && <p role="status">Loading...</p>}
+                  {isOpen && error && <p className="is-bad" role="alert">{error}</p>}
+                  {isOpen && !loading && !error && content && (
+                    <>
+                      <div className="line"><button className="btn small" onClick={() => navigator.clipboard.writeText(content)}>Copy</button><button className="btn small" onClick={() => downloadFile(f.name)}>Download</button></div>
+                      <pre className="paper" tabIndex={0} style={{ maxHeight: 480 }}>{content}</pre>
+                    </>
                   )}
                 </div>
-              );
-            })}
-          </div>
-          <div style={{ marginTop: 16, fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", lineHeight: 1.5 }}>
-            Note: Persona files are read-only in production. Edit them locally in the <code>persona/</code> directory of the repo, then redeploy.
-          </div>
-        </div>
-      </div>
-
-      {/* Right: resume archive */}
-      <div>
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-          <div className="label" style={{ marginBottom: 16 }}>Resume archive</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 300, overflowY: "auto" }}>
-            {resumes.length === 0 ? (
-              <div className="mono" style={{ fontSize: "0.9375rem", color: "var(--text-tertiary)" }}>No resumes found</div>
-            ) : (
-              resumes.map(r => (
-                <div key={r} className="mono" style={{ fontSize: "0.9375rem", color: "var(--text-secondary)", padding: "4px 0", wordBreak: "break-word" }}>
-                  {r}
-                </div>
-              ))
-            )}
-          </div>
-          <div className="label" style={{ marginTop: 12, color: "var(--text-tertiary)" }}>{resumes.length} variants</div>
-        </div>
-      </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="fine" style={{ marginTop: 20 }}>You can only read them here. To change them, edit the <code>persona/</code> folder of the repo on your computer, then deploy again.</p>
+      </section>
+      <section className="panel pad">
+        <h2>Old resumes</h2>
+        <p style={{ marginTop: 10 }}>{resumes.length} {resumes.length === 1 ? "version" : "versions"}</p>
+        {resumes.length === 0 ? <p className="fine">No resumes found</p> : <ul className="rows scroll" style={{ marginTop: 18, maxHeight: 420 }}>{resumes.map(r => <li key={r} style={{ wordBreak: "break-word" }}>{r}</li>)}</ul>}
+      </section>
     </div>
   );
 }

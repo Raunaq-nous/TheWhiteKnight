@@ -97,7 +97,7 @@ export function queueDM(
 ): string {
   return addNotification({
     type: "pending_dm",
-    title: contact ? `Send LinkedIn DM to ${contact.name} — ${company}` : `Send LinkedIn DM — ${company}`,
+    title: contact ? `Send LinkedIn DM to ${contact.name} at ${company}` : `Send LinkedIn DM to ${company}`,
     body: `Review and confirm before sending your DM for the ${role} role at ${company}.`,
     applicationSlug,
     company,
@@ -118,7 +118,7 @@ export function queueReferralDM(
 ): string {
   return addNotification({
     type: "pending_referral_dm",
-    title: `Referral DM to ${contact.name} — ${company}`,
+    title: `Referral DM to ${contact.name} at ${company}`,
     body: `Review and send a referral request to ${contact.name} for the ${role} role.`,
     applicationSlug,
     company,
@@ -139,7 +139,7 @@ export function queueOutreach(
 ): string {
   return addNotification({
     type: "pending_outreach",
-    title: contact ? `Send HM Outreach to ${contact.name} — ${company}` : `Send HM Outreach — ${company}`,
+    title: contact ? `Send hiring manager email to ${contact.name} at ${company}` : `Send email to the hiring manager at ${company}`,
     body: `Review and send your outreach email for the ${role} role.`,
     applicationSlug,
     company,
@@ -161,7 +161,7 @@ export function queueCEOEmail(
 ): string {
   return addNotification({
     type: "pending_ceo_email",
-    title: contact ? `CEO Cold Email to ${contact.name} — ${company}` : `CEO Cold Email — ${company}`,
+    title: contact ? `CEO cold email to ${contact.name} at ${company}` : `CEO cold email to ${company}`,
     body: `Review and send your cold email to the CEO of ${company}.`,
     applicationSlug,
     company,

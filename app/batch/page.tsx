@@ -2,11 +2,11 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Header, Footer } from "../components";
+import { Header, Footer, Hold } from "../components";
 import { getProfile } from "../../lib/profile";
 import { DEFAULT_BUCKETS } from "../../lib/buckets";
 import { runBatch, loadBatchState, clearBatchState, BatchState, BatchInput } from "../../lib/batch-runner";
-import { getCompanyTargets, getEnabledTargets, Region } from "../../lib/company-targets";
+import { getCompanyTargets, Region } from "../../lib/company-targets";
 import { getIntegrationSettings } from "../../lib/integration-settings";
 
 type Tab = "scan" | "paste";
@@ -138,154 +138,97 @@ export default function BatchPage() {
   const toggleRegion = (r: Region) => setRegions(prev => prev.includes(r) ? prev.filter(x => x !== r) : [...prev, r]);
   const toggleSelected = (idx: number) => setDiscovered(prev => prev.map((d, i) => i === idx ? { ...d, selected: !d.selected } : d));
 
+  const picked = discovered.filter(d => d.selected).length;
+  const placeOf = (d: { company?: string; url: string }) => { if (d.company) return d.company; try { return new URL(d.url).hostname; } catch { return d.url; } };
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <>
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
-        <div className="section-header">
-          <span className="section-title">Batch evaluation</span>
-          <Link href="/" className="btn" style={{ textDecoration: "none" }}>Back</Link>
+      <main className="page stack">
+        <div className="tabs" style={{ marginBottom: 0 }} role="tablist" aria-label="Where to look">
+          <button role="tab" className="chip" aria-selected={tab === "scan"} onClick={() => setTab("scan")}>Search the job sites</button>
+          <button role="tab" className="chip" aria-selected={tab === "paste"} onClick={() => setTab("paste")}>Paste a list</button>
         </div>
 
-        <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
-          <button className="btn" onClick={() => setTab("scan")} style={{ borderColor: tab === "scan" ? "var(--accent)" : "var(--border)", color: tab === "scan" ? "var(--accent)" : "var(--text-secondary)" }}>Scan portals</button>
-          <button className="btn" onClick={() => setTab("paste")} style={{ borderColor: tab === "paste" ? "var(--accent)" : "var(--border)", color: tab === "paste" ? "var(--accent)" : "var(--text-secondary)" }}>Paste list</button>
-        </div>
+        {error && <p className="say bad" role="alert">{error}</p>}
 
         {tab === "scan" && (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 12 }}>Scan portals for jobs</div>
-            <input
-              type="text"
-              placeholder="e.g. AI Product Manager, Strategy Manager Consulting"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              style={inputStyle}
-            />
-            <div style={{ marginTop: 10, display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {(["middle-east", "india", "apac", "global", "europe", "north-america"] as Region[]).map(r => (
-                <button key={r} className="btn" onClick={() => toggleRegion(r)} style={{ fontSize: "0.8125rem", padding: "4px 10px", borderColor: regions.includes(r) ? "var(--accent)" : "var(--border)", color: regions.includes(r) ? "var(--accent)" : "var(--text-secondary)" }}>{REGION_NAMES[r]}</button>
-              ))}
+          <section className="panel pad stack">
+            <label className="field"><b>What job do you want?</b>
+              <input type="text" placeholder="e.g. AI Product Manager, Strategy Manager Consulting" value={query} onChange={e => setQuery(e.target.value)} />
+            </label>
+            <div className="field"><b>Where?</b>
+              <div className="chips">
+                {(["middle-east", "india", "apac", "global", "europe", "north-america"] as Region[]).map(r => <button key={r} className="chip" aria-pressed={regions.includes(r)} onClick={() => toggleRegion(r)}>{REGION_NAMES[r]}</button>)}
+              </div>
             </div>
-            <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
-              <button className="btn btn-primary" onClick={runScan} disabled={scanning}>{scanning ? "Scanning..." : "Scan now"}</button>
-              <Link href="/companies" className="btn" style={{ textDecoration: "none" }}>Edit companies</Link>
+            <div className="line">
+              <button className="btn main big" onClick={runScan} disabled={scanning}>{scanning ? "Searching..." : "Search now"}</button>
+              <Link href="/companies" className="btn big">Choose the companies</Link>
             </div>
-            <p style={{ marginTop: 8, fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", lineHeight: 1.5 }}>
-              Scans Adzuna (when configured) for structured listings + Greenhouse/Ashby/Lever ATS feeds for your enabled target companies + Exa.ai across portal domains. Results are filtered by relevance against your query and profile role keywords; jobs scoring below 20/100 are dropped.
-            </p>
-          </div>
+            <details>
+              <summary>Where does it look?</summary>
+              <p className="fine" style={{ marginTop: 10 }}>It reads Adzuna (when configured) for structured listings, the Greenhouse, Ashby and Lever feeds of the companies you switched on, and Exa.ai across the job sites. Results are sorted by how close they are to your search and the role in your profile. Jobs scoring below 20/100 are dropped.</p>
+            </details>
+          </section>
         )}
 
         {tab === "scan" && discovered.length > 0 && (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 16, marginBottom: 16 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <span className="label">Discovered ({discovered.filter(d => d.selected).length}/{discovered.length} selected)</span>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn" onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: true })))} style={{ fontSize: "0.8125rem" }}>All</button>
-                <button className="btn" onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: false })))} style={{ fontSize: "0.8125rem" }}>None</button>
-                <button className="btn btn-primary" onClick={startBatchFromScan} disabled={running}>{running ? "Evaluating..." : "Evaluate selected"}</button>
+          <section className="panel pad stack">
+            <div className="line apart">
+              <h2>Found {discovered.length}, {picked} selected</h2>
+              <div className="line">
+                <button className="btn small" onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: true })))}>All</button>
+                <button className="btn small" onClick={() => setDiscovered(prev => prev.map(d => ({ ...d, selected: false })))}>None</button>
+                <button className="btn main" onClick={startBatchFromScan} disabled={running}>{running ? "Scoring..." : "Score the selected jobs"}</button>
               </div>
             </div>
-            <div style={{ maxHeight: 360, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
+            <ul className="rows scroll">
               {discovered.map((d, i) => (
-                <label key={i} style={{ display: "flex", gap: 10, padding: 8, border: "1px solid var(--border-light)", borderRadius: "var(--radius)", cursor: "pointer", background: d.selected ? "var(--surface-hover)" : "transparent" }}>
-                  <input type="checkbox" checked={d.selected} onChange={() => toggleSelected(i)} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                      <div style={{ fontSize: "0.9375rem", color: "var(--text-primary)", flex: 1, minWidth: 0 }}>{d.title}</div>
-                      {typeof d.relevance === "number" && (
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: d.relevance >= 60 ? "var(--success)" : d.relevance >= 40 ? "var(--text-primary)" : "var(--text-tertiary)", flexShrink: 0 }}>
-                          {d.relevance}/100
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: "0.875rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
-                      {d.company ?? (() => { try { return new URL(d.url).hostname; } catch { return d.url; } })()}{d.location ? ` · ${d.location}` : ""}
-                      {d.source && <span style={{ marginLeft: 8, opacity: 0.7 }}>via {d.source}</span>}
-                    </div>
-                    {d.snippet && <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", marginTop: 2, lineHeight: 1.3 }}>{d.snippet.slice(0, 200)}</div>}
-                  </div>
-                </label>
+                <li key={i}><label className="line start grow" style={{ cursor: "pointer", gap: 16 }}>
+                  <input type="checkbox" checked={d.selected} onChange={() => toggleSelected(i)} style={{ marginTop: 3 }} />
+                  <span className="grow"><b>{d.title}</b><br />{placeOf(d)}{d.location ? `, ${d.location}` : ""}{d.source && <small> via {d.source}</small>}
+                    {d.snippet && <span className="fine" style={{ display: "block" }}>{d.snippet.slice(0, 200)}</span>}</span>
+                  {typeof d.relevance === "number" && <span className={d.relevance >= 60 ? "is-good" : ""}>{d.relevance}/100</span>}
+                </label></li>
               ))}
-            </div>
-          </div>
+            </ul>
+          </section>
         )}
 
         {tab === "paste" && (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, marginBottom: 16 }}>
-            <div className="label" style={{ marginBottom: 8 }}>Paste job descriptions</div>
-            <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", marginBottom: 10, lineHeight: 1.5 }}>
-              One job per block. First line: <span className="mono">Company | Role | Location</span>. Following lines: full JD body. Separate jobs with a blank line.
-            </p>
-            <textarea
-              value={pasteText}
-              onChange={e => setPasteText(e.target.value)}
-              rows={14}
-              placeholder={`Anthropic | AI Product Manager | Remote\nWe are looking for a senior AI PM...\n\nMcKinsey | Engagement Manager | Dubai\nLead consulting engagements...`}
-              style={{ ...inputStyle, fontFamily: "var(--font-mono)", fontSize: "0.875rem", resize: "vertical" }}
-            />
-            <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={startBatchFromPaste} disabled={running || !pasteText.trim()}>{running ? "Evaluating..." : "Evaluate batch"}</button>
-          </div>
+          <section className="panel pad stack">
+            <label className="field"><b>Paste job descriptions</b>
+              <span className="fine">One job per block. First line: <code>Company | Role | Location</code>. Then the full job description. Leave a blank line before the next job.</span>
+              <textarea value={pasteText} onChange={e => setPasteText(e.target.value)} rows={14} placeholder={`Anthropic | AI Product Manager | Remote\nWe are looking for a senior AI PM...\n\nMcKinsey | Engagement Manager | Dubai\nLead consulting engagements...`} />
+            </label>
+            <p><button className="btn main big" onClick={startBatchFromPaste} disabled={running || !pasteText.trim()}>{running ? "Scoring..." : "Score them all"}</button></p>
+          </section>
         )}
 
-        {error && <div style={{ marginBottom: 16, color: "var(--error)", fontSize: "0.875rem", fontFamily: "var(--font-mono)" }}>{error}</div>}
-
         {batchState && (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--accent)", borderRadius: "var(--radius)", padding: 20 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <div className="label" style={{ color: "var(--accent)" }}>
-                Batch {batchState.id} {batchState.finishedAt ? "· Done" : "· Running"}
-              </div>
-              {counts && (
-                <div style={{ fontSize: "0.8125rem", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
-                  {counts.done}✓ · {counts.scoring}● · {counts.queued}◯ · {counts.error}✗
-                </div>
-              )}
-              {batchState.finishedAt && (
-                <button className="btn" onClick={() => { clearBatchState(); setBatchState(null); }} style={{ fontSize: "0.8125rem" }}>Clear</button>
-              )}
+          <section className="panel pad on stack" aria-live="polite">
+            <div className="line apart">
+              <h2>{batchState.finishedAt ? "Done" : "Scoring your jobs"}</h2>
+              {counts && <p>{counts.done} done, {counts.scoring} being read, {counts.queued} waiting, {counts.error} failed</p>}
+              {batchState.finishedAt && <button className="btn small" onClick={() => { clearBatchState(); setBatchState(null); }}>Clear</button>}
             </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {batchState.items.map(it => (
-                <div key={it.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "8px 10px", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", fontSize: "0.875rem" }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {it.company} {"·"} {it.role}
-                    </div>
-                    <div style={{ color: "var(--text-tertiary)", fontSize: "0.8125rem", fontFamily: "var(--font-mono)" }}>{it.location}</div>
-                    {it.error && <div style={{ color: "var(--error)", fontSize: "0.8125rem", marginTop: 2 }}>{it.error}</div>}
-                  </div>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    {it.status === "done" && it.score !== undefined && (
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: it.score >= 4 ? "var(--success)" : it.score >= 3.5 ? "var(--accent)" : "var(--text-secondary)" }}>{it.score.toFixed(1)}</span>
-                    )}
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: it.status === "done" ? "var(--success)" : it.status === "error" ? "var(--error)" : it.status === "scoring" ? "var(--accent)" : "var(--text-tertiary)", border: "1px solid currentColor", padding: "2px 6px", borderRadius: 10 }}>
-                      {it.status}
-                    </span>
-                    {it.applicationSlug && (
-                      <Link href={`/application/?slug=${it.applicationSlug}`} style={{ fontSize: "0.8125rem", color: "var(--accent)", textDecoration: "none", fontFamily: "var(--font-mono)" }}>View →</Link>
-                    )}
-                  </div>
-                </div>
+            <ul className="rows">
+              {batchState.items.map((it, i) => (
+                <li key={it.id} style={{ alignItems: "center" }}>
+                  <Hold paint={it.status === "done" ? "chalk" : it.status === "error" ? "stone" : "yellow"} shape={i % 8 + 1} w={44} h={36} className={it.status === "queued" ? "none" : ""} />
+                  <div className="grow"><b>{it.role}</b><br />{it.company}{it.location && `, ${it.location}`}{it.error && <p className="is-bad">{it.error}</p>}</div>
+                  {it.status === "done" && it.score !== undefined && <h3 className={it.score >= 4 ? "is-good" : it.score >= 3.5 ? "is-mid" : ""}>{it.score.toFixed(1)}</h3>}
+                  <span className={`tag ${it.status === "done" ? "is-good" : it.status === "error" ? "is-bad" : ""}`}>{it.status}</span>
+                  {it.applicationSlug && <Link href={`/application/?slug=${it.applicationSlug}`} className="btn small">Open</Link>}
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+            <small>Batch {batchState.id}</small>
+          </section>
         )}
       </main>
       <Footer />
-    </div>
+    </>
   );
 }
-
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  padding: "10px 12px",
-  background: "var(--bg-primary)",
-  border: "1px solid var(--border)",
-  color: "var(--text-primary)",
-  fontFamily: "var(--font-mono)",
-  fontSize: "1rem",
-  borderRadius: "var(--radius)",
-};

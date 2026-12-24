@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Header, Footer, ScoreBar, StatusPill } from "../components";
+import { Header, Footer, ScoreBar, StatusPill, Hold, STAGE, shapeOf } from "../components";
 import { getApplications, Application } from "../../lib/store";
 
 export default function ApplicationsPage() {
@@ -18,33 +18,34 @@ export default function ApplicationsPage() {
   const sorted = [...apps].sort((a, b) => b.score - a.score);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <>
       <Header />
-      <main className="container" style={{ paddingTop: 24, paddingBottom: 64, flex: 1 }}>
-        <div className="section-header">
-          <span className="label">{apps.length} total</span>
-          <Link href="/ingest/" className="btn btn-primary">Add a job</Link>
+      <main className="page stack">
+        <div className="line apart">
+          <h2>{apps.length} {apps.length === 1 ? "job" : "jobs"}</h2>
+          <Link href="/ingest/" className="btn">Add a job</Link>
         </div>
-
         {sorted.length === 0 ? (
-          <p className="surface-card">No applications yet. <Link href="/ingest/" style={{ color: "var(--accent)" }}>Add a job to get started</Link></p>
+          <p className="panel">No applications yet. <Link href="/ingest/">Add a job to get started</Link></p>
         ) : (
-          <div className="list">
-            <div className="label"><span>Company</span><span>Role</span><span>Location</span><span>Bucket</span><span>Fit</span><span>Status</span></div>
+          <ul className="list">
             {sorted.map(app => (
-              <Link key={app.id} href={`/application/?slug=${app.slug}`}>
-                <b>{app.company}</b>
-                <span>{app.role}</span>
-                <span className="label">{app.location}</span>
-                <span className="label">{app.bucket}</span>
-                <ScoreBar score={app.score} />
-                <span><StatusPill status={app.status} days={app.days ?? 0} /></span>
-              </Link>
+              <li key={app.id}>
+                <Link href={`/application/?slug=${app.slug}`}>
+                  <Hold paint={STAGE[app.status].paint} shape={shapeOf(app.id)} w={50} h={40} />
+                  <b>{app.company}</b>
+                  <span className="role">{app.role}</span>
+                  <small>{app.location}{app.remote ? ", remote" : ""}</small>
+                  <small className="less">{app.bucket}</small>
+                  <ScoreBar score={app.score} />
+                  <StatusPill status={app.status} days={app.days ?? 0} />
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </main>
       <Footer />
-    </div>
+    </>
   );
 }

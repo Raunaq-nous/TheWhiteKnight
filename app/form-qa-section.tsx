@@ -57,7 +57,6 @@ async function fetchUrlQuestions(url: string, exaApiKey?: string): Promise<strin
 }
 
 export function FormQASection({ jdRaw, companyName, roleTitle, savedAnswers, onSave }: Props) {
-  const [open, setOpen] = useState(false);
   const [questionsText, setQuestionsText] = useState("");
   const [urlInput, setUrlInput] = useState("");
   const [qa, setQA] = useState<QA[]>(savedAnswers ?? []);
@@ -226,189 +225,65 @@ export function FormQASection({ jdRaw, companyName, roleTitle, savedAnswers, onS
   const busy = isExtracting || isFetching || isGenerating || isChatting;
 
   return (
-    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", marginBottom: 16 }}>
-      {/* Header / toggle */}
-      <button
-        onClick={() => setOpen(o => !o)}
-        style={{
-          width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center",
-          padding: 24, background: "none", border: "none", cursor: "pointer", color: "inherit",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span className="label">Form question answerer</span>
-          {qa.length > 0 && (
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", padding: "2px 8px", background: "color-mix(in srgb, var(--success) 12%, transparent)", border: "1px solid var(--success)", borderRadius: 10, color: "var(--success)" }}>
-              {qa.length} answers saved
-            </span>
-          )}
+    <section className="panel pad stack">
+      <div>
+        <h2>Answer their form</h2>
+        <p style={{ marginTop: 10 }}>Paste a Google Form link, upload screenshots of the form, or type the questions. It answers each one from your persona and this job.</p>
+        {qa.length > 0 && <p className="is-good" style={{ marginTop: 8 }}>{qa.length} answers saved</p>}
+      </div>
+      {error && <p className="say bad" role="alert">{error}</p>}
+
+      <label className="field">
+        <span>Form link <small>(Google Forms, Typeform and others)</small></span>
+        <div className="line">
+          <input className="grow" type="text" value={urlInput} onChange={e => setUrlInput(e.target.value)} onKeyDown={e => e.key === "Enter" && handleFetchUrl()} placeholder="https://docs.google.com/forms/..." disabled={busy} />
+          <button className="btn main" onClick={handleFetchUrl} disabled={!urlInput.trim() || busy}>{isFetching ? "Fetching..." : "Fetch"}</button>
         </div>
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-tertiary)" }}>{open ? "▲" : "▼"}</span>
-      </button>
+      </label>
+      <div className="line">
+        <span>Or upload screenshots</span>
+        <button className="btn small" onClick={() => cameraRef.current?.click()} disabled={busy}>Take a photo</button>
+        <button className="btn small" onClick={() => screenshotRef.current?.click()} disabled={busy}>Choose files</button>
+        <input ref={screenshotRef} type="file" accept="image/*" multiple onChange={e => { handleScreenshots(Array.from(e.target.files ?? [])); e.target.value = ""; }} hidden />
+        <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={e => { handleScreenshots(Array.from(e.target.files ?? [])); e.target.value = ""; }} hidden />
+        {status && <span role="status">{status}</span>}
+      </div>
+      <div className="field">
+        <span className="line apart">Questions <small className="grow">(paste or edit)</small>{questionsText && <button className="btn small bad" onClick={() => setQuestionsText("")} disabled={busy}>Clear</button>}</span>
+        <textarea value={questionsText} onChange={e => setQuestionsText(e.target.value)} rows={8} disabled={busy} aria-label="Questions"
+          placeholder={"1. Why do you want to work at this company?\n2. Describe a challenging situation you navigated.\n3. What is your greatest professional achievement?\n\nOr paste the raw form text. The questions are picked out for you."} />
+      </div>
+      <button className="btn main big" onClick={handleGenerate} disabled={!questionsText.trim() || busy}>{isGenerating ? "Writing answers..." : "Write my answers"}</button>
 
-      {open && (
-        <div style={{ padding: "0 24px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
-          <p style={{ margin: 0, fontSize: "0.9375rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
-            Paste a Google Form link, upload screenshots of the form, or type the questions below. AI will generate tailored answers using your persona and this JD.
-          </p>
-
-          {error && (
-            <div style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.875rem", padding: "8px 12px", background: "color-mix(in srgb, var(--error) 8%, transparent)", border: "1px solid var(--error)", borderRadius: "var(--radius)" }}>
-              {error}
-            </div>
-          )}
-
-          {/* URL row */}
-          <div>
-            <label className="label" style={{ display: "block", marginBottom: 6, fontSize: "0.8125rem" }}>Form URL (Google forms, Typeform, etc.)</label>
-            <div style={{ display: "flex", gap: 8 }}>
-              <input
-                type="text"
-                value={urlInput}
-                onChange={e => setUrlInput(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && handleFetchUrl()}
-                placeholder="https://docs.google.com/forms/..."
-                disabled={busy}
-                style={{ flex: 1, padding: "8px 10px", background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit", fontSize: "0.9375rem" }}
-              />
-              <button className="btn btn-primary" onClick={handleFetchUrl} disabled={!urlInput.trim() || busy} style={{ whiteSpace: "nowrap", padding: "8px 14px", fontSize: "0.875rem" }}>
-                {isFetching ? "Fetching..." : "Fetch"}
-              </button>
-            </div>
+      {qa.length > 0 && (
+        <>
+          <div className="line apart"><h3>Your answers ({qa.length})</h3><button className="btn small" onClick={copyAll}>{copiedAll ? "Copied!" : "Copy all"}</button></div>
+          {qa.map((item, idx) => (
+            <article key={idx} className="well stack tight">
+              <h4>{idx + 1}. {item.question}</h4>
+              {editingIdx === idx ? (
+                <>
+                  <textarea value={editText} onChange={e => setEditText(e.target.value)} rows={5} aria-label={`Answer ${idx + 1}`} />
+                  <div className="line"><button className="btn small main" onClick={saveEdit}>Save</button><button className="btn small" onClick={() => setEditingIdx(null)}>Cancel</button></div>
+                </>
+              ) : (
+                <>
+                  <p style={{ whiteSpace: "pre-wrap" }}>{item.answer}</p>
+                  <div className="line"><button className="btn small" onClick={() => copyAnswer(idx, item.answer)}>{copiedIdx === idx ? "Copied!" : "Copy"}</button><button className="btn small" onClick={() => startEdit(idx)}>Edit</button></div>
+                </>
+              )}
+            </article>
+          ))}
+          <div className="stack tight">
+            <h3>What should change?</h3>
+            <p className="fine">For example: &quot;Make all answers more concise&quot;, &quot;Q2: add a consulting example&quot;, &quot;Rewrite answer 3 with a stronger result&quot;, &quot;Match the key skills from the JD in every answer&quot;.</p>
+            <textarea value={chatInput} onChange={e => setChatInput(e.target.value)} placeholder="What should change?" aria-label="What should change?" rows={3} disabled={isChatting}
+              onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleChat(); } }} />
+            <div className="line apart"><small>Cmd/Ctrl+Enter to send</small><button className="btn main" onClick={handleChat} disabled={!chatInput.trim() || isChatting}>{isChatting ? "Refining..." : "Apply edit"}</button></div>
+            {chatError && <p className="is-bad" role="alert">{chatError}</p>}
           </div>
-
-          {/* Screenshot row */}
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <span className="label" style={{ fontSize: "0.8125rem" }}>Or upload screenshots:</span>
-            <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={() => cameraRef.current?.click()} disabled={busy}>+ Photo</button>
-            <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 10px" }} onClick={() => screenshotRef.current?.click()} disabled={busy}>+ File(s)</button>
-            <input ref={screenshotRef} type="file" accept="image/*" multiple onChange={e => { handleScreenshots(Array.from(e.target.files ?? [])); e.target.value = ""; }} style={{ display: "none" }} />
-            <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={e => { handleScreenshots(Array.from(e.target.files ?? [])); e.target.value = ""; }} style={{ display: "none" }} />
-            {status && <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--accent)" }}>{status}</span>}
-          </div>
-
-          {/* Questions textarea */}
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-              <label className="label" style={{ fontSize: "0.8125rem" }}>Questions (paste or edit)</label>
-              {questionsText && <button className="btn" style={{ fontSize: "0.8125rem", padding: "2px 8px", borderColor: "var(--error)", color: "var(--error)" }} onClick={() => setQuestionsText("")} disabled={busy}>Clear</button>}
-            </div>
-            <textarea
-              value={questionsText}
-              onChange={e => setQuestionsText(e.target.value)}
-              rows={8}
-              disabled={busy}
-              placeholder={"1. Why do you want to work at this company?\n2. Describe a challenging situation you navigated.\n3. What is your greatest professional achievement?\n\nOr paste raw form text — AI will extract the questions automatically."}
-              style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "inherit", fontSize: "0.9375rem", resize: "vertical", display: "block" }}
-            />
-          </div>
-
-          <button
-            className="btn btn-primary"
-            onClick={handleGenerate}
-            disabled={!questionsText.trim() || busy}
-            style={{ width: "100%", padding: 12, justifyContent: "center" }}
-          >
-            {isGenerating ? "Generating answers..." : "Generate answers with AI"}
-          </button>
-
-          {/* Generated answers */}
-          {qa.length > 0 && (
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <div className="label" style={{ color: "var(--success)" }}>Generated answers ({qa.length})</div>
-                <button
-                  className="btn"
-                  style={{ fontSize: "0.8125rem", padding: "3px 10px", borderColor: copiedAll ? "var(--success)" : undefined, color: copiedAll ? "var(--success)" : undefined }}
-                  onClick={copyAll}
-                >
-                  {copiedAll ? "Copied!" : "Copy all"}
-                </button>
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                {qa.map((item, idx) => (
-                  <div key={idx} style={{ borderLeft: "3px solid var(--border)", paddingLeft: 14 }}>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)", marginBottom: 6, }}>
-                      Q{idx + 1}
-                    </div>
-                    <div style={{ fontSize: "1rem", color: "var(--text-primary)", fontWeight: 500, marginBottom: 10 }}>
-                      {item.question}
-                    </div>
-
-                    {editingIdx === idx ? (
-                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                        <textarea
-                          value={editText}
-                          onChange={e => setEditText(e.target.value)}
-                          rows={5}
-                          style={{ width: "100%", padding: 8, background: "var(--bg-primary)", border: "1px solid var(--accent)", color: "var(--text-primary)", fontFamily: "inherit", fontSize: "0.9375rem", resize: "vertical" }}
-                        />
-                        <div style={{ display: "flex", gap: 8 }}>
-                          <button className="btn btn-primary" style={{ fontSize: "0.8125rem", padding: "4px 12px" }} onClick={saveEdit}>Save</button>
-                          <button className="btn" style={{ fontSize: "0.8125rem", padding: "4px 12px" }} onClick={() => setEditingIdx(null)}>Cancel</button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div>
-                        <div style={{ fontSize: "0.9375rem", color: "var(--text-secondary)", lineHeight: 1.7, whiteSpace: "pre-wrap", marginBottom: 8 }}>
-                          {item.answer}
-                        </div>
-                        <div style={{ display: "flex", gap: 8 }}>
-                          <button
-                            className="btn"
-                            style={{ fontSize: "0.8125rem", padding: "3px 10px", borderColor: copiedIdx === idx ? "var(--success)" : undefined, color: copiedIdx === idx ? "var(--success)" : undefined }}
-                            onClick={() => copyAnswer(idx, item.answer)}
-                          >
-                            {copiedIdx === idx ? "Copied!" : "Copy"}
-                          </button>
-                          <button className="btn" style={{ fontSize: "0.8125rem", padding: "3px 10px" }} onClick={() => startEdit(idx)}>Edit</button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {/* AI Chat Refinement */}
-              <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px dashed var(--border)" }}>
-                <div className="label" style={{ fontSize: "0.8125rem", color: "var(--accent)", marginBottom: 8 }}>Refine with AI</div>
-                <div style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
-                  Tell the AI what to change. Examples: "Make all answers more concise", "Q2: add a consulting example", "Rewrite answer 3 with a stronger result", "Match the key skills from the JD in every answer".
-                </div>
-                <textarea
-                  value={chatInput}
-                  onChange={e => setChatInput(e.target.value)}
-                  placeholder="What should change?"
-                  rows={3}
-                  disabled={isChatting}
-                  onKeyDown={e => {
-                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                      e.preventDefault();
-                      handleChat();
-                    }
-                  }}
-                  style={{ width: "100%", padding: 10, background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "0.9375rem", resize: "vertical", borderRadius: 10 }}
-                />
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, flexWrap: "wrap", gap: 8 }}>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>Cmd/Ctrl+Enter to send</span>
-                  <button
-                    className="btn btn-primary"
-                    style={{ padding: "6px 14px", fontSize: "0.875rem" }}
-                    onClick={handleChat}
-                    disabled={!chatInput.trim() || isChatting}
-                  >
-                    {isChatting ? "Refining..." : "Apply edit"}
-                  </button>
-                </div>
-                {chatError && (
-                  <div style={{ marginTop: 8, color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.8125rem" }}>{chatError}</div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+        </>
       )}
-    </div>
+    </section>
   );
 }

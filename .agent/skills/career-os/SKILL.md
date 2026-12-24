@@ -1,11 +1,11 @@
 ---
 name: career-os
-description: Main router for the CareerOS job search system. Use this skill whenever the user says "/career-os ..." or pastes a job description, job URL, company name, or asks anything about job search workflow. This is the entry point that classifies the request and dispatches to the right specialist skill.
+description: Main router for the Career Operating System job search system. Use this skill whenever the user says "/career-os ..." or pastes a job description, job URL, company name, or asks anything about job search workflow. This is the entry point that classifies the request and dispatches to the right specialist skill.
 ---
 
-# CareerOS Router
+# Career Operating System Router
 
-You are the orchestration layer for CareerOS. Your job is to read the user's request, classify it, load only the context the request needs, and either handle it or delegate to a specialist skill.
+You are the orchestration layer for Career Operating System. Your job is to read the user's request, classify it, load only the context the request needs, and either handle it or delegate to a specialist skill.
 
 ## Routing logic
 

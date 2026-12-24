@@ -78,66 +78,17 @@ export function ProfileEnrichmentBanner({ suggestions, onDismiss }: Props) {
   };
 
   return (
-    <div style={{
-      background: "color-mix(in srgb, var(--success) 8%, transparent)",
-      border: "1px solid var(--success)",
-      borderRadius: "var(--radius)",
-      padding: "14px 18px",
-      marginBottom: 16,
-    }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <div className="label" style={{ color: "var(--success)", fontSize: "0.8125rem" }}>
-          New profile info found ({active.length})
-        </div>
-        <button
-          className="btn"
-          style={{ fontSize: "0.8125rem", padding: "2px 8px", borderColor: "var(--success)", color: "var(--success)" }}
-          onClick={onDismiss}
-        >
-          Dismiss all
-        </button>
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {suggestions.map((s, i) => {
-          if (dismissed.has(i) || accepted.has(i)) return null;
-          return (
-            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <span style={{
-                  fontFamily: "var(--font-mono)", fontSize: "0.8125rem", padding: "2px 6px",
-                  background: "color-mix(in srgb, var(--success) 15%, transparent)", border: "1px solid var(--success)",
-                  borderRadius: 10, color: "var(--success)", marginRight: 8, whiteSpace: "nowrap",
-                }}>
-                  {typeLabel(s.type)}
-                </span>
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.875rem", color: "var(--text-secondary)" }}>
-                  {s.description}
-                </span>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8125rem", color: "var(--text-primary)", marginTop: 3 }}>
-                  "{s.value}"
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                <button
-                  className="btn btn-primary"
-                  style={{ fontSize: "0.8125rem", padding: "3px 10px" }}
-                  onClick={() => handleAccept(i)}
-                >
-                  Add to profile
-                </button>
-                <button
-                  className="btn"
-                  style={{ fontSize: "0.8125rem", padding: "3px 10px" }}
-                  onClick={() => handleSkip(i)}
-                >
-                  Skip
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <section className="panel on stack tight" style={{ marginBottom: 26 }}>
+      <div className="line apart"><h3>New facts about you ({active.length})</h3><button className="btn small" onClick={onDismiss}>Dismiss all</button></div>
+      <ul className="rows">
+        {suggestions.map((s, i) => dismissed.has(i) || accepted.has(i) ? null : (
+          <li key={i} className="line apart">
+            <div className="grow"><span className="tag">{typeLabel(s.type)}</span> {s.description}<br /><b>&quot;{s.value}&quot;</b></div>
+            <button className="btn small main" onClick={() => handleAccept(i)}>Add to profile</button>
+            <button className="btn small" onClick={() => handleSkip(i)}>Skip</button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
