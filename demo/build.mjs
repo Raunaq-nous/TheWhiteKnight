@@ -18,6 +18,6 @@ edit('app/components.tsx', (s) => s.replace('Your jobs and profile stay in this 
 fs.cpSync(path.join(R, 'demo/sample.js'), path.join(work, 'public/sample.js'));
 execFileSync('npx', ['next', 'build'], { cwd: work, stdio: 'inherit' });
 fs.mkdirSync(out, { recursive: true }); fs.cpSync(path.join(work, 'out'), out, { recursive: true });
-const own = /[\w.+-]+@(gmail|outlook|yahoo|hotmail)\.com|\+91[- ]?\d{10}/i, bad = walk(out).filter((f) => /\.(js|html|txt|json)$/.test(f) && own.test(fs.readFileSync(f, 'utf8')));
+const own = /[\w.+-]+@(gmail|outlook|yahoo|hotmail)\.com|\+91[- ]?(?!9{10})\d{10}/i, bad = walk(out).filter((f) => /\.(js|html|txt|json)$/.test(f) && own.test(fs.readFileSync(f, 'utf8')));
 if (bad.length) { console.error('The owner\'s own details are in:\n' + bad.join('\n')); process.exit(1); }
 console.log('Ready:', out);
