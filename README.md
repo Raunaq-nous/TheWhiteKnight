@@ -29,6 +29,11 @@ npm run dev
 
 It needs `SESSION_SECRET` in the environment. See `DEPLOYMENT.md` for the rest.
 
+## A copy anyone can try
+
+`node demo/build.mjs <output folder>` makes a copy of the app that needs no server and no sign-in. It holds an invented person and
+invented companies (`demo/sample.js`), and nothing is sent anywhere. It stops if the owner's own email or phone is found in the result.
+
 ## Earlier versions
 
 `studio/` holds an earlier plain-files prototype called Next Move, with invented people and jobs. Older screens of the app are on the `classic-ui` branch.
