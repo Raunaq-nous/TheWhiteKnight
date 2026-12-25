@@ -1,10 +1,6 @@
-import { applications } from "../../data";
 import SlugRedirect from "./redirect";
 
-export function generateStaticParams() {
-  return applications.map(a => ({ slug: a.slug }));
-}
-
+// Old links of the form /application/<job> open the job's page. Nobody's job names are built in.
 export default async function ApplicationSlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   return <SlugRedirect slug={slug} />;

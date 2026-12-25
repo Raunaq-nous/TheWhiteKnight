@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 export default function SlugRedirect({ slug }: { slug: string }) {
   const router = useRouter();
   useEffect(() => {
-    router.replace(`/application/?slug=${slug}`);
+    router.replace(`/application/?slug=${encodeURIComponent(slug)}`);
   }, [slug, router]);
 
   return (
