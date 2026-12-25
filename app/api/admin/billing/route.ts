@@ -4,6 +4,7 @@ import { getUserRecord, listUsers } from "../../../../lib/server/auth";
 import { grantPass, planOf, plansOn, setPlansOn } from "../../../../lib/server/billing/passes";
 import { takings } from "../../../../lib/server/billing/payments";
 import { isTest, razorpayKeys } from "../../../../lib/server/billing/razorpay";
+import { dodoKeys } from "../../../../lib/server/billing/dodo";
 import { seller } from "../../../../lib/server/billing/seller";
 import { NEEDS_PERMISSION } from "../../../../lib/server/source-terms";
 import { peopleOpen } from "../../../../lib/server/usage";
@@ -13,7 +14,7 @@ export const runtime = "nodejs";
 const no = () => NextResponse.json({ error: "Forbidden" }, { status: 403 });
 function view() {
   const k = razorpayKeys();
-  return { on: plansOn(), keys: k ? (isTest(k) ? "test" : "live") : "none", seller: !!seller(), people: peopleOpen(), waiting: Object.entries(NEEDS_PERMISSION), takings: takings(),
+  return { on: plansOn(), keys: k ? (isTest(k) ? "test" : "live") : "none", world: dodoKeys() ? (dodoKeys()!.live ? "live" : "test") : "none", seller: !!seller(), people: peopleOpen(), waiting: Object.entries(NEEDS_PERMISSION), takings: takings(),
     plans: Object.fromEntries(listUsers().map(e => { const p = planOf(e); return [e, { plan: p.plan.name, until: p.until }]; })) };
 }
 export async function GET() { return (await getSession())?.isAdmin ? NextResponse.json(view()) : no(); }

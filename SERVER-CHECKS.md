@@ -308,3 +308,10 @@ Open The wall, How it is going. The number applied should match the jobs you rea
 3. Signed in as the owner, Plans: pay with a Razorpay test card or test UPI. "Paid. You have Plus" must appear. Refund it in the dashboard: after a minute the plan is gone.
 4. Put the live keys in, restart, pay once for real from a second account, and refund it.
 5. People, Invite someone: Turn plans on. `npm run check:server` says "Plans: on" and "Payments: live".
+
+## P26 Payments from outside India
+1. Dodo Payments dashboard, test mode: two one-time products, Plus 19.00 USD and Pro 49.00 USD, both "tax inclusive", no discount. Put the two product ids, an API key and the webhook secret in the server's .env as DODO_PRODUCT_PLUS, DODO_PRODUCT_PRO, DODO_API_KEY, DODO_WEBHOOK_SECRET, with DODO_MODE=test. Restart.
+2. Webhook address `https://<host>/api/billing/dodo`, events payment.succeeded, refund.succeeded, dispute.lost, dispute.accepted.
+3. `npm run check:server`: "Payments outside India: test mode, and the prices match".
+4. As the owner: Plans, Anywhere else, pay with a Dodo test card. You come back to "Paid. Your plan is on." Refund it in the dashboard: the plan ends.
+5. After approval: make the same products in live mode, use the live ids, key and secret, DODO_MODE=live, restart, check:server again.

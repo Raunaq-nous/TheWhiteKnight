@@ -178,7 +178,9 @@ function applySchema(db: Database.Database) {
       created_at   TEXT NOT NULL,
       paid_at      TEXT,
       refunded_at  TEXT,
-      test         INTEGER NOT NULL DEFAULT 0
+      test         INTEGER NOT NULL DEFAULT 0,
+      provider     TEXT NOT NULL DEFAULT 'razorpay',
+      currency     TEXT NOT NULL DEFAULT 'INR'
     );
     CREATE INDEX IF NOT EXISTS idx_payments_user ON payments (user_email, created_at DESC);
     CREATE TABLE IF NOT EXISTS passes (
@@ -191,7 +193,6 @@ function applySchema(db: Database.Database) {
       order_id    TEXT UNIQUE
     );
     CREATE INDEX IF NOT EXISTS idx_passes_user ON passes (user_email, ends_at);
-    CREATE INDEX IF NOT EXISTS idx_ai_calls_user ON ai_calls (user_email, at);
 
     -- People who asked for an invite on the front page. Gone once they join.
     CREATE TABLE IF NOT EXISTS waitlist (
@@ -219,6 +220,9 @@ function applySchema(db: Database.Database) {
       db.exec(`ALTER TABLE approvals ADD COLUMN ${col}`);
     }
   }
+  // Payments from outside India came after the first version.
+  for (const [name, col] of [["provider", "TEXT NOT NULL DEFAULT 'razorpay'"], ["currency", "TEXT NOT NULL DEFAULT 'INR'"]])
+    if (!(db.prepare("PRAGMA table_info(payments)").all() as { name: string }[]).some(r => r.name === name)) db.exec(`ALTER TABLE payments ADD COLUMN ${name} ${col}`);
   // Whose AI call it was (daily allowance per person).
   if (!(db.prepare("PRAGMA table_info(ai_calls)").all() as { name: string }[]).some(r => r.name === "user_email")) db.exec("ALTER TABLE ai_calls ADD COLUMN user_email TEXT");
   db.exec("CREATE INDEX IF NOT EXISTS idx_ai_calls_user ON ai_calls (user_email, at)");

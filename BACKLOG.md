@@ -461,3 +461,13 @@ Status: DONE in code 2026-12-25. Not tried against real Razorpay (the sandbox ca
 - Sources that do not allow, or do not clearly allow, paid use are off for customers (docs/research/source-terms.md). The biggest loss is finding people (Exa, Apollo): get Exa's yes first.
 - Boards that ask for it are named and linked.
 - Open: hard rule 1 (user data only on the user's own machine) does not fit a paid shared service. The owner decides whether to change the rule.
+
+## P26 Prices for the rest of the world
+Status: DONE in code 2026-12-25. Not tried against real Dodo Payments (the sandbox cannot reach it): test mode first.
+
+- Plus 19 and Pro 49 US dollars for 30 days, tax inside. Similar tools: about 24 to 40 a month for one paid tier, 45 to 99 for a top tier (third-party pages, late 2026).
+- Dodo Payments is the seller outside India: it takes cards worldwide and handles sales tax. Reported to accept individuals in India with a PAN; whether it accepts this product is for them to say.
+- `lib/server/billing/dodo.ts`, formats from their npm package. Before each sale the price at Dodo is read; if it is not exactly ours with tax included, nothing is sold. A plan is given only for our own visit, our own product, paid. Full refunds and lost disputes end it.
+- The Plans page guesses the country from the device's clock and lets the buyer change it. Someone abroad cannot use the rupee price: Razorpay takes only Indian payments for an individual.
+- Refunds are now 14 days for everyone (the European rule). Privacy and terms cover people in Europe. A lawyer should read them; selling to Europe may need a representative there.
+- Jobs outside India checked with the customer sources only: London 64 local and 65 remote of 250, Berlin 9 and 60, New York (a designer) 6 and 25 of 41.

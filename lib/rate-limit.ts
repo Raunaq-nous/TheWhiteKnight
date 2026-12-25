@@ -24,3 +24,5 @@ export function checkRateLimit(
   store.set(key, entry);
   return { allowed: true, retryAfterSecs: 0 };
 }
+
+export function _forgetLimits(): void { store.clear(); }
