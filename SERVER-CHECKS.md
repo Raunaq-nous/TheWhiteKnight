@@ -270,3 +270,8 @@ For Ashby: download the extension again (version 1.1), replace the folder and pr
 
 ## P13 What is working
 Open The wall, How it is going. The number applied should match the jobs you really applied to; archived ones you never applied to are not in it.
+
+## P14 Job search, P15 Opportunities
+1. As the student: Today, Run it now. There should be jobs in their city, remote ones, and "Also open for you".
+2. Find jobs, Search for many: each line says where it is and which site it came from.
+3. Find jobs, Opportunities: reasons should name real things from the profile. Press Help me start on one and read the plan and draft critically.

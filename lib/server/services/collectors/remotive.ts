@@ -25,6 +25,7 @@ function mapJob(j: any): JobResult | null {
     externalId: j.id != null ? String(j.id) : undefined,
     via: "Remotive",
     remote: true,
+    ...(typeof j.job_type === "string" ? { kindHint: j.job_type.replace(/_/g, " ") } : {}),
   };
 }
 

@@ -26,6 +26,8 @@ export type JobResult = {
   // For aggregators: the board/publisher the listing came from.
   via?: string;
   remote?: boolean;
+  // What the source says about the kind of work ("Internship", "Part-time", "6 months"), in its own words.
+  kindHint?: string;
   // Other sources the same job was seen on (set by cross-source dedupe).
   alsoSeenOn?: string[];
 };
@@ -57,6 +59,9 @@ export type CollectorInput = {
   // Aggregators: free-text location filter and a page cap per call.
   location?: string;
   maxPages?: number;
+  // Remote boards that can filter: kinds of work ("Intern", "Part Time") and the country the person lives in.
+  kinds?: string[];
+  country?: string;
 };
 
 export type CollectorResult = {

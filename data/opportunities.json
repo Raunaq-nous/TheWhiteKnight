@@ -1,0 +1,4365 @@
+[
+ {
+  "id": "gsoc",
+  "name": "Google Summer of Code",
+  "org": "Google",
+  "kind": "open-source",
+  "fields": [
+   "software",
+   "ai-data",
+   "security"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "online",
+  "months": "Mar 15-Mar 30",
+  "deadline": "2027-03-30",
+  "cost": "free",
+  "reward": "Stipend, varies by country and project size",
+  "url": "https://summerofcode.withgoogle.com/",
+  "who": "Students and newcomers to open source, aged 18 or over.",
+  "effort": "12 weeks or longer, part time or full time",
+  "proof": "Merged code in a named open-source project and a public final report",
+  "first_steps": [
+   "Shortlist two past organisations that match your main language.",
+   "Set up one project locally and fix a small issue in January.",
+   "Discuss a project idea with mentors on the public channel.",
+   "Draft your proposal before applications open on 15 March."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "lfx-cncf",
+  "name": "LFX Mentorship, CNCF Spring term",
+  "org": "Linux Foundation and CNCF",
+  "kind": "open-source",
+  "fields": [
+   "software",
+   "security"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Feb, May and Aug windows",
+  "deadline": "2027-02-16",
+  "cost": "free",
+  "reward": "Stipend, varies by country",
+  "url": "https://github.com/cncf/mentoring/tree/main/programs/lfx-mentorship",
+  "who": "People new to a cloud native project who meet the LFX eligibility rules.",
+  "effort": "3 months full time",
+  "proof": "Mentored contributions to a CNCF project, with a mentor who can vouch for you",
+  "first_steps": [
+   "Read the mentee eligibility rules in the CNCF repository.",
+   "Create an LFX profile before 3 February.",
+   "Pick one CNCF project and join its Slack channel.",
+   "Attend the mentee information session on 28 January."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "outreachy",
+  "name": "Outreachy internships",
+  "org": "Outreachy",
+  "kind": "open-source",
+  "fields": [
+   "software",
+   "design",
+   "writing",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Feb and Aug",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Paid remote internship, 7000 USD in past rounds",
+  "url": "https://www.outreachy.org/apply/",
+  "who": "People facing under-representation or systemic bias in tech, aged 18 or over.",
+  "effort": "3 months, about 30 hours a week",
+  "proof": "Paid remote open-source internship with named mentors",
+  "first_steps": [
+   "Read the eligibility rules and check your free time.",
+   "Draft the essay answers in January.",
+   "Watch the site in early February for the opening date.",
+   "Plan a month for the contribution period."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "season-of-kde",
+  "name": "Season of KDE",
+  "org": "KDE",
+  "kind": "open-source",
+  "fields": [
+   "software",
+   "design",
+   "writing"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "online",
+  "months": "Dec-Jan",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Certificate and mentoring",
+  "url": "https://mentorship.kde.org/sok/",
+  "who": "Anyone who wants a mentored KDE project; coding is not the only route.",
+  "effort": "About 10 weeks part time",
+  "proof": "A finished KDE project and public blog posts",
+  "first_steps": [
+   "Read the KDE 2027 mentorship ideas page.",
+   "Create an account on invent.kde.org.",
+   "Ask a mentor about one idea before writing.",
+   "Submit the proposal as an issue in the mentorship repository."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "igalia-coding",
+  "name": "Igalia Coding Experience",
+  "org": "Igalia",
+  "kind": "open-source",
+  "fields": [
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "online",
+  "months": "Feb-Apr",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Paid grant",
+  "url": "https://www.igalia.com/coding-experience/",
+  "who": "People studying computing or free software, formally or self-taught.",
+  "effort": "450 hours over several months",
+  "proof": "Paid work on browsers, compilers or Linux with Igalia engineers",
+  "first_steps": [
+   "Read last year's call and project areas.",
+   "Make one small WebKit, Chromium or Mesa contribution.",
+   "Write a short letter on why that area interests you.",
+   "Check the page each week from February."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "summer-of-bitcoin",
+  "name": "Summer of Bitcoin",
+  "org": "Summer of Bitcoin",
+  "kind": "open-source",
+  "fields": [
+   "software",
+   "design",
+   "security"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "online",
+  "months": "Dec-Feb",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Stipend",
+  "url": "https://www.summerofbitcoin.org/",
+  "who": "University students aged 18 or over.",
+  "effort": "12 weeks full time",
+  "proof": "Merged work in a Bitcoin open-source project",
+  "first_steps": [
+   "Read the public programme guide.",
+   "Work through its technical study material.",
+   "Choose one project repository to follow.",
+   "Watch the official blog for the 2027 dates."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "mlh-fellowship",
+  "name": "MLH Fellowship",
+  "org": "Major League Hacking",
+  "kind": "open-source",
+  "fields": [
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "online",
+  "months": "Three batches a year",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Educational stipend for selected fellows",
+  "url": "https://fellowship.mlh.io/",
+  "who": "Early developers; some countries may be excluded, so check your own first.",
+  "effort": "12 weeks",
+  "proof": "Team open-source work and a fellowship on your profile",
+  "first_steps": [
+   "Check country eligibility before anything else.",
+   "Prepare one code sample you can explain.",
+   "Record a practice two-minute introduction.",
+   "Apply early because review is rolling."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "hacktoberfest",
+  "name": "Hacktoberfest",
+  "org": "MLH and DEV, with DigitalOcean",
+  "kind": "open-source",
+  "fields": [
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Oct",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Certificates and prizes, varies by event",
+  "url": "https://hacktoberfest.com/",
+  "who": "Anyone aged 13 or over, subject to country rules.",
+  "effort": "A weekend to four weeks",
+  "proof": "Open-source AI builds and event participation",
+  "first_steps": [
+   "Read the current rules; the old pull request count is gone.",
+   "Find an event near you or online.",
+   "Learn one open-weight model before October.",
+   "Publish what you build with a clear README."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "good-first-issue",
+  "name": "Good First Issue contributions",
+  "org": "DeepSource",
+  "kind": "open-source",
+  "fields": [
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Experience and public record",
+  "url": "https://goodfirstissue.dev/",
+  "who": "Anyone who can use Git at a basic level.",
+  "effort": "2 to 5 hours per issue",
+  "proof": "Merged pull requests in projects people use",
+  "first_steps": [
+   "Filter by your strongest language.",
+   "Choose a project with commits this month.",
+   "Comment on the issue before starting.",
+   "Open a small pull request with tests."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "wikimedia-tech",
+  "name": "Wikimedia technical contributions",
+  "org": "Wikimedia Foundation",
+  "kind": "open-source",
+  "fields": [
+   "software",
+   "ai-data",
+   "design"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Experience and community events",
+  "url": "https://www.mediawiki.org/wiki/New_Developers",
+  "who": "Anyone interested in Wikipedia's software.",
+  "effort": "A few hours a week",
+  "proof": "Code or design used on Wikipedia",
+  "first_steps": [
+   "Read the New Developers guide.",
+   "Set up a Wikimedia developer account.",
+   "Pick a newcomer task.",
+   "Introduce yourself in the project chat."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "spar",
+  "name": "SPAR research programme, Spring round",
+  "org": "Kairos",
+  "kind": "research",
+  "fields": [
+   "ai-data",
+   "security",
+   "business",
+   "law",
+   "science"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Dec-Jan and Jul-Aug",
+  "deadline": "2027-01-13",
+  "cost": "free",
+  "reward": "Mentored research, possible publication",
+  "url": "https://sparai.org/",
+  "who": "Students and professionals able to give weekly time to AI safety or policy research.",
+  "effort": "3 months part time",
+  "proof": "A supervised research output with a named mentor",
+  "first_steps": [
+   "Browse the Spring 2027 project list.",
+   "Pick projects that match skills you can show.",
+   "Write a specific answer for each project.",
+   "Submit before 13 January."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "mats",
+  "name": "MATS Fellowship",
+  "org": "MATS",
+  "kind": "fellowship",
+  "fields": [
+   "ai-data",
+   "security",
+   "science"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "USA and UK",
+  "months": "Aug-Sep and winter for the summer round",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Stipend, housing and compute",
+  "url": "https://www.matsprogram.org/apply",
+  "who": "People ready to do full-time AI alignment, governance or security research.",
+  "effort": "12 weeks full time",
+  "proof": "Published AI safety research with a senior mentor",
+  "first_steps": [
+   "Read two recent papers from mentors you like.",
+   "Reproduce one result and write it up.",
+   "Find a referee who knows your research.",
+   "Join the mailing list for the next round."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "anthropic-fellows",
+  "name": "Anthropic Fellows Program",
+  "org": "Anthropic",
+  "kind": "fellowship",
+  "fields": [
+   "ai-data",
+   "security",
+   "science",
+   "business"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "USA, UK, Canada or remote; check the listing",
+  "months": "Several cohorts a year",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Weekly stipend and compute budget",
+  "url": "https://job-boards.greenhouse.io/anthropic/jobs/5023394008",
+  "who": "Strong technical people with work authorisation in the listed countries; no visa sponsorship reported.",
+  "effort": "4 months full time",
+  "proof": "AI safety research project, often a public paper",
+  "first_steps": [
+   "Check work authorisation rules first.",
+   "Read recent fellows' papers.",
+   "Build one small safety experiment in public.",
+   "Prepare for a timed coding assessment."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "openai-residency",
+  "name": "OpenAI Residency",
+  "org": "OpenAI",
+  "kind": "fellowship",
+  "fields": [
+   "ai-data",
+   "software",
+   "science"
+  ],
+  "stages": [
+   "early",
+   "mid"
+  ],
+  "where": "USA",
+  "months": "Not announced for 2027",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Full salary",
+  "url": "https://openai.com/residency/",
+  "who": "Researchers and engineers from other fields moving into AI.",
+  "effort": "6 months full time",
+  "proof": "Frontier AI research experience",
+  "first_steps": [
+   "Note that the 2026 round is closed.",
+   "Write one page on your move into AI.",
+   "Publish one reproducible machine learning project.",
+   "Check the page each quarter."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "bluedot",
+  "name": "BlueDot Impact AI safety courses",
+  "org": "BlueDot Impact",
+  "kind": "practice",
+  "fields": [
+   "ai-data",
+   "security",
+   "law",
+   "business"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Rolling cohorts",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Certificate, community and grants",
+  "url": "https://bluedot.org/courses",
+  "who": "People who want a grounded start in AI safety or governance.",
+  "effort": "A week intensive or several weeks part time",
+  "proof": "A completed course project in AI safety",
+  "first_steps": [
+   "Read the first unit of the course online.",
+   "Choose the technical or strategy course.",
+   "Apply to the next cohort.",
+   "Plan a project you would publish."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "mlrc",
+  "name": "ML Reproducibility Challenge",
+  "org": "MLRC and NeurIPS",
+  "kind": "research",
+  "fields": [
+   "ai-data",
+   "science"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Year round through TMLR, autumn cut-off",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Peer-reviewed publication",
+  "url": "https://reproml.org/",
+  "who": "Anyone who can reproduce a published machine learning result with care.",
+  "effort": "2 to 3 months part time",
+  "proof": "A peer-reviewed reproducibility paper",
+  "first_steps": [
+   "Pick a recent paper with released code.",
+   "Reproduce one main table first.",
+   "Log compute, seeds and every difference.",
+   "Write it to the TMLR submission standard."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "tmlr",
+  "name": "Transactions on Machine Learning Research",
+  "org": "TMLR",
+  "kind": "research",
+  "fields": [
+   "ai-data",
+   "science"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Peer-reviewed publication",
+  "url": "https://jmlr.org/tmlr/",
+  "who": "Anyone with sound, original machine learning work.",
+  "effort": "3 to 6 months",
+  "proof": "A peer-reviewed journal paper",
+  "first_steps": [
+   "Read the acceptance criteria.",
+   "Write your claims and evidence as a list.",
+   "Ask one published researcher for comments.",
+   "Submit through OpenReview when ready."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "acm-src",
+  "name": "ACM Student Research Competition",
+  "org": "ACM",
+  "kind": "research",
+  "fields": [
+   "software",
+   "ai-data",
+   "security",
+   "design"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "global",
+  "months": "Varies by conference, often Oct-Mar",
+  "deadline": null,
+  "cost": "paid (student ACM membership and conference costs)",
+  "reward": "Cash awards and travel support",
+  "url": "https://src.acm.org/",
+  "who": "Current undergraduate or graduate students with original computing research.",
+  "effort": "1 to 2 months to write up",
+  "proof": "A poster or award at an ACM conference",
+  "first_steps": [
+   "Check the list of host conferences.",
+   "Choose one that fits your topic.",
+   "Turn your project into an extended abstract.",
+   "Ask your supervisor about membership and travel support."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "srfp-academies",
+  "name": "Science Academies' Summer Research Fellowship",
+  "org": "IASc, INSA and NASI",
+  "kind": "research",
+  "fields": [
+   "science",
+   "engineering"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Sep-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Monthly stipend and travel",
+  "url": "https://www.ias.ac.in/",
+  "who": "Science and engineering students and teachers in India.",
+  "effort": "8 weeks in summer",
+  "proof": "Research report under an Indian scientist",
+  "first_steps": [
+   "Note that the 2027 round closed on 30 November.",
+   "List five possible guides and their recent work.",
+   "Ask one teacher now for a future reference.",
+   "Set a reminder for September."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "jncasr-srfp",
+  "name": "JNCASR Summer Research Fellowship",
+  "org": "JNCASR",
+  "kind": "research",
+  "fields": [
+   "science",
+   "engineering"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Nov-Jan",
+  "deadline": "2027-01-15",
+  "cost": "free",
+  "reward": "Monthly stipend",
+  "url": "https://www.jncasr.ac.in/academic/fandeprogrammes/srfp",
+  "who": "Science, engineering or medicine students; see the page for maths and marks rules.",
+  "effort": "2 months in summer",
+  "proof": "Laboratory research at a national institute",
+  "first_steps": [
+   "Read the official eligibility rules today.",
+   "Choose a unit and two faculty interests.",
+   "Ask your referee this week.",
+   "Submit before 15 January."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "surge-iitk",
+  "name": "SURGE summer research",
+  "org": "IIT Kanpur",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "ai-data",
+   "software"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Jan-Mar",
+  "deadline": null,
+  "cost": "paid (750 INR in the last listing for outside students)",
+  "reward": "Stipend",
+  "url": "https://surge.iitk.ac.in/",
+  "who": "Undergraduate students from Indian and SAARC institutions.",
+  "effort": "8 weeks full time",
+  "proof": "Research project and poster at IIT Kanpur",
+  "first_steps": [
+   "Find three faculty whose work you understand.",
+   "Prepare a one-page project idea.",
+   "Get your transcript ready.",
+   "Check the page weekly from January."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "globalink",
+  "name": "Globalink Research Internship",
+  "org": "Mitacs",
+  "kind": "research",
+  "fields": [
+   "science",
+   "engineering",
+   "software",
+   "ai-data",
+   "business"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "Canada",
+  "months": "Aug-Oct",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Travel, living support and stipend",
+  "url": "https://www.mitacs.ca/our-programs/globalink-research-internship-students/",
+  "who": "Undergraduates at eligible universities in partner countries; confirm India's current status.",
+  "effort": "12 weeks in summer",
+  "proof": "International research placement in Canada",
+  "first_steps": [
+   "Check country and marks rules.",
+   "Prepare an academic resume.",
+   "Ask for one strong reference.",
+   "Review the project list as soon as it opens."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "msca-pf",
+  "name": "MSCA Postdoctoral Fellowships",
+  "org": "European Commission",
+  "kind": "research",
+  "fields": [
+   "science",
+   "engineering",
+   "ai-data",
+   "law"
+  ],
+  "stages": [
+   "early",
+   "mid"
+  ],
+  "where": "Europe",
+  "months": "Apr-Sep",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Salary, mobility and research funds",
+  "url": "https://marie-sklodowska-curie-actions.ec.europa.eu/calls/msca-postdoctoral-fellowships-2027",
+  "who": "PhD holders of any nationality who meet the mobility rule.",
+  "effort": "1 to 2 years full time",
+  "proof": "A major competitive European research grant",
+  "first_steps": [
+   "Check the eight-year and mobility rules.",
+   "Email two possible European supervisors.",
+   "Study a funded proposal from your field.",
+   "Draft the project before the call opens in April."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "embo-postdoc",
+  "name": "EMBO Postdoctoral Fellowships",
+  "org": "EMBO",
+  "kind": "research",
+  "fields": [
+   "science"
+  ],
+  "stages": [
+   "early",
+   "mid"
+  ],
+  "where": "Europe and partner countries",
+  "months": "Two rounds a year",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Living allowance and travel",
+  "url": "https://www.embo.org/funding/fellowships-grants-and-career-support/postdoctoral-fellowships/",
+  "who": "Life science PhD holders changing country; India has associate status.",
+  "effort": "Up to 2 years",
+  "proof": "A competitive international life science fellowship",
+  "first_steps": [
+   "Read the current guidelines on mobility.",
+   "Agree a host laboratory.",
+   "Check your first-author publication rule.",
+   "Ask referees early."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "grand-challenges",
+  "name": "Grand Challenges calls",
+  "org": "Gates Foundation and partners",
+  "kind": "research",
+  "fields": [
+   "science",
+   "engineering",
+   "ai-data"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Rolling calls",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Seed grants",
+  "url": "https://gcgh.grandchallenges.org/challenges",
+  "who": "Researchers and organisations with an idea that fits an open call.",
+  "effort": "2 to 4 weeks to apply",
+  "proof": "A funded global health or development project",
+  "first_steps": [
+   "Read open calls and past awards.",
+   "Check whether your organisation can receive funds.",
+   "Write a two-page idea with one clear test.",
+   "Find a field partner."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "birac-big",
+  "name": "Biotechnology Ignition Grant",
+  "org": "BIRAC",
+  "kind": "research",
+  "fields": [
+   "science",
+   "engineering",
+   "business"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "india",
+  "months": "Usually twice a year",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Grant up to 50 lakh INR in past calls",
+  "url": "https://birac.nic.in/",
+  "who": "Indian innovators and young companies with a biotech proof of concept.",
+  "effort": "3 to 4 weeks to apply",
+  "proof": "Government-funded proof of concept",
+  "first_steps": [
+   "Read the November 2025 guidelines.",
+   "Contact a BIG partner incubator.",
+   "Write your proof of concept plan and budget.",
+   "Watch the call page for the next opening."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "falling-walls",
+  "name": "Falling Walls Lab",
+  "org": "Falling Walls Foundation",
+  "kind": "competition",
+  "fields": [
+   "science",
+   "engineering",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "global",
+  "months": "Feb-Sep",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Trip to the Berlin finale for lab winners",
+  "url": "https://falling-walls.com/lab/apply",
+  "who": "Students, researchers and innovators aged 18 or over; check degree rules.",
+  "effort": "2 weeks to prepare a 3-minute talk",
+  "proof": "A competitive three-minute research pitch",
+  "first_steps": [
+   "Write your breakthrough in one sentence.",
+   "Practise a three-minute version with a timer.",
+   "Find a lab location when lists open in February.",
+   "Ask a non-expert to repeat your point."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "fulbright-nehru",
+  "name": "Fulbright-Nehru Fellowships",
+  "org": "USIEF",
+  "kind": "fellowship",
+  "fields": [
+   "science",
+   "engineering",
+   "law",
+   "business",
+   "writing",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "USA",
+  "months": "Feb-Jul",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Fully funded study or research",
+  "url": "https://www.usief.org.in/",
+  "who": "Indian citizens; master's, doctoral, postdoctoral and professional tracks differ.",
+  "effort": "2 months to apply",
+  "proof": "A Fulbright fellowship",
+  "first_steps": [
+   "Pick the one track that fits your stage.",
+   "Contact a US host if your track needs one.",
+   "Draft the project statement by March.",
+   "Line up three referees."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "microsoft-rf-india",
+  "name": "MSR India Research Fellows",
+  "org": "Microsoft Research India",
+  "kind": "fellowship",
+  "fields": [
+   "ai-data",
+   "software",
+   "science"
+  ],
+  "stages": [
+   "early"
+  ],
+  "where": "india",
+  "months": "Rolling or yearly intake",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Paid full-time role",
+  "url": "https://www.microsoft.com/en-us/research/academic-program/research-fellows-program-at-microsoft-research-india/",
+  "who": "Recent bachelor's or master's graduates who want research experience.",
+  "effort": "1 to 2 years full time",
+  "proof": "Research papers and systems from a leading laboratory",
+  "first_steps": [
+   "Read recent papers from the Bengaluru laboratory.",
+   "Write one page on a problem you want to study.",
+   "Prepare two references from project supervisors.",
+   "Check the page for open applications."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "kaggle",
+  "name": "Kaggle competitions",
+  "org": "Kaggle",
+  "kind": "competition",
+  "fields": [
+   "ai-data",
+   "finance"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash prizes, medals and rankings",
+  "url": "https://www.kaggle.com/competitions",
+  "who": "Anyone with an account, subject to each contest's rules.",
+  "effort": "4 to 12 weeks part time",
+  "proof": "Medals, rank and a public notebook",
+  "first_steps": [
+   "Finish the Titanic starter in one evening.",
+   "Choose one live contest with a month left.",
+   "Submit a simple baseline on day one.",
+   "Publish a short write-up after it ends."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "kaggle-playground",
+  "name": "Kaggle Playground Series",
+  "org": "Kaggle",
+  "kind": "practice",
+  "fields": [
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "online",
+  "months": "Monthly",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Practice and small prizes",
+  "url": "https://www.kaggle.com/competitions?hostSegmentIdFilter=8",
+  "who": "Beginners who know basic Python.",
+  "effort": "1 to 4 weeks part time",
+  "proof": "A clean end-to-end modelling notebook",
+  "first_steps": [
+   "Open the current month's contest.",
+   "Read the top starter notebook.",
+   "Submit one baseline and one improvement.",
+   "Write what worked and what did not."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "drivendata",
+  "name": "DrivenData competitions",
+  "org": "DrivenData",
+  "kind": "competition",
+  "fields": [
+   "ai-data",
+   "science"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash prizes",
+  "url": "https://www.drivendata.org/competitions/",
+  "who": "Anyone, subject to each contest's rules.",
+  "effort": "4 to 10 weeks part time",
+  "proof": "Machine learning for a public-interest problem",
+  "first_steps": [
+   "Start with a practice competition.",
+   "Read past winners' code.",
+   "Join one live contest that fits your data skills.",
+   "Keep an experiment log."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "zindi",
+  "name": "Zindi competitions",
+  "org": "Zindi",
+  "kind": "competition",
+  "fields": [
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash prizes and points",
+  "url": "https://zindi.africa/competitions",
+  "who": "Open to data scientists; some contests limit country, so check rules.",
+  "effort": "2 to 8 weeks part time",
+  "proof": "Rank and solution for an applied data problem",
+  "first_steps": [
+   "Filter for contests open to all countries.",
+   "Read the evaluation metric.",
+   "Submit the starter notebook.",
+   "Join the discussion board."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "aicrowd",
+  "name": "AIcrowd challenges",
+  "org": "AIcrowd",
+  "kind": "competition",
+  "fields": [
+   "ai-data",
+   "science"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Prizes and publications",
+  "url": "https://www.aicrowd.com/challenges",
+  "who": "Anyone, subject to each challenge's rules.",
+  "effort": "1 to 3 months part time",
+  "proof": "Rank in a research challenge",
+  "first_steps": [
+   "Look for an active round.",
+   "Run the starter kit locally.",
+   "Submit within the first week.",
+   "Ask on the challenge forum when stuck."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "numerai",
+  "name": "Numerai Tournament",
+  "org": "Numerai",
+  "kind": "competition",
+  "fields": [
+   "finance",
+   "ai-data"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Crypto payouts only if you stake; stakes can be lost",
+  "url": "https://numer.ai/tournament",
+  "who": "People who can build models; you can take part without staking.",
+  "effort": "A few hours a week",
+  "proof": "A live, tracked forecasting record",
+  "first_steps": [
+   "Read the tournament overview.",
+   "Train the example model.",
+   "Submit without staking money.",
+   "Track results for three months."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "wq-brain",
+  "name": "WorldQuant BRAIN",
+  "org": "WorldQuant",
+  "kind": "practice",
+  "fields": [
+   "finance",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Certificates; paid consultant roles for some",
+  "url": "https://platform.worldquantbrain.com/",
+  "who": "People aged 18 or over in supported countries.",
+  "effort": "5 hours a week",
+  "proof": "Tested trading signals and platform level",
+  "first_steps": [
+   "Create a free account.",
+   "Complete the learning modules.",
+   "Test five simple price and volume ideas.",
+   "Write down why each one failed or passed."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "wq-iqc",
+  "name": "International Quant Championship",
+  "org": "WorldQuant BRAIN",
+  "kind": "competition",
+  "fields": [
+   "finance",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "global",
+  "months": "Mar-Sep",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash prizes and global final",
+  "url": "https://www.worldquant.com/iqc/",
+  "who": "Teams or individuals aged 18 or over; see yearly rules.",
+  "effort": "2 to 6 months part time",
+  "proof": "National or global quant ranking",
+  "first_steps": [
+   "Open a BRAIN account now.",
+   "Reach a steady rate of passing alphas.",
+   "Find up to three teammates.",
+   "Watch for registration around March."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "imc-prosperity",
+  "name": "IMC Prosperity",
+  "org": "IMC Trading",
+  "kind": "competition",
+  "fields": [
+   "finance",
+   "ai-data",
+   "software"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "online",
+  "months": "Feb-Apr",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash prizes",
+  "url": "https://prosperity.imc.com/",
+  "who": "University students aged 18 or over in STEM or related subjects.",
+  "effort": "About 2 to 3 weeks",
+  "proof": "Global rank in algorithmic trading",
+  "first_steps": [
+   "Read a past team's public write-up.",
+   "Learn order books and market making basics.",
+   "Form a team with one strong Python user.",
+   "Check the site in February."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "jane-street-puzzles",
+  "name": "Jane Street Puzzles",
+  "org": "Jane Street",
+  "kind": "practice",
+  "fields": [
+   "finance",
+   "ai-data",
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Monthly",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Name on the solver list",
+  "url": "https://www.janestreet.com/puzzles/current-puzzle/",
+  "who": "Anyone who enjoys hard mathematical puzzles.",
+  "effort": "2 to 10 hours a month",
+  "proof": "Listed solutions and a written method",
+  "first_steps": [
+   "Try one archived puzzle first.",
+   "Set a two-hour limit for the first attempt.",
+   "Submit your answer for the current puzzle.",
+   "Write up your method after the deadline."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "cfa-rc",
+  "name": "CFA Institute Research Challenge",
+  "org": "CFA Institute",
+  "kind": "competition",
+  "fields": [
+   "finance",
+   "business"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "global",
+  "months": "Aug-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Global final and recognition",
+  "url": "https://www.cfainstitute.org/insights/events/research-challenge",
+  "who": "University teams of 3 to 5 with a faculty adviser.",
+  "effort": "4 to 6 months part time",
+  "proof": "A professional equity research report",
+  "first_steps": [
+   "Ask your college whether it enters a team.",
+   "Contact the local CFA society.",
+   "Write a practice report on one listed company.",
+   "Find an adviser before August."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "bloomberg-gtc",
+  "name": "Bloomberg Global Trading Challenge",
+  "org": "Bloomberg",
+  "kind": "competition",
+  "fields": [
+   "finance"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "global",
+  "months": "Sep-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Grants for winning teams",
+  "url": "https://www.bloomberg.com/professional/insights/education/",
+  "who": "University teams with access to a Bloomberg Terminal and an adviser.",
+  "effort": "5 weeks part time",
+  "proof": "Ranked virtual portfolio results",
+  "first_steps": [
+   "Confirm that your campus has a Terminal.",
+   "Find a faculty adviser.",
+   "Complete Bloomberg's market course if available.",
+   "Write your team's trading rules."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "prmia-rmc",
+  "name": "PRMIA Risk Management Challenge",
+  "org": "PRMIA",
+  "kind": "competition",
+  "fields": [
+   "finance",
+   "business"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "global",
+  "months": "Nov-Feb",
+  "deadline": null,
+  "cost": "paid (200 USD per team at the early rate)",
+  "reward": "Cash prizes",
+  "url": "https://www.prmia.org/RMC",
+  "who": "University student teams.",
+  "effort": "2 to 3 months part time",
+  "proof": "A judged risk management case",
+  "first_steps": [
+   "Check whether your department can pay the fee.",
+   "Form a team with mixed skills.",
+   "Practise one bank failure case.",
+   "Read the current rules before registering."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "rbi-harbinger",
+  "name": "HaRBInger hackathon",
+  "org": "Reserve Bank of India",
+  "kind": "hackathon",
+  "fields": [
+   "finance",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "india",
+  "months": "Varies by edition",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Large cash prizes",
+  "url": "https://fintech.rbi.org.in/",
+  "who": "Individuals, teams and companies aged 18 or over; see each edition.",
+  "effort": "2 to 4 months",
+  "proof": "A payments or banking prototype judged for a central bank",
+  "first_steps": [
+   "Read the 2025 problem statements.",
+   "Pick one payment problem you know.",
+   "Build a demo with test data.",
+   "Watch the RBI fintech page for a new edition."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "leetcode",
+  "name": "LeetCode weekly contests",
+  "org": "LeetCode",
+  "kind": "practice",
+  "fields": [
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Weekly",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Rating and badges",
+  "url": "https://leetcode.com/contest/",
+  "who": "Anyone with a free account.",
+  "effort": "90 minutes a contest",
+  "proof": "A contest rating and steady solving record",
+  "first_steps": [
+   "Solve ten easy problems first.",
+   "Join one contest without aiming for rank.",
+   "Redo every missed problem next day.",
+   "Track your topics in a list."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "codeforces",
+  "name": "Codeforces rounds",
+  "org": "Codeforces",
+  "kind": "practice",
+  "fields": [
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Weekly",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Global rating",
+  "url": "https://codeforces.com/contests",
+  "who": "Anyone with a free account.",
+  "effort": "2 to 3 hours a round",
+  "proof": "A public competitive programming rating",
+  "first_steps": [
+   "Create a handle and read the AI use rules.",
+   "Start with a Division 4 or 3 round.",
+   "Solve one problem above your level afterwards.",
+   "Aim for one round a week."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "atcoder",
+  "name": "AtCoder Beginner Contest",
+  "org": "AtCoder",
+  "kind": "practice",
+  "fields": [
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Weekly",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Global rating",
+  "url": "https://atcoder.jp/",
+  "who": "Anyone with a free account.",
+  "effort": "100 minutes a contest",
+  "proof": "A public algorithm rating",
+  "first_steps": [
+   "Register with the English site.",
+   "Solve three past beginner contests.",
+   "Join the next weekend round.",
+   "Read the editorial for one missed problem."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "icpc-india",
+  "name": "ICPC India regionals",
+  "org": "ICPC Foundation",
+  "kind": "competition",
+  "fields": [
+   "software"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Jun-Oct",
+  "deadline": null,
+  "cost": "paid (about 1500 INR per team for the online round)",
+  "reward": "Place at regionals and world finals",
+  "url": "https://icpc.global/",
+  "who": "University teams of three who meet ICPC age rules.",
+  "effort": "6 months of training",
+  "proof": "A regional rank or qualification",
+  "first_steps": [
+   "Find two teammates with different strengths.",
+   "Practise one five-hour set each week.",
+   "Ask a teacher to act as coach.",
+   "Watch for registration from June."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "advent-of-code",
+  "name": "Advent of Code",
+  "org": "Eric Wastl",
+  "kind": "practice",
+  "fields": [
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Dec, puzzles stay open all year",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Personal challenge",
+  "url": "https://adventofcode.com/",
+  "who": "Anyone who can write a little code in any language.",
+  "effort": "12 short puzzles in 2026",
+  "proof": "A tidy public solutions repository",
+  "first_steps": [
+   "Start with the 2026 day 1 puzzle.",
+   "Solve without AI, as the site asks.",
+   "Refactor one solution each week.",
+   "Share your approach, not the puzzle inputs."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "topcoder",
+  "name": "Topcoder challenges",
+  "org": "Topcoder",
+  "kind": "freelance",
+  "fields": [
+   "software",
+   "ai-data",
+   "design"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash for winning work",
+  "url": "https://www.topcoder.com/challenges",
+  "who": "Adults with an account in a supported country.",
+  "effort": "3 to 10 days a challenge",
+  "proof": "Paid winning submissions for real clients",
+  "first_steps": [
+   "Complete your profile and tax details.",
+   "Read three finished challenges and their scores.",
+   "Enter one small bug hunt or prototype.",
+   "Use reviewer comments for the next entry."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "devpost",
+  "name": "Devpost online hackathons",
+  "org": "Devpost",
+  "kind": "hackathon",
+  "fields": [
+   "software",
+   "ai-data",
+   "design",
+   "product"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash and credits, varies",
+  "url": "https://devpost.com/hackathons",
+  "who": "Open to most countries; every event sets its own rules.",
+  "effort": "A weekend to 6 weeks",
+  "proof": "A working demo, video and public project page",
+  "first_steps": [
+   "Filter for online events open to your country.",
+   "Read the judging criteria first.",
+   "Build one clear feature.",
+   "Record a two-minute demo."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "mlh-season",
+  "name": "MLH hackathon season",
+  "org": "Major League Hacking",
+  "kind": "hackathon",
+  "fields": [
+   "software",
+   "design",
+   "product"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "global",
+  "months": "Jul-Jun",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Prizes and mentoring",
+  "url": "https://mlh.io/seasons/2027/events",
+  "who": "Students; some events also accept recent graduates.",
+  "effort": "24 to 48 hours",
+  "proof": "A project built and shown in a weekend",
+  "first_steps": [
+   "Find one digital event this month.",
+   "Form a team of two to four.",
+   "Prepare a starter repository.",
+   "Practise a two-minute demo."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "ethglobal",
+  "name": "ETHGlobal hackathons",
+  "org": "ETHGlobal",
+  "kind": "hackathon",
+  "fields": [
+   "software",
+   "security",
+   "product"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "global",
+  "months": "Several events a year",
+  "deadline": null,
+  "cost": "paid (refundable stake at some events)",
+  "reward": "Partner cash prizes",
+  "url": "https://ethglobal.com/events",
+  "who": "Builders aged 18 or over; check visa and age rules.",
+  "effort": "36 hours, or 3 weeks online",
+  "proof": "A deployed blockchain demo",
+  "first_steps": [
+   "Look for an online event first.",
+   "Finish a basic Solidity tutorial.",
+   "Study three past finalist projects.",
+   "Never use a wallet holding real savings."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "sih",
+  "name": "Smart India Hackathon",
+  "org": "Ministry of Education Innovation Cell and AICTE",
+  "kind": "hackathon",
+  "fields": [
+   "software",
+   "engineering",
+   "ai-data",
+   "design"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Aug-Dec",
+  "deadline": null,
+  "cost": "free",
+  "reward": "1.5 lakh INR per winning problem in past editions",
+  "url": "https://sih.gov.in/",
+  "who": "Teams of six Indian college students, nominated by their institution.",
+  "effort": "3 months part time",
+  "proof": "A finalist solution for a government problem",
+  "first_steps": [
+   "Ask who your college SPOC is.",
+   "Form a team of six with at least one woman.",
+   "Study last year's problem statements.",
+   "Win your internal college round."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "flipkart-grid",
+  "name": "Flipkart GRiD",
+  "org": "Flipkart",
+  "kind": "competition",
+  "fields": [
+   "software",
+   "ai-data",
+   "engineering"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Jun-Sep",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash and interview chances",
+  "url": "https://unstop.com/hackathons/flipkart-grid",
+  "who": "Engineering students at Indian campuses; see each edition.",
+  "effort": "2 to 3 months part time",
+  "proof": "Rank in a national engineering challenge",
+  "first_steps": [
+   "Read the last edition's tracks.",
+   "Practise aptitude and coding rounds.",
+   "Find two teammates.",
+   "Watch for registration in June."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "solution-challenge",
+  "name": "GDG Solution Challenge",
+  "org": "Google Developer Groups",
+  "kind": "hackathon",
+  "fields": [
+   "software",
+   "ai-data",
+   "design",
+   "product"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Jan-Apr",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash and mentoring",
+  "url": "https://developers.google.com/community/gdsc-solution-challenge",
+  "who": "College students, usually through a GDG on Campus chapter.",
+  "effort": "6 to 10 weeks part time",
+  "proof": "A Google-tech prototype for a social problem",
+  "first_steps": [
+   "Find your campus GDG chapter.",
+   "Choose one local problem you can observe.",
+   "Talk to five affected people.",
+   "Watch the chapter page for 2027 rules."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "imagine-cup",
+  "name": "Microsoft Imagine Cup",
+  "org": "Microsoft",
+  "kind": "competition",
+  "fields": [
+   "software",
+   "ai-data",
+   "business",
+   "product"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "global",
+  "months": "Nov-Feb",
+  "deadline": "2027-02-28",
+  "cost": "free",
+  "reward": "Cash and mentoring",
+  "url": "https://imaginecup.microsoft.com/",
+  "who": "Student founders aged 18 or over building with Microsoft AI.",
+  "effort": "6 to 8 weeks part time",
+  "proof": "A student startup with a working product",
+  "first_steps": [
+   "Read the 2027 rules on the official site.",
+   "Interview five likely users.",
+   "Build a small product on Azure.",
+   "Submit well before 28 February."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "swift-student",
+  "name": "Swift Student Challenge",
+  "org": "Apple",
+  "kind": "competition",
+  "fields": [
+   "software",
+   "design",
+   "product"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "global",
+  "months": "Feb 8-Feb 28",
+  "deadline": "2027-02-28",
+  "cost": "free",
+  "reward": "Award, gift and event chances",
+  "url": "https://developer.apple.com/swift-student-challenge/",
+  "who": "Eligible students; see age and enrolment rules.",
+  "effort": "3 to 6 weeks part time",
+  "proof": "A polished Swift app judged by Apple",
+  "first_steps": [
+   "Read the 2027 rules for all platforms.",
+   "Join the free session on 14 January.",
+   "Sketch one idea with a personal reason.",
+   "Test it with accessibility settings on."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "global-game-jam",
+  "name": "Global Game Jam",
+  "org": "Global Game Jam",
+  "kind": "hackathon",
+  "fields": [
+   "software",
+   "design",
+   "writing"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Jan 25-Jan 31",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Community and a finished game",
+  "url": "https://globalgamejam.org/",
+  "who": "Anyone; host sites may set age limits.",
+  "effort": "48 hours",
+  "proof": "A finished small game and team credit",
+  "first_steps": [
+   "Register at globalgamejam.org.",
+   "Find a local or online site.",
+   "Install one engine and test a build.",
+   "Choose your role before the jam."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "picoctf",
+  "name": "picoCTF",
+  "org": "Carnegie Mellon University CyLab",
+  "kind": "competition",
+  "fields": [
+   "security",
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "online",
+  "months": "Feb-Mar",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Prizes for eligible students",
+  "url": "https://picoctf.org/",
+  "who": "Anyone aged 13 or over can play; prize rules are narrower.",
+  "effort": "10 days part time",
+  "proof": "Solved challenges across security topics",
+  "first_steps": [
+   "Create a free account.",
+   "Solve ten beginner practice challenges.",
+   "Write notes for each one.",
+   "Watch the news page for March dates."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "sans-holiday-hack",
+  "name": "SANS Holiday Hack Challenge",
+  "org": "SANS Institute",
+  "kind": "competition",
+  "fields": [
+   "security",
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Nov-Jan",
+  "deadline": "2027-01-05",
+  "cost": "free",
+  "reward": "SANS prizes",
+  "url": "https://www.sans.org/cyber-ranges/holiday-hack-challenge",
+  "who": "Anyone, worldwide.",
+  "effort": "10 to 20 hours",
+  "proof": "A written security report",
+  "first_steps": [
+   "Start the 2026 game today.",
+   "Finish the terminal tutorials first.",
+   "Record commands and evidence.",
+   "Submit your report by 5 January."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "hackerone",
+  "name": "HackerOne bug bounties",
+  "org": "HackerOne",
+  "kind": "freelance",
+  "fields": [
+   "security",
+   "software"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Bounties for valid findings",
+  "url": "https://www.hackerone.com/hackers",
+  "who": "Anyone who follows each programme's written scope.",
+  "effort": "5 to 10 hours a week",
+  "proof": "Resolved reports and reputation",
+  "first_steps": [
+   "Finish the free Hacker101 course.",
+   "Pick one programme and read its scope twice.",
+   "Test only listed assets.",
+   "Write a clear, reproducible report."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "bugcrowd",
+  "name": "Bugcrowd programmes",
+  "org": "Bugcrowd",
+  "kind": "freelance",
+  "fields": [
+   "security"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Bounties or points",
+  "url": "https://www.bugcrowd.com/hackers/",
+  "who": "Adults who follow programme scope and disclosure rules.",
+  "effort": "5 to 10 hours a week",
+  "proof": "Accepted vulnerability reports",
+  "first_steps": [
+   "Create a researcher profile.",
+   "Study the vulnerability rating taxonomy.",
+   "Choose a programme with safe harbour.",
+   "Report one well-tested issue."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "google-vrp",
+  "name": "Google Bug Hunters",
+  "org": "Google",
+  "kind": "freelance",
+  "fields": [
+   "security",
+   "software"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Published reward table",
+  "url": "https://bughunters.google.com/",
+  "who": "Security researchers who follow the programme rules.",
+  "effort": "Varies",
+  "proof": "A credited Google vulnerability report",
+  "first_steps": [
+   "Read the current rules, as rewards change.",
+   "Study the invalid reports page.",
+   "Pick one product in scope.",
+   "Practise writing impact clearly."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "portswigger",
+  "name": "Web Security Academy",
+  "org": "PortSwigger",
+  "kind": "practice",
+  "fields": [
+   "security",
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Skills and leaderboard",
+  "url": "https://portswigger.net/web-security",
+  "who": "Anyone learning web security.",
+  "effort": "4 to 8 hours a week",
+  "proof": "Completed labs by vulnerability type",
+  "first_steps": [
+   "Finish the SQL injection learning path.",
+   "Solve labs before reading solutions.",
+   "Keep one page of notes per bug.",
+   "Try the mystery lab weekly."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "black-hat-cfp",
+  "name": "Black Hat call for papers",
+  "org": "Black Hat",
+  "kind": "speaking",
+  "fields": [
+   "security",
+   "ai-data"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "USA Feb-Mar, Europe summer, Asia Aug-Oct",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Speaker pass and platform",
+  "url": "https://www.blackhat.com/call-for-papers.html",
+  "who": "Practitioners with new, tested security research.",
+  "effort": "1 to 2 months to prepare",
+  "proof": "A talk at a leading security conference",
+  "first_steps": [
+   "Read accepted abstracts from last year.",
+   "Write what is new in three sentences.",
+   "Complete disclosure before submitting.",
+   "Ask a past speaker to review it."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "nullcon-cfp",
+  "name": "Nullcon call for papers",
+  "org": "Nullcon",
+  "kind": "speaking",
+  "fields": [
+   "security"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "india",
+  "months": "Sep-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Speaker benefits",
+  "url": "https://nullcon.net/",
+  "who": "Security researchers and practitioners.",
+  "effort": "2 to 4 weeks",
+  "proof": "A talk at a respected Indian security event",
+  "first_steps": [
+   "Give the talk at a local null meetup first.",
+   "Write a one-page outline.",
+   "Record a five-minute sample.",
+   "Watch the site from September."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "dandad-new-blood",
+  "name": "D&AD New Blood Awards",
+  "org": "D&AD",
+  "kind": "competition",
+  "fields": [
+   "design",
+   "marketing",
+   "writing"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "global",
+  "months": "Oct-Mar",
+  "deadline": "2027-03-11",
+  "cost": "paid (15 GBP per entry, or free after a survey)",
+  "reward": "New Blood Pencils",
+  "url": "https://www.dandad.org/awards/new-blood-awards",
+  "who": "Students and new creatives aged 18 or over with little paid creative experience.",
+  "effort": "4 to 6 weeks part time",
+  "proof": "A response to a real brand brief",
+  "first_steps": [
+   "Download the 2027 briefs.",
+   "Choose one brief and read it three times.",
+   "Write ten ideas before designing.",
+   "Use the survey route to avoid the fee."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "if-student",
+  "name": "iF Design Student Award",
+  "org": "iF International Forum Design",
+  "kind": "competition",
+  "fields": [
+   "design",
+   "engineering",
+   "product"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "global",
+  "months": "Nov-Feb",
+  "deadline": "2027-02-03",
+  "cost": "free",
+  "reward": "Share of 50,000 EUR",
+  "url": "https://ifdesign.com/en/if-design-student-award",
+  "who": "Enrolled students and graduates of the last two years.",
+  "effort": "2 to 4 weeks",
+  "proof": "Entry or win in a major design award",
+  "first_steps": [
+   "Match one existing project to a listed goal.",
+   "Rewrite the problem in plain words.",
+   "Make one clear poster.",
+   "Submit before 3 February."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "kyoorius-young-blood",
+  "name": "Kyoorius Young Blood Awards",
+  "org": "Kyoorius",
+  "kind": "competition",
+  "fields": [
+   "design",
+   "marketing",
+   "writing"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "india",
+  "months": "Sep-Jan",
+  "deadline": "2027-01-18",
+  "cost": "free",
+  "reward": "Award and industry visibility",
+  "url": "https://www.kyb.kyoorius.com/",
+  "who": "Young professionals and students, generally aged 28 or under.",
+  "effort": "2 to 3 weeks",
+  "proof": "Work on a live Indian brand brief",
+  "first_steps": [
+   "Read the current brief and age rule.",
+   "Study two past winners.",
+   "Write one sharp insight first.",
+   "Submit before 18 January."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "young-ones",
+  "name": "Young Ones Student Awards",
+  "org": "The One Club for Creativity",
+  "kind": "competition",
+  "fields": [
+   "design",
+   "marketing",
+   "writing"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "global",
+  "months": "Sep-Mar",
+  "deadline": null,
+  "cost": "paid (about 45 to 75 USD by date)",
+  "reward": "Pencils and portfolio exposure",
+  "url": "https://oneclub.org/education/youngones/",
+  "who": "Students and very recent graduates.",
+  "effort": "4 weeks part time",
+  "proof": "A response to a brand or portfolio category",
+  "first_steps": [
+   "Check the official fee and dates.",
+   "Pick one brief only.",
+   "Get feedback from a working creative.",
+   "Ask your college to cover the fee."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "james-dyson",
+  "name": "James Dyson Award",
+  "org": "James Dyson Foundation",
+  "kind": "competition",
+  "fields": [
+   "engineering",
+   "design",
+   "product"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "global",
+  "months": "Mar-Jul",
+  "deadline": null,
+  "cost": "free",
+  "reward": "National and global cash prizes",
+  "url": "https://www.jamesdysonaward.org/",
+  "who": "Design or engineering students and graduates of the last four years; India was included in 2026.",
+  "effort": "1 to 2 months to prepare",
+  "proof": "A tested invention that solves a clear problem",
+  "first_steps": [
+   "Pick a college project with a working prototype.",
+   "Film a short test with real use.",
+   "Record failures and changes.",
+   "Watch for the March opening."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "adobe-max-awards",
+  "name": "Adobe MAX Creativity Awards",
+  "org": "Adobe",
+  "kind": "competition",
+  "fields": [
+   "design",
+   "marketing"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Jun-Aug",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Recognition at Adobe MAX",
+  "url": "https://www.adobe.com/max/awards.html",
+  "who": "Creators and students; check country rules.",
+  "effort": "1 week",
+  "proof": "Finalist work in design, motion or image making",
+  "first_steps": [
+   "Choose one finished project.",
+   "Write its problem and process in 150 words.",
+   "Prepare three strong images.",
+   "Watch for the June opening."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "config-cfs",
+  "name": "Figma Config call for speakers",
+  "org": "Figma",
+  "kind": "speaking",
+  "fields": [
+   "design",
+   "product",
+   "software"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Oct-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Speaker place",
+  "url": "https://config.figma.com/",
+  "who": "Designers, developers and product people with a fresh story.",
+  "effort": "2 weeks",
+  "proof": "A talk at a major product design event",
+  "first_steps": [
+   "Note that the 2027 call has closed.",
+   "Give the talk at a Friends of Figma event.",
+   "Record a two-minute sample.",
+   "Set a reminder for October."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "ux-india",
+  "name": "UXINDIA speaking and design pitch",
+  "org": "UMO Design Foundation",
+  "kind": "speaking",
+  "fields": [
+   "design",
+   "product"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "india",
+  "months": "Mar-Jul",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Speaker place or recognition",
+  "url": "https://www.ux-india.org/call-for-speakers/",
+  "who": "UX and product practitioners.",
+  "effort": "2 to 3 weeks",
+  "proof": "A talk or pitch at India's UX conference",
+  "first_steps": [
+   "Read the speaker questions page.",
+   "Choose one case with measured results.",
+   "Write a 100-word abstract.",
+   "Practise at a local meetup."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "daily-ui",
+  "name": "Daily UI",
+  "org": "Daily UI",
+  "kind": "practice",
+  "fields": [
+   "design"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Portfolio practice",
+  "url": "https://www.dailyui.co/",
+  "who": "Anyone learning interface design.",
+  "effort": "30 to 60 minutes a day",
+  "proof": "A series of screens with short reasoning",
+  "first_steps": [
+   "Sign up for the prompts.",
+   "Do ten prompts, not one hundred.",
+   "Write one design decision for each.",
+   "Turn the best one into a case study."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "frontend-mentor",
+  "name": "Frontend Mentor challenges",
+  "org": "Frontend Mentor",
+  "kind": "practice",
+  "fields": [
+   "design",
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Feedback and portfolio pieces",
+  "url": "https://www.frontendmentor.io/challenges",
+  "who": "Anyone learning to build from designs.",
+  "effort": "2 to 15 hours a challenge",
+  "proof": "Responsive, working interfaces with code",
+  "first_steps": [
+   "Start with one newbie challenge.",
+   "Match the design without copying a solution.",
+   "Ask for feedback.",
+   "Deploy it and link the code."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "cannes-creative-academy",
+  "name": "Cannes Lions Creative Academy",
+  "org": "Cannes Lions",
+  "kind": "fellowship",
+  "fields": [
+   "marketing",
+   "design",
+   "writing"
+  ],
+  "stages": [
+   "early"
+  ],
+  "where": "France",
+  "months": "Nov-Mar, four rounds",
+  "deadline": "2027-01-12",
+  "cost": "paid (see official page; travel extra)",
+  "reward": "Mentored week at the festival",
+  "url": "https://www.canneslions.com/learning/academies/creative-academy",
+  "who": "Working creatives born on or after 25 June 1996.",
+  "effort": "1 week plus application",
+  "proof": "Selection for an international creative academy",
+  "first_steps": [
+   "Check the full cost and scholarships first.",
+   "Choose three best pieces of work.",
+   "Ask your employer to sponsor you.",
+   "Apply by 12 January or a later round."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "young-lions-india",
+  "name": "Young Lions India",
+  "org": "The Times of India Group",
+  "kind": "competition",
+  "fields": [
+   "marketing",
+   "design",
+   "writing"
+  ],
+  "stages": [
+   "early"
+  ],
+  "where": "india",
+  "months": "Feb-Apr",
+  "deadline": null,
+  "cost": "paid (see official page)",
+  "reward": "Place at the Cannes Young Lions final",
+  "url": "https://www.canneslions.com/school/Competitions",
+  "who": "Agency and brand professionals within the yearly age limit.",
+  "effort": "24 to 48 hours for the brief",
+  "proof": "National rank in a timed creative brief",
+  "first_steps": [
+   "Find a partner with a different skill.",
+   "Practise a 24-hour brief this month.",
+   "Watch past winning films.",
+   "Look for the India call in February."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "brandstorm",
+  "name": "L'Oreal Brandstorm",
+  "org": "L'Oreal",
+  "kind": "competition",
+  "fields": [
+   "marketing",
+   "business",
+   "product",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "global",
+  "months": "Oct-Mar, local dates vary",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Global final, mentoring and job chances",
+  "url": "https://brandstorm.loreal.com/",
+  "who": "Teams of three aged 18 to 30, registered in their country of study.",
+  "effort": "4 to 6 weeks part time",
+  "proof": "A brand innovation case in a global contest",
+  "first_steps": [
+   "Check the India dates today; listings conflict.",
+   "Form a team of three.",
+   "Interview five people about skin health.",
+   "Draft the short deck and video."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "hul-lime",
+  "name": "HUL L.I.M.E.",
+  "org": "Hindustan Unilever",
+  "kind": "competition",
+  "fields": [
+   "marketing",
+   "business"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Jul-Oct",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash and pre-placement interviews",
+  "url": "https://careers.unilever.com/en/early-careers-india-2026",
+  "who": "MBA students at campuses named in the rules.",
+  "effort": "2 months part time",
+  "proof": "Rank in a major marketing case",
+  "first_steps": [
+   "Check whether your campus is eligible.",
+   "Study past winning decks.",
+   "Practise one HUL brand case.",
+   "Form a team before July."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "effie-collegiate",
+  "name": "Effie Collegiate",
+  "org": "Effie Worldwide",
+  "kind": "competition",
+  "fields": [
+   "marketing"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "USA and selected countries",
+  "months": "Jan-Apr",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash and brand feedback",
+  "url": "https://www.effie.org/effie-collegiate",
+  "who": "Students in a participating country; India is not confirmed.",
+  "effort": "8 to 12 weeks part time",
+  "proof": "An effectiveness-led campaign plan",
+  "first_steps": [
+   "Check country eligibility first.",
+   "Use the brief as practice if not eligible.",
+   "Write a measurable objective.",
+   "Compare your plan with a winning Effie case."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "skillshop",
+  "name": "Google Skillshop certifications",
+  "org": "Google",
+  "kind": "practice",
+  "fields": [
+   "marketing",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Certificate",
+  "url": "https://skillshop.withgoogle.com/",
+  "who": "Anyone with a Google account.",
+  "effort": "5 to 15 hours each",
+  "proof": "Current Google Ads or Analytics certificate",
+  "first_steps": [
+   "Choose Analytics or one Ads path.",
+   "Use the public demo account to practise.",
+   "Pass the assessment.",
+   "Write one insight report beside the certificate."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "hubspot-academy",
+  "name": "HubSpot Academy certifications",
+  "org": "HubSpot",
+  "kind": "practice",
+  "fields": [
+   "marketing",
+   "writing",
+   "business"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Certificate",
+  "url": "https://academy.hubspot.com/",
+  "who": "Anyone.",
+  "effort": "2 to 8 hours each",
+  "proof": "Certificate plus a sample campaign",
+  "first_steps": [
+   "Pick content or email marketing.",
+   "Take the assessment after the lessons.",
+   "Build a sample campaign for a small business.",
+   "Show the campaign, not only the badge."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "taproot",
+  "name": "Pro bono marketing projects",
+  "org": "Taproot Foundation",
+  "kind": "freelance",
+  "fields": [
+   "marketing",
+   "design",
+   "business",
+   "finance",
+   "writing"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Unpaid, with references",
+  "url": "https://www.taprootplus.org/",
+  "who": "Skilled volunteers; most charities listed are in the USA.",
+  "effort": "1 hour to 3 months",
+  "proof": "A finished project and a charity's reference",
+  "first_steps": [
+   "Create a profile around one skill.",
+   "Offer a one-hour call first.",
+   "Agree scope and dates in writing.",
+   "Ask for a reference at the end."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "hult-prize",
+  "name": "Hult Prize",
+  "org": "Hult Prize Foundation",
+  "kind": "competition",
+  "fields": [
+   "business",
+   "product"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "global",
+  "months": "Sep-Feb",
+  "deadline": null,
+  "cost": "free",
+  "reward": "1 million USD for the winner",
+  "url": "https://www.hultprize.org/register",
+  "who": "Student teams aged 18 or over by the yearly cut-off.",
+  "effort": "5 to 12 months part time",
+  "proof": "A social venture tested in a global contest",
+  "first_steps": [
+   "Check whether your campus holds a round.",
+   "Pick one problem linked to the yearly theme.",
+   "Speak to ten customers.",
+   "Confirm the open application date."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "tata-imagination",
+  "name": "Tata Imagination Challenge",
+  "org": "Tata Group",
+  "kind": "competition",
+  "fields": [
+   "business",
+   "product",
+   "marketing"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Aug-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash and interview chances",
+  "url": "https://www.tata.com/tataimaginationchallenge",
+  "who": "Full-time students at Indian institutions.",
+  "effort": "6 to 8 weeks part time",
+  "proof": "A business idea judged by Tata leaders",
+  "first_steps": [
+   "Read the 2026 idea guidebook.",
+   "List three problems inside Tata businesses.",
+   "Practise the quiz round.",
+   "Watch for registration in August."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "eureka",
+  "name": "Eureka! business model competition",
+  "org": "E-Cell, IIT Bombay",
+  "kind": "competition",
+  "fields": [
+   "business",
+   "product",
+   "engineering"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "india",
+  "months": "Jul-Aug",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash, mentoring and investor access",
+  "url": "https://www.ecell.in/eureka/",
+  "who": "Founders and students with an early startup.",
+  "effort": "5 months part time",
+  "proof": "A mentored and judged business model",
+  "first_steps": [
+   "Write a one-page business model.",
+   "Collect proof from ten users.",
+   "Prepare a five-slide deck.",
+   "Watch for the July opening."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "ey-cafta",
+  "name": "EY CAFTA Case Championship",
+  "org": "EY India",
+  "kind": "competition",
+  "fields": [
+   "business",
+   "finance"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "india",
+  "months": "Aug-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash and job chances",
+  "url": "https://www.ey.com/en_in/services/consulting/cafta-case-championship-2025",
+  "who": "Chartered accountancy and commerce students; see yearly rules.",
+  "effort": "1 to 2 months part time",
+  "proof": "A judged accounting and advisory case",
+  "first_steps": [
+   "Read the last edition's themes.",
+   "Form a team with tax and finance strengths.",
+   "Practise a timed case.",
+   "Check EY India's page in August."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "mit-solve",
+  "name": "MIT Solve Global Challenges",
+  "org": "MIT Solve",
+  "kind": "competition",
+  "fields": [
+   "business",
+   "product",
+   "engineering",
+   "ai-data",
+   "science"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Sep-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "10,000 USD and nine months of support",
+  "url": "https://solve.mit.edu/challenges",
+  "who": "Teams with a tested solution to the yearly challenge.",
+  "effort": "3 to 4 weeks to apply",
+  "proof": "Selection as an MIT Solver",
+  "first_steps": [
+   "Read a past winner's application.",
+   "Gather proof of users and results.",
+   "Write your theory of change simply.",
+   "Set a reminder for September."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "yc-apply",
+  "name": "Y Combinator batch application",
+  "org": "Y Combinator",
+  "kind": "fellowship",
+  "fields": [
+   "business",
+   "product",
+   "software"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "USA",
+  "months": "Four batches a year",
+  "deadline": "2027-02-15",
+  "cost": "free",
+  "reward": "Investment on standard terms",
+  "url": "https://www.ycombinator.com/apply",
+  "who": "Founders at any stage, from any country.",
+  "effort": "1 to 2 weeks to apply",
+  "proof": "A funded startup, or a sharper plan",
+  "first_steps": [
+   "Write what you make in one sentence.",
+   "Record a one-minute founder video.",
+   "Talk to ten users this month.",
+   "Apply early because review is rolling."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "startup-school",
+  "name": "Startup School",
+  "org": "Y Combinator",
+  "kind": "practice",
+  "fields": [
+   "business",
+   "product"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Free lessons and co-founder matching",
+  "url": "https://www.startupschool.org/",
+  "who": "Anyone building or exploring a startup.",
+  "effort": "2 to 4 hours a week",
+  "proof": "A tested problem statement and user notes",
+  "first_steps": [
+   "Watch the lesson on talking to users.",
+   "Interview five people.",
+   "Write a weekly progress note.",
+   "Try co-founder matching if needed."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "emergent-ventures",
+  "name": "Emergent Ventures India",
+  "org": "Mercatus Center",
+  "kind": "fellowship",
+  "fields": [
+   "business",
+   "science",
+   "ai-data",
+   "engineering",
+   "writing",
+   "software"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "india",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Project grant",
+  "url": "https://www.mercatus.org/emergent-ventures",
+  "who": "People with a bold project linked to India; no degree required.",
+  "effort": "1 week to apply",
+  "proof": "A competitive grant for your own project",
+  "first_steps": [
+   "Read recent India winners on Marginal Revolution.",
+   "Write your idea in 1,500 words.",
+   "Prepare an honest small budget.",
+   "Select India as the project location."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "product-hunt",
+  "name": "Launch a small product on Product Hunt",
+  "org": "Product Hunt",
+  "kind": "practice",
+  "fields": [
+   "product",
+   "software",
+   "marketing"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Users and feedback",
+  "url": "https://www.producthunt.com/launch",
+  "who": "Anyone with a working product.",
+  "effort": "2 to 6 weeks to build and launch",
+  "proof": "A launched product with real user numbers",
+  "first_steps": [
+   "Solve one problem you face weekly.",
+   "Get ten people to use it first.",
+   "Read the official launch guide.",
+   "Write what you learned from the numbers."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "mtp-speak",
+  "name": "Speak at Mind the Product or ProductTank",
+  "org": "Mind the Product",
+  "kind": "speaking",
+  "fields": [
+   "product",
+   "design"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Speaker place",
+  "url": "https://www.mindtheproduct.com/speak/",
+  "who": "Product people with a specific lesson from their own work.",
+  "effort": "2 to 4 weeks",
+  "proof": "A recorded product talk",
+  "first_steps": [
+   "Find your nearest ProductTank.",
+   "Offer a ten-minute talk first.",
+   "Build it around one decision and result.",
+   "Use the recording for bigger events."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "herox",
+  "name": "HeroX challenges",
+  "org": "HeroX",
+  "kind": "competition",
+  "fields": [
+   "engineering",
+   "science",
+   "product",
+   "ai-data",
+   "business"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash prizes, varies",
+  "url": "https://www.herox.com/crowdsourcing-projects",
+  "who": "Individuals and teams who meet each challenge's country rules.",
+  "effort": "2 to 8 weeks",
+  "proof": "A judged solution for a sponsor",
+  "first_steps": [
+   "Filter for open challenges only.",
+   "Check country and ownership terms.",
+   "Score yourself against the criteria.",
+   "Submit one focused idea."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "wazoku-crowd",
+  "name": "Wazoku Crowd challenges",
+  "org": "Wazoku, formerly InnoCentive",
+  "kind": "competition",
+  "fields": [
+   "science",
+   "engineering",
+   "product"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash awards",
+  "url": "https://www.wazokucrowd.com/challenges/",
+  "who": "Experts and problem solvers in supported countries.",
+  "effort": "1 to 6 weeks",
+  "proof": "A paid solution to an industry problem",
+  "first_steps": [
+   "Choose a challenge close to your work.",
+   "Check employer rules on outside work.",
+   "Read the ownership terms.",
+   "Write a short solution with evidence."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "space-apps",
+  "name": "NASA International Space Apps Challenge",
+  "org": "NASA",
+  "kind": "hackathon",
+  "fields": [
+   "engineering",
+   "ai-data",
+   "software",
+   "design",
+   "science"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Aug-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Global recognition",
+  "url": "https://www.spaceappschallenge.org/",
+  "who": "Anyone; minors need consent.",
+  "effort": "48 hours",
+  "proof": "A project built with NASA open data",
+  "first_steps": [
+   "Look at last year's challenges.",
+   "Explore one NASA dataset now.",
+   "Find a local or virtual event.",
+   "Form a mixed-skill team."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "baja-saeindia",
+  "name": "BAJA SAEINDIA",
+  "org": "SAEINDIA",
+  "kind": "competition",
+  "fields": [
+   "engineering",
+   "design"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Usually Mar-Jun",
+  "deadline": null,
+  "cost": "paid (see registration guidelines)",
+  "reward": "Awards and recruiter access",
+  "url": "https://www.bajasaeindia.org/",
+  "who": "Teams from Indian engineering colleges.",
+  "effort": "9 to 12 months part time",
+  "proof": "A designed, built and tested vehicle",
+  "first_steps": [
+   "Join your college team's next recruitment.",
+   "Read the rule book section you like.",
+   "Learn one CAD tool well.",
+   "Own one part and its test record."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "formula-bharat",
+  "name": "Formula Bharat",
+  "org": "Curiosum Tech",
+  "kind": "competition",
+  "fields": [
+   "engineering",
+   "software",
+   "design"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Apr-Jun",
+  "deadline": null,
+  "cost": "paid (see official page)",
+  "reward": "Awards and recruiter access",
+  "url": "https://formulabharat.com/",
+  "who": "Student engineering teams.",
+  "effort": "9 to 12 months part time",
+  "proof": "A formula-style car and design report",
+  "first_steps": [
+   "Find your college team or a partner college.",
+   "Volunteer at the January event.",
+   "Study the current rules.",
+   "Choose electric, combustion or driverless work."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "e-yantra",
+  "name": "e-Yantra Robotics Competition",
+  "org": "IIT Bombay",
+  "kind": "competition",
+  "fields": [
+   "engineering",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Aug",
+  "deadline": null,
+  "cost": "paid (see official page)",
+  "reward": "Prizes and internships",
+  "url": "https://www.e-yantra.org/eyrc",
+  "who": "Teams of students from the same college.",
+  "effort": "6 months part time",
+  "proof": "A tested robot and code",
+  "first_steps": [
+   "Try the open e-Yantra learning material.",
+   "Learn basic ROS and Python.",
+   "Form a team of two to four.",
+   "Watch for the August opening."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "erc-rover",
+  "name": "European Rover Challenge",
+  "org": "European Space Foundation",
+  "kind": "competition",
+  "fields": [
+   "engineering",
+   "software",
+   "science"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "Europe, with remote options in past years",
+  "months": "Jan-Mar",
+  "deadline": null,
+  "cost": "paid (see official page)",
+  "reward": "Prizes and recognition",
+  "url": "https://roverchallenge.eu/",
+  "who": "University teams, with recent graduates allowed under the rules.",
+  "effort": "8 months part time",
+  "proof": "A rover tested in field tasks",
+  "first_steps": [
+   "Read the previous rules.",
+   "Check whether a remote track runs.",
+   "List your team's missing skills.",
+   "Watch for registration in early 2027."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "nasa-herc",
+  "name": "Human Exploration Rover Challenge",
+  "org": "NASA",
+  "kind": "competition",
+  "fields": [
+   "engineering",
+   "design"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "USA",
+  "months": "Aug-Sep",
+  "deadline": null,
+  "cost": "free",
+  "reward": "NASA awards",
+  "url": "https://www.nasa.gov/roverchallenge/",
+  "who": "Student teams, including international teams under yearly rules.",
+  "effort": "8 months part time",
+  "proof": "A NASA-reviewed vehicle and reports",
+  "first_steps": [
+   "Read the latest handbook.",
+   "Check visa timing and travel cost.",
+   "Find an adviser.",
+   "Draft the proposal in August."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "grabcad",
+  "name": "GrabCAD community challenges",
+  "org": "GrabCAD",
+  "kind": "competition",
+  "fields": [
+   "engineering",
+   "design",
+   "product"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash and equipment prizes",
+  "url": "https://grabcad.com/challenges",
+  "who": "Anyone with CAD skills, subject to country rules.",
+  "effort": "1 to 4 weeks",
+  "proof": "CAD models judged against a real brief",
+  "first_steps": [
+   "Look for an open challenge.",
+   "Study two past winners.",
+   "Model the main part with tolerances.",
+   "Add renders and a short design note."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "igem",
+  "name": "iGEM Competition",
+  "org": "iGEM Foundation",
+  "kind": "competition",
+  "fields": [
+   "science",
+   "engineering",
+   "ai-data"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "France",
+  "months": "Jan-Apr",
+  "deadline": null,
+  "cost": "paid (4950 to 5950 EUR team fee reported for 2026)",
+  "reward": "Medals and awards",
+  "url": "https://igem.org/",
+  "who": "Student teams with an institution and a supervisor.",
+  "effort": "9 to 10 months part time",
+  "proof": "A team synthetic biology project and public wiki",
+  "first_steps": [
+   "Ask whether your university has a team.",
+   "Find a supervisor before January ends.",
+   "Plan the fee and sponsors first.",
+   "Read three gold medal wikis."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "zooniverse",
+  "name": "Zooniverse research volunteering",
+  "org": "Zooniverse",
+  "kind": "practice",
+  "fields": [
+   "science",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Contribution to science",
+  "url": "https://www.zooniverse.org/projects",
+  "who": "Anyone.",
+  "effort": "1 to 3 hours a week",
+  "proof": "Time given to named research projects",
+  "first_steps": [
+   "Choose one project in your field.",
+   "Complete its tutorial.",
+   "Do 100 careful classifications.",
+   "Read a paper the project produced."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "st-gallen",
+  "name": "St. Gallen Global Ideas Competition",
+  "org": "St. Gallen Symposium",
+  "kind": "competition",
+  "fields": [
+   "writing",
+   "business",
+   "science",
+   "law"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "global",
+  "months": "Oct-Feb",
+  "deadline": "2027-02-01",
+  "cost": "free",
+  "reward": "20,000 CHF shared and a funded trip",
+  "url": "https://symposium.org/initiatives/global-essay-competition/",
+  "who": "Graduate-level students born in 1997 or later.",
+  "effort": "2 to 3 weeks",
+  "proof": "An essay chosen for an international symposium",
+  "first_steps": [
+   "Read the 2027 question.",
+   "Confirm that you are above bachelor level.",
+   "Write one arguable claim.",
+   "Submit before 1 February."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "commonwealth-story",
+  "name": "Commonwealth Short Story Prize",
+  "org": "Commonwealth Foundation",
+  "kind": "competition",
+  "fields": [
+   "writing"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "2027 opening delayed to Jan 2027",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Cash prize and publication",
+  "url": "https://commonwealthfoundation.com/short-story-prize/",
+  "who": "Citizens of Commonwealth countries aged 18 or over.",
+  "effort": "1 to 2 months",
+  "proof": "A story read by an international jury",
+  "first_steps": [
+   "Read two past winning stories.",
+   "Draft an unpublished story.",
+   "Follow the new rules on AI use.",
+   "Check for the January opening."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "tarbell",
+  "name": "Tarbell Fellowship",
+  "org": "Tarbell Center for AI Journalism",
+  "kind": "fellowship",
+  "fields": [
+   "writing",
+   "ai-data"
+  ],
+  "stages": [
+   "early",
+   "mid"
+  ],
+  "where": "USA, UK or remote; check host newsroom",
+  "months": "Sep-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Salary or stipend",
+  "url": "https://www.tarbellcenter.org/",
+  "who": "Journalists and people with AI expertise moving into reporting.",
+  "effort": "1 year full time",
+  "proof": "AI reporting in a known newsroom",
+  "first_steps": [
+   "Note that the 2027 round has closed.",
+   "Publish two reported AI stories.",
+   "Read past fellows' work.",
+   "Set a reminder for September."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "pulitzer-ai",
+  "name": "AI Accountability Fellowships",
+  "org": "Pulitzer Center",
+  "kind": "fellowship",
+  "fields": [
+   "writing",
+   "ai-data"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "May-Jul",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Up to 25,000 USD",
+  "url": "https://pulitzercenter.org/ai-accountability-fellowships",
+  "who": "Working journalists, worldwide.",
+  "effort": "10 months alongside work",
+  "proof": "A funded investigation on AI",
+  "first_steps": [
+   "Join the newsletter for the next call.",
+   "Write a one-page story plan.",
+   "List records you can request.",
+   "Find an outlet willing to publish."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "reuters-fellowship",
+  "name": "Journalist Fellowship",
+  "org": "Reuters Institute, University of Oxford",
+  "kind": "fellowship",
+  "fields": [
+   "writing"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "UK",
+  "months": "Jan-Feb",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Programme cost, travel and living support for funded places",
+  "url": "https://reutersinstitute.politics.ox.ac.uk/journalist-fellowship-programme",
+  "who": "Journalists with at least five years of experience.",
+  "effort": "3 to 6 months full time",
+  "proof": "Oxford fellowship and published project",
+  "first_steps": [
+   "Watch for the opening in January.",
+   "Write a focused project question.",
+   "Ask your editor for support.",
+   "Prepare two references."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "nieman",
+  "name": "Nieman Fellowship",
+  "org": "Nieman Foundation, Harvard",
+  "kind": "fellowship",
+  "fields": [
+   "writing"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "USA",
+  "months": "Oct-Dec for non-US citizens",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Stipend and study year",
+  "url": "https://nieman.harvard.edu/fellowships/how-to-apply/",
+  "who": "Working journalists with at least five years of experience.",
+  "effort": "One academic year full time",
+  "proof": "Harvard journalism fellowship",
+  "first_steps": [
+   "Note that the 1 December date has passed.",
+   "Choose three best work samples.",
+   "Draft a study plan.",
+   "Set a reminder for October."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "knight-wallace",
+  "name": "Knight-Wallace Fellowship",
+  "org": "University of Michigan",
+  "kind": "fellowship",
+  "fields": [
+   "writing"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "USA",
+  "months": "Oct-Dec for international journalists",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Stipend",
+  "url": "https://wallacehouse.umich.edu/knight-wallace/how-to-apply",
+  "who": "Experienced journalists worldwide.",
+  "effort": "One academic year full time",
+  "proof": "A mid-career journalism fellowship",
+  "first_steps": [
+   "Note that the international date has passed.",
+   "Attend the next application webinar.",
+   "Write a journalism project plan.",
+   "Ask supervisors for letters early."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "smashing",
+  "name": "Write for Smashing Magazine",
+  "org": "Smashing Magazine",
+  "kind": "freelance",
+  "fields": [
+   "writing",
+   "design",
+   "software"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Paid per article",
+  "url": "https://www.smashingmagazine.com/write-for-us/",
+  "who": "Practitioners with practical, original lessons.",
+  "effort": "2 to 4 weeks an article",
+  "proof": "An edited article under your name",
+  "first_steps": [
+   "Read the contributor guidelines.",
+   "Write a detailed outline first.",
+   "Show one finished example.",
+   "Pitch a specific reader problem."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "fcc-news",
+  "name": "Write for freeCodeCamp",
+  "org": "freeCodeCamp",
+  "kind": "practice",
+  "fields": [
+   "writing",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Published byline",
+  "url": "https://www.freecodecamp.org/news/how-to-write-for-freecodecamp/",
+  "who": "People who can teach a technical topic clearly.",
+  "effort": "1 to 2 weeks an article",
+  "proof": "A public tutorial with many readers",
+  "first_steps": [
+   "Read the author guide.",
+   "Publish two posts on your own blog.",
+   "Apply with those samples.",
+   "Teach one narrow skill."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "jessup",
+  "name": "Philip C. Jessup Moot Court",
+  "org": "ILSA",
+  "kind": "competition",
+  "fields": [
+   "law"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "global",
+  "months": "Aug-Nov",
+  "deadline": null,
+  "cost": "paid (see official page)",
+  "reward": "International rounds and awards",
+  "url": "https://www.ilsa.org/jessup/",
+  "who": "One team per law school, under ILSA rules.",
+  "effort": "6 months part time",
+  "proof": "International law memorials and oral rounds",
+  "first_steps": [
+   "Join your college moot committee.",
+   "Read the 2027 problem for practice.",
+   "Watch a recorded final.",
+   "Volunteer to judge or research this season."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "vis-moot",
+  "name": "Willem C. Vis Moot",
+  "org": "Vis Moot Association",
+  "kind": "competition",
+  "fields": [
+   "law",
+   "business"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "Austria",
+  "months": "Sep-Dec",
+  "deadline": null,
+  "cost": "paid (800 EUR in the 33rd edition)",
+  "reward": "Awards and arbitration network",
+  "url": "https://www.vismoot.org/",
+  "who": "Teams of law or business students.",
+  "effort": "6 to 7 months part time",
+  "proof": "Arbitration memoranda and pleadings",
+  "first_steps": [
+   "Read the current problem and clarifications.",
+   "Find a coach with arbitration experience.",
+   "Plan funding for travel and fees.",
+   "Practise at an Indian pre-moot."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "price-media-moot",
+  "name": "Price Media Law Moot Court",
+  "org": "University of Oxford",
+  "kind": "competition",
+  "fields": [
+   "law"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "global",
+  "months": "Sep-Dec",
+  "deadline": null,
+  "cost": "paid (see official page)",
+  "reward": "Place at Oxford rounds",
+  "url": "https://www.law.ox.ac.uk/monroe-e-price-media-law-moot-court-competition",
+  "who": "University student teams; South Asia has a regional round.",
+  "effort": "5 months part time",
+  "proof": "Free expression memorial and oral rounds",
+  "first_steps": [
+   "Read the current case.",
+   "Check South Asia dates with the hosts.",
+   "Study three key speech judgments.",
+   "Form a balanced team."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "wipo-moot",
+  "name": "WIPO IP Moot Court Competition",
+  "org": "WIPO",
+  "kind": "competition",
+  "fields": [
+   "law"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "Switzerland",
+  "months": "Oct-Nov",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Finals in Geneva",
+  "url": "https://www.wipo.int/en/web/youth-engagement/moot-court-competition",
+  "who": "University teams; see the yearly rules.",
+  "effort": "5 to 7 months part time",
+  "proof": "IP memorials before an international bench",
+  "first_steps": [
+   "Read the 2027 rules as preparation.",
+   "Take WIPO's basic IP course.",
+   "Practise a short application video.",
+   "Set a reminder for October."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "sc-law-clerk",
+  "name": "Supreme Court Law Clerk-cum-Research Associate",
+  "org": "Supreme Court of India",
+  "kind": "fellowship",
+  "fields": [
+   "law"
+  ],
+  "stages": [
+   "early"
+  ],
+  "where": "india",
+  "months": "Jan-Feb",
+  "deadline": null,
+  "cost": "paid (see notice)",
+  "reward": "1 lakh INR a month in 2026-27",
+  "url": "https://www.sci.gov.in/judicial-clerkship/",
+  "who": "Law graduates aged 20 to 32 under the last notice.",
+  "effort": "1 year full time",
+  "proof": "A judicial clerkship at India's top court",
+  "first_steps": [
+   "Check the site daily from mid-January.",
+   "Revise recent constitutional judgments.",
+   "Practise a timed case brief.",
+   "Prepare certificates before the window opens."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "lamp",
+  "name": "LAMP Fellowship",
+  "org": "PRS Legislative Research",
+  "kind": "fellowship",
+  "fields": [
+   "law",
+   "business",
+   "writing"
+  ],
+  "stages": [
+   "early"
+  ],
+  "where": "india",
+  "months": "Nov-Dec",
+  "deadline": null,
+  "cost": "free",
+  "reward": "23,000 INR a month reported for 2027-28",
+  "url": "https://prsindia.org/lamp",
+  "who": "Graduates aged 25 or under, any subject.",
+  "effort": "10 to 11 months full time",
+  "proof": "Policy research for a Member of Parliament",
+  "first_steps": [
+   "Note that the December date has passed.",
+   "Read three PRS bill briefs.",
+   "Write one sample parliamentary question.",
+   "Set a reminder for November."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "vidhi",
+  "name": "Research Fellow openings",
+  "org": "Vidhi Centre for Legal Policy",
+  "kind": "fellowship",
+  "fields": [
+   "law",
+   "writing"
+  ],
+  "stages": [
+   "early",
+   "mid"
+  ],
+  "where": "india",
+  "months": "Rolling",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Paid full-time role",
+  "url": "https://vidhilegalpolicy.in/careers/",
+  "who": "Law graduates with strong research and writing.",
+  "effort": "Full-time role",
+  "proof": "Published legal policy research",
+  "first_steps": [
+   "Read two reports from one Vidhi team.",
+   "Write a 1,200-word policy note.",
+   "Tailor your sample to that team.",
+   "Check openings each month."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "kluwer-blog",
+  "name": "Write for Kluwer Arbitration Blog",
+  "org": "Wolters Kluwer",
+  "kind": "practice",
+  "fields": [
+   "law",
+   "writing"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Published byline",
+  "url": "https://legalblogs.wolterskluwer.com/arbitration-blog/editorial-policy-guidelines/",
+  "who": "Practitioners, academics and students with a sharp arbitration point.",
+  "effort": "1 to 2 weeks",
+  "proof": "A respected arbitration publication",
+  "first_steps": [
+   "Read the editorial policy.",
+   "Pick one judgment from the last month.",
+   "Make one argument, not a summary.",
+   "Send it to the editors only."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "upwork",
+  "name": "Upwork freelance projects",
+  "org": "Upwork",
+  "kind": "freelance",
+  "fields": [
+   "software",
+   "ai-data",
+   "design",
+   "marketing",
+   "writing",
+   "finance",
+   "business",
+   "law",
+   "engineering"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Paid work; fees and Connects apply",
+  "url": "https://www.upwork.com/freelance-jobs/",
+  "who": "Adults who meet identity and country rules.",
+  "effort": "5 to 20 hours a week",
+  "proof": "Client reviews and finished projects",
+  "first_steps": [
+   "Choose one narrow service.",
+   "Add two sample pieces that prove it.",
+   "Send five specific proposals, not fifty.",
+   "Never pay a client or work off platform."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "contra",
+  "name": "Contra independent work",
+  "org": "Contra",
+  "kind": "freelance",
+  "fields": [
+   "design",
+   "software",
+   "marketing",
+   "writing"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Paid work",
+  "url": "https://contra.com/",
+  "who": "Independent professionals with a portfolio.",
+  "effort": "5 to 20 hours a week",
+  "proof": "A portfolio with paid client work",
+  "first_steps": [
+   "Publish two strong projects.",
+   "Write one fixed-price service.",
+   "Share your profile with past contacts.",
+   "Agree scope and payment dates first."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "toptal",
+  "name": "Toptal talent network",
+  "org": "Toptal",
+  "kind": "freelance",
+  "fields": [
+   "software",
+   "design",
+   "finance",
+   "product"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Paid client work",
+  "url": "https://www.toptal.com/talent/apply",
+  "who": "Experienced professionals who pass a strict screening.",
+  "effort": "3 to 8 weeks of screening",
+  "proof": "Admission to a selective freelance network",
+  "first_steps": [
+   "Check that your skill is listed.",
+   "Practise timed problems or a portfolio talk.",
+   "Prepare one project to explain deeply.",
+   "Apply when you have ten free hours."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "catalant",
+  "name": "Catalant consulting projects",
+  "org": "Catalant",
+  "kind": "freelance",
+  "fields": [
+   "business",
+   "finance",
+   "marketing",
+   "product"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "online",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Paid consulting work",
+  "url": "https://catalant.com/experts/",
+  "who": "Experienced consultants and operators.",
+  "effort": "1 to 6 months a project",
+  "proof": "Independent consulting results",
+  "first_steps": [
+   "Write your profile around three results.",
+   "Remove confidential client names.",
+   "Set a day rate you can defend.",
+   "Respond quickly to close matches."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "gde",
+  "name": "Google Developer Experts",
+  "org": "Google",
+  "kind": "fellowship",
+  "fields": [
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Any time, by nomination",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Recognition, access and travel support",
+  "url": "https://developers.google.com/community/experts",
+  "who": "Adults with deep Google technology skill and community work, nominated by an expert or Googler.",
+  "effort": "1 to 2 years of community work",
+  "proof": "A recognised expert title",
+  "first_steps": [
+   "List talks and articles from the last year.",
+   "Give two community talks this quarter.",
+   "Meet an active expert in your field.",
+   "Ask for honest feedback before nomination."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "ms-mvp",
+  "name": "Microsoft Most Valuable Professional",
+  "org": "Microsoft",
+  "kind": "fellowship",
+  "fields": [
+   "software",
+   "ai-data",
+   "security"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Any time, by nomination",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Recognition and product team access",
+  "url": "https://mvp.microsoft.com/",
+  "who": "Community leaders nominated by an MVP or Microsoft employee.",
+  "effort": "A year of steady contributions",
+  "proof": "A yearly award for community work",
+  "first_steps": [
+   "Keep a log of every contribution.",
+   "Help on one forum each week.",
+   "Attend an MVP information session.",
+   "Ask an MVP to review your log."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "kubecon-cfp",
+  "name": "KubeCon + CloudNativeCon India CFP",
+  "org": "CNCF",
+  "kind": "speaking",
+  "fields": [
+   "software",
+   "security"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "india",
+  "months": "Usually Dec-Feb",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Free pass for speakers",
+  "url": "https://events.linuxfoundation.org/kubecon-cloudnativecon-india/program/cfp/",
+  "who": "Cloud native practitioners at any level.",
+  "effort": "1 to 2 weeks",
+  "proof": "A talk at a leading cloud event",
+  "first_steps": [
+   "Check whether the 2027 call is open.",
+   "Offer a talk at a local Kubernetes community day.",
+   "Write the problem before the tool.",
+   "Ask a past speaker for comments."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "pycon",
+  "name": "PyCon conference proposals",
+  "org": "Python community",
+  "kind": "speaking",
+  "fields": [
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Varies by country",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Speaker place; financial aid at some events",
+  "url": "https://www.python.org/events/python-events/",
+  "who": "Anyone with a useful Python story.",
+  "effort": "1 to 2 weeks",
+  "proof": "A recorded conference talk",
+  "first_steps": [
+   "Pick one event with an open call.",
+   "Write a 200-word abstract.",
+   "Test the talk at a local meetup.",
+   "Apply for financial aid if offered."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "devevents-cfp",
+  "name": "Open developer conference CFPs",
+  "org": "developers.events community",
+  "kind": "speaking",
+  "fields": [
+   "software",
+   "ai-data",
+   "security",
+   "product",
+   "design"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "global",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Speaker place",
+  "url": "https://developers.events/",
+  "who": "Practitioners with one lesson others can use.",
+  "effort": "1 week per proposal",
+  "proof": "Accepted talks and recordings",
+  "first_steps": [
+   "Filter for online events.",
+   "Write one abstract with three takeaways.",
+   "Send it to three suitable events.",
+   "Avoid events that charge speakers."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "sxsw-panelpicker",
+  "name": "SXSW PanelPicker",
+  "org": "SXSW",
+  "kind": "speaking",
+  "fields": [
+   "marketing",
+   "product",
+   "design",
+   "ai-data",
+   "business"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "USA",
+  "months": "Jun-Jul",
+  "deadline": null,
+  "cost": "paid (small entry fee reported; see official page)",
+  "reward": "Speaker badge",
+  "url": "https://sxsw.com/panelpicker",
+  "who": "Professionals with a strong session idea.",
+  "effort": "2 to 3 weeks",
+  "proof": "A session at a global innovation event",
+  "first_steps": [
+   "Note that the 2027 round has closed.",
+   "Study chosen session titles.",
+   "Find one unexpected co-speaker.",
+   "Set a reminder for June."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "acumen",
+  "name": "India Acumen Fellowship",
+  "org": "Acumen Academy",
+  "kind": "fellowship",
+  "fields": [
+   "business",
+   "science",
+   "engineering"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "india",
+  "months": "Sep-Oct",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Fully funded programme",
+  "url": "https://fellowship.acumenacademy.org/india-acumen-fellowship",
+  "who": "Leaders working on poverty and social problems in India.",
+  "effort": "8 months alongside work",
+  "proof": "A leadership fellowship and cohort",
+  "first_steps": [
+   "Note that the 2027 round has closed.",
+   "Write your leadership story in one page.",
+   "Collect results from your work.",
+   "Speak to a past Fellow."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "yale-world-fellows",
+  "name": "Greenberg World Fellows",
+  "org": "Yale University",
+  "kind": "fellowship",
+  "fields": [
+   "business",
+   "law",
+   "writing",
+   "science"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "USA",
+  "months": "Sep-Dec",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Funded semester; a small fee is reported",
+  "url": "https://worldfellows.yale.edu/",
+  "who": "Mid-career leaders from outside the USA with proven impact.",
+  "effort": "4 months full time",
+  "proof": "A selective global leadership fellowship",
+  "first_steps": [
+   "Note that the 2027 round has closed.",
+   "Draft an impact statement.",
+   "Choose referees who know your results.",
+   "Set a reminder for September."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "eisenhower",
+  "name": "Eisenhower Fellowships Global Program",
+  "org": "Eisenhower Fellowships",
+  "kind": "fellowship",
+  "fields": [
+   "business",
+   "engineering",
+   "law",
+   "science"
+  ],
+  "stages": [
+   "mid",
+   "senior"
+  ],
+  "where": "USA",
+  "months": "Mar-May",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Funded travel programme",
+  "url": "https://www.efworld.org/",
+  "who": "Mid-career leaders, usually aged 32 to 45.",
+  "effort": "About 6 weeks full time",
+  "proof": "A global leadership fellowship",
+  "first_steps": [
+   "Check country rules for the next call.",
+   "Define one project with local results.",
+   "Ask a past fellow for advice.",
+   "Set a reminder for March."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ },
+ {
+  "id": "chevening",
+  "name": "Chevening Scholarships and Fellowships",
+  "org": "UK Government",
+  "kind": "fellowship",
+  "fields": [
+   "business",
+   "law",
+   "science",
+   "writing",
+   "security"
+  ],
+  "stages": [
+   "early",
+   "mid",
+   "senior"
+  ],
+  "where": "UK",
+  "months": "Aug-Oct",
+  "deadline": null,
+  "cost": "free",
+  "reward": "Fully funded",
+  "url": "https://www.chevening.org/",
+  "who": "Professionals with work experience who meet country rules.",
+  "effort": "1 year for scholarships, weeks for fellowships",
+  "proof": "A UK government award",
+  "first_steps": [
+   "Choose scholarship or fellowship by experience.",
+   "Write four essays with real examples.",
+   "Shortlist three UK courses.",
+   "Set a reminder for August."
+  ],
+  "checked": "verified",
+  "from": "catalogue"
+ }
+]

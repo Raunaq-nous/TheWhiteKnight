@@ -110,9 +110,9 @@ describe("finding jobs for each person", () => {
   const job = (title: string, location: string) => ({ title, location, url: `https://x/${title}/${location}`, source: "ashby" as const });
   const board = { ashby: { name: "ashby", collect: async () => ({ jobs: [job("AI Deployment Strategist", "Mumbai, India"), job("Software Engineer Intern", "Bangalore, India"), job("Head of Brand Design", "Mumbai, India"), job("Software Engineer", "Bangalore, India")] }) } };
   it("the same board gives three people three different answers", async () => {
-    const find = async (e: string, p: ReturnType<typeof student>) => (await findAiRoles({ targets: [target], profile: p, plan: planFor(e, p) }, board, null, [])).search.roles.map(r => r.title);
+    const find = async (e: string, p: ReturnType<typeof student>) => (await findAiRoles({ targets: [target], profile: p, plan: planFor(e, p) }, board, null, [], [], [])).search.roles.map(r => r.title);
     expect(await find(OWNER, { ...designer(), stage: undefined })).toEqual(["AI Deployment Strategist"]);
-    expect(await find(ASHA, student())).toEqual(["Software Engineer Intern"]);
+    expect(await find(ASHA, student())).toEqual(["Software Engineer Intern", "Software Engineer"]); // the second is a stretch, after the first
     expect(await find(MIRA, designer())).toEqual(["Head of Brand Design"]);
   });
   it("reads a city by either of its names, searches Google Jobs for their titles, and shows sites for their field", async () => {
@@ -120,7 +120,7 @@ describe("finding jobs for each person", () => {
     const collect = vi.fn(async (_: unknown) => ({ jobs: [job("Software Engineer Intern", "Bengaluru")] }));
     vi.stubEnv("SERPAPI_API_KEY", "k");
     const g = [{ source: "serpapi" as const, envKey: "SERPAPI_API_KEY", collector: { name: "serpapi", collect } }];
-    const run = (e: string, p: ReturnType<typeof student>) => findAiRoles({ targets: [], profile: p, plan: planFor(e, p) }, {}, null, [], g);
+    const run = (e: string, p: ReturnType<typeof student>) => findAiRoles({ targets: [], profile: p, plan: planFor(e, p) }, {}, null, [], g, []);
     expect((await run(ASHA, student())).search.roles[0]).toMatchObject({ location: "Bengaluru", inPlace: true });
     expect(collect.mock.calls[0][0]).toMatchObject({ query: "Software Engineer Intern", location: "Bangalore, India" });
     collect.mockClear(); await run(OWNER, { ...designer(), stage: undefined }); expect(collect).not.toHaveBeenCalled(); vi.unstubAllEnvs();

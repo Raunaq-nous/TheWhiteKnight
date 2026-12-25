@@ -42,6 +42,7 @@ function mapJob(j: any): JobResult | null {
     externalId: j.slug,
     via: "Arbeitnow",
     remote: j.remote === true,
+    ...(Array.isArray(j.job_types) && j.job_types.length ? { kindHint: j.job_types.join(" ") } : {}),
   };
 }
 

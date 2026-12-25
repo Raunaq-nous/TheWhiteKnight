@@ -104,6 +104,7 @@ const PLACES: Place[] = [
     name: "Find jobs", pages: [
       { href: "/ingest/", tab: "Add one job", head: "Seen a job? Bring it in", about: "Give it the link, the text or a photo. It tells you how well you fit, and why.", thing: "shoes" },
       { href: "/batch/", tab: "Search for many", head: "What is new today?", about: "It reads the companies' own job boards for the work you want, and scores the ones you choose.", thing: "lamp" },
+      { href: "/grow/", tab: "Opportunities", head: "What would make you stronger?", about: "Competitions, open source, research, fellowships and paid projects that suit you, with help to start.", thing: "chalkbag" },
       { href: "/companies/", tab: "Companies", head: "Where would you like to work?", about: "The search reads the careers pages of these companies.", thing: "glasses" },
     ],
   },

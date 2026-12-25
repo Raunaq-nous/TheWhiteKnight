@@ -77,10 +77,15 @@ const deps = (x: Partial<DailyDeps> = {}): DailyDeps => ({
 });
 
 describe("a day", () => {
+  it("a posting that cannot be read does not use up the day, and is shown to open by hand", async () => {
+    setSearch(OWNER, Array.from({ length: 12 }, (_, i) => role(i))); saveDailySettings(OWNER, { score: 5, picks: 2, outreach: 0 });
+    const d = deps(); let n = 0; d.text = vi.fn(async () => (n++ < 6 ? "" : "x".repeat(300))) as never;
+    const r = (await runDailyList(OWNER, { now: NOW }, d))!; expect(r.scored).toBe(5); expect(r.unread).toHaveLength(6); expect(r.left).toBe(1); expect(r.picked).toBe(2); expect(r.closest).toBeDefined();
+  });
   it("scores the local ones, saves the best few with drafts, and sends nothing", async () => {
     setSearch(OWNER, [...Array.from({ length: 8 }, (_, i) => role(i)), role(50, "Far", false)]);
     const d = deps(); const r = (await runDailyList(OWNER, { now: NOW }, d))!;
-    expect(r).toMatchObject({ read: 1000, matching: 9, local: 8, scored: 8, worth: 8, picked: 5, stage: "done", left: 0 }); expect(r.held).toHaveLength(3);
+    expect(r).toMatchObject({ read: 1000, matching: 9, local: 9, scored: 9, worth: 9, picked: 5, stage: "done", left: 0 }); expect(r.held).toHaveLength(4); // a thin day also looks further away, last
     const apps = applicationRepo.list(OWNER).sort((a, b) => a.dailyPick!.rank - b.dailyPick!.rank);
     expect(apps.map(a => a.company)).toEqual(["Co0", "Co1", "Co2", "Co3", "Co4"]); expect(apps.every(a => a.status === "sourced" && !a.appliedAt && a.dailyPick!.resume === "ready" && a.resumeContent)).toBe(true);
     expect(apps[0].dailyPick!.drafts.map(x => [x.kind, x.to.name, x.toCheck[0]])).toEqual([["linkedin-dm", "Boss", "check me"], ["referral-dm", "Friend", "check me"]]);

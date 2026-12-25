@@ -4,6 +4,7 @@
 
 import { limitFor } from "./company-limits";
 import type { Application } from "./store";
+import type { Reach, WorkKind } from "./work-kinds";
 
 export type DailySettings = {
   on: boolean;
@@ -27,6 +28,8 @@ export type Scored = {
   url: string; company: string; title: string; location?: string; at: string;
   score: number; recommendation: "apply_immediately" | "apply" | "review_manually" | "skip"; label: string; fit: number;
   why: string; gaps: string[];
+  /** How it can be reached, when it is not simply where they would work. */
+  reach?: Reach;
 };
 
 export type NotPicked = Pick<Scored, "url" | "company" | "title" | "score" | "label"> & { because: string };
@@ -38,7 +41,7 @@ const PER_COMPANY_A_DAY = 2;
 export const worthApplying = (s: Pick<Scored, "recommendation">) => s.recommendation === "apply" || s.recommendation === "apply_immediately";
 
 export function pickBest(scored: Scored[], apps: Application[], n: number, now = new Date()): { picks: Scored[]; held: NotPicked[] } {
-  const order = [...scored].filter(worthApplying).sort((a, b) => b.score - a.score || b.fit - a.fit || b.at.localeCompare(a.at));
+  const order = [...scored].filter(worthApplying).sort((a, b) => Number(a.reach === "elsewhere") - Number(b.reach === "elsewhere") || b.score - a.score || b.fit - a.fit || b.at.localeCompare(a.at));
   const picks: Scored[] = [], held: NotPicked[] = [];
   const hold = (s: Scored, because: string) => held.push({ url: s.url, company: s.company, title: s.title, score: s.score, label: s.label, because });
   const key = (c: string) => c.trim().toLowerCase();
@@ -57,7 +60,7 @@ export function pickBest(scored: Scored[], apps: Application[], n: number, now =
 
 export type DailyDraft = { kind: "outreach-hm" | "linkedin-dm" | "referral-dm"; to: { name: string; title?: string; linkedinUrl?: string; email?: string }; text: string; toCheck: string[] };
 export type DailyPick = {
-  date: string; rank: number; why: string; gaps: string[];
+  date: string; rank: number; why: string; gaps: string[]; reach?: Reach;
   resume: "ready" | "failed"; resumeNote?: string;
   drafts: DailyDraft[]; outreachNote?: string;
 };
@@ -66,4 +69,8 @@ export type DailyRun = {
   date: string; startedAt: string; finishedAt: string | null; stage: string; error?: string;
   read: number; matching: number; local: number; scored: number; alreadyScored: number; left: number; worth: number; picked: number;
   held: NotPicked[]; notes: string[];
+  /** The nearest matches when too few are good enough to apply to: said to be a stretch, never drafted. */
+  closest?: Scored[];
+  /** Good titles in reach whose posting could not be read here, so they have no score: to open by hand. */
+  unread?: { url: string; title: string; company: string; location?: string; reach?: Reach; kinds?: WorkKind[] }[];
 };

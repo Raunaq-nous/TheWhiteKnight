@@ -10,7 +10,8 @@ import "server-only";
 
 import { randomUUID } from "crypto";
 import { AI_ROLE_FAMILY_LABEL, matchAiRole } from "../../ai-roles";
-import { matchPlanTitle, STAGE_LABEL, type CareerPlan } from "../../career-plan";
+import { matchPlanJob, STAGE_LABEL, type CareerPlan } from "../../career-plan";
+import { reachOf, REACH_ORDER, yearsAsked, type Reach, type WorkKind } from "../../work-kinds";
 import { bucketsFor, planFor, withStage } from "../personal";
 import type { CompanyTarget } from "../../company-targets";
 import { htmlToText } from "../../jd-fetch";
@@ -23,6 +24,11 @@ import { ATS_COLLECTORS, GOOGLE_JOBS_COLLECTORS, hackerNewsCollector, REMOTE_BOA
 import type { JobSource } from "../../job-sources";
 import { dbSourceBudget } from "../source-budget";
 import { isDuplicateJob } from "./automation-service";
+import { countriesIn } from "../../answer-sheet";
+import { extraBoards } from "../../early-boards";
+import { formRef } from "../../apply-kit";
+import { EARLY_LISTS, readEarlyList } from "./collectors/early-lists";
+import type { CollectorInput } from "./collectors/types";
 import { scoreJob } from "./scoring-service";
 import { annotateApplication } from "./track-service";
 import { fetchJdText } from "./jd-fetch-service";
@@ -39,6 +45,11 @@ export type FoundRole = {
   label: string; fit: number;
   /** True when the posting's location is one the profile is open to (or remote / not stated). */
   inPlace: boolean;
+  /** How it can be reached from where the person is (someone with a career plan). */
+  reach?: Reach;
+  kinds?: WorkKind[];
+  /** Asks for a little more than they have, or does not say. */
+  stretch?: boolean;
   /** The same title at the same company posted for this many other locations. */
   otherPostings?: number;
 };
@@ -64,29 +75,37 @@ export function isInPlace(location: string | undefined, profile: Pick<Profile, "
 
 const isAiCompany = (c: CompanyTarget) => c.sector === "ai-emerging";
 
+/** What to ask a remote board: the work itself, and for someone starting out the words those jobs use. */
+export function remoteQueries(plan: CareerPlan): string[] {
+  const base = [...new Set(plan.paths.map(p => (p.titles[0] ?? "").replace(/\b(intern(ship)?|trainee|graduate|junior|associate)\b/gi, " ").replace(/\s+/g, " ").trim()).filter(Boolean))];
+  return plan.stage === "student" || plan.stage === "early" ? [...base.slice(0, 2), ...(plan.stage === "student" ? ["intern"] : []), "junior"] : base.slice(0, 2);
+}
+
 export async function findAiRoles(
   input: { targets: CompanyTarget[]; profile: Profile; now?: Date; plan?: CareerPlan | null },
   collectors: Partial<Record<string, JobCollector>> = ATS_COLLECTORS,
   hn: JobCollector | null = hackerNewsCollector,
   remote: JobCollector[] = REMOTE_BOARD_COLLECTORS,
   google: { source: "serpapi" | "jsearch"; envKey: string; collector: JobCollector }[] = GOOGLE_JOBS_COLLECTORS,
+  lists: typeof EARLY_LISTS = EARLY_LISTS,
 ): Promise<{ search: AiRoleSearch; jobs: Map<string, JobResult> }> {
   const now = input.now ?? new Date();
   const boards: BoardReport[] = [];
   const plan = input.plan ?? null;
-  const match = (title: string, aiCompany: boolean): { label: string; fit: number } | null => {
-    if (plan) return matchPlanTitle(title, plan);
-    const m = matchAiRole(title, { aiCompany });
+  type Hit = { label: string; fit: number; kinds?: WorkKind[]; stretch?: boolean };
+  const match = (job: JobResult, aiCompany: boolean): Hit | null => {
+    if (plan) { const text = job.descriptionHtml ? htmlToText(job.descriptionHtml).slice(0, 12_000) : job.snippet ?? ""; return matchPlanJob({ title: job.title, text, hint: job.kindHint, years: yearsAsked(text) }, plan); }
+    const m = matchAiRole(job.title, { aiCompany });
     return m && { label: AI_ROLE_FAMILY_LABEL[m.family], fit: m.fit };
   };
   const where: Pick<Profile, "location" | "locationsOpenTo"> = plan ? { location: "", locationsOpenTo: [...plan.places, ...(plan.remote ? ["Remote"] : [])].join(", ") } : input.profile;
-  const found = new Map<string, { job: JobResult; label: string; fit: number }>();
+  const found = new Map<string, { job: JobResult } & Hit>();
   const take = (jobs: JobResult[], company: string | undefined, aiCompany: boolean): number => {
     let n = 0;
     for (const job of jobs) {
-      const m = match(job.title, aiCompany);
+      const m = match(job, aiCompany);
       if (!m || !job.url || found.has(job.url)) continue;
-      found.set(job.url, { job: { ...job, company: job.company ?? company }, label: m.label, fit: m.fit });
+      found.set(job.url, { job: { ...job, company: job.company ?? company }, ...m });
       n++;
     }
     return n;
@@ -107,11 +126,18 @@ export async function findAiRoles(
     // The thread is mostly startups, but not all AI: the title must say so itself.
     boards.push({ company: "Hacker News: Who is hiring", board: "hackernews", postings: r.jobs.length, matched: take(r.jobs, undefined, false), ...(r.error ? { error: r.error } : {}) });
   });
+  const young = plan?.stage === "student" || plan?.stage === "early";
+  if (plan && young) for (const l of lists) queue.push(async () => {
+    const r = await readEarlyList(l, now);
+    boards.push({ company: l.name, board: "open-list", postings: r.jobs.length, matched: take(r.jobs, undefined, false), ...(r.error ? { error: r.error } : {}) });
+  });
   // Remote boards are searched by title, so they help every field; the owner's search never used them.
   if (plan?.remote) for (const b of remote.filter(x => x !== hn)) queue.push(async () => {
     const seenHere: JobResult[] = [];
     let error: string | undefined;
-    for (const query of [...new Set(plan.paths.map(p => p.titles[0]))].slice(0, 2)) { const r = await b.collect({ query }); seenHere.push(...r.jobs); error ??= r.error; }
+    // One that can filter by kind and country is asked for exactly that; the others by words.
+    const home = plan.places.flatMap(countriesIn)[0], asks: CollectorInput[] = b.name === "himalayas" ? [...(young ? [{ kinds: ["Intern", "Part Time"], country: home }] : []), ...remoteQueries(plan).slice(0, 2).map(query => ({ query, country: home }))] : remoteQueries(plan).map(query => ({ query }));
+    for (const ask of asks) { const r = await b.collect(ask); seenHere.push(...r.jobs); error ??= r.error; }
     boards.push({ company: b.name, board: b.name, postings: seenHere.length, matched: take(seenHere, undefined, false), ...(error && !seenHere.length ? { error } : {}) });
   });
   // Google Jobs by the person's own titles and places (first configured key only, within its monthly budget): the
@@ -131,10 +157,13 @@ export async function findAiRoles(
   });
   await Promise.all(Array.from({ length: CONCURRENCY }, async () => { for (let f = queue.shift(); f; f = queue.shift()) await f(); }));
 
-  const inPlace = new Set([...found.values()].filter(f => isInPlace(f.job.location, where)).map(f => f.job.url));
+  // For a plan, a remote job counts when it is open to the person's country, whatever office it is listed under.
+  const reach = new Map([...found.values()].map(f => [f.job.url, plan ? reachOf({ location: f.job.location, remote: f.job.remote, places: plan.places, wantsRemote: plan.remote, here: isInPlace(f.job.location, { location: "", locationsOpenTo: plan.places.join(", ") }) && !!f.job.location }) : undefined] as const));
+  const inPlace = new Set([...found.values()].filter(f => { const r = reach.get(f.job.url); return r ? r === "here" || r === "remote" : isInPlace(f.job.location, where); }).map(f => f.job.url));
+  const far = (url: string) => { const r = reach.get(url); return r ? REACH_ORDER.indexOf(r) : 0; };
   const age = (d?: string) => (d ? now.getTime() - new Date(d).getTime() : Number.MAX_SAFE_INTEGER) || Number.MAX_SAFE_INTEGER;
   const sorted = [...found.values()].sort((a, b) =>
-    Number(inPlace.has(b.job.url)) - Number(inPlace.has(a.job.url)) || b.fit - a.fit || age(a.job.publishedDate) - age(b.job.publishedDate));
+    Number(inPlace.has(b.job.url)) - Number(inPlace.has(a.job.url)) || far(a.job.url) - far(b.job.url) || b.fit - a.fit || age(a.job.publishedDate) - age(b.job.publishedDate));
   // The same title at the same company is one role: the best-placed posting stands for all.
   const roleKey = (j: JobResult) => `${j.company ?? ""}|${j.title}`.toLowerCase().replace(/[^a-z0-9|]+/g, " ").trim();
   const postings = new Map<string, number>();
@@ -143,12 +172,12 @@ export async function findAiRoles(
   const seen = new Map<string, number>();
   const rank = new Map(distinct.map(f => { const n = (seen.get(f.job.company ?? "") ?? 0) + 1; seen.set(f.job.company ?? "", n); return [f.job.url, n > 6 ? 1 : 0] as const; }));
   const kept = distinct
-    .sort((a, b) => Number(inPlace.has(b.job.url)) - Number(inPlace.has(a.job.url)) || rank.get(a.job.url)! - rank.get(b.job.url)!)
+    .sort((a, b) => Number(inPlace.has(b.job.url)) - Number(inPlace.has(a.job.url)) || far(a.job.url) - far(b.job.url) || rank.get(a.job.url)! - rank.get(b.job.url)!)
     .slice(0, MAX_KEPT);
   return {
     search: {
       ranAt: now.toISOString(),
-      roles: kept.map(({ job, label, fit }) => ({ url: job.url, title: job.title, company: job.company ?? "Unknown", location: job.location, source: job.source, publishedDate: job.publishedDate, label, fit, inPlace: inPlace.has(job.url), ...(postings.get(roleKey(job))! > 1 ? { otherPostings: postings.get(roleKey(job))! - 1 } : {}) })),
+      roles: kept.map(({ job, label, fit, kinds, stretch }) => ({ url: job.url, title: job.title, company: job.company ?? "Unknown", location: job.location, source: job.source, publishedDate: job.publishedDate, label, fit, inPlace: inPlace.has(job.url), ...(reach.get(job.url) ? { reach: reach.get(job.url)! } : {}), ...(kinds?.length ? { kinds } : {}), ...(stretch ? { stretch } : {}), ...(postings.get(roleKey(job))! > 1 ? { otherPostings: postings.get(roleKey(job))! - 1 } : {}) })),
       boards: boards.sort((a, b) => b.matched - a.matched || a.company.localeCompare(b.company)),
     },
     jobs: new Map(kept.map(f => [f.job.url, f.job])),
@@ -159,7 +188,9 @@ export async function findAiRoles(
 export async function runAiRoleSearch(userEmail: string): Promise<AiRoleSearch> {
   const profile = profileRepo.get(userEmail);
   if (!profile) throw new Error("Add your profile first");
-  const { search, jobs } = await findAiRoles({ targets: settingsRepo.getCompanyTargets(userEmail), profile, plan: planFor(userEmail, profile) });
+  const plan = planFor(userEmail, profile), own = settingsRepo.getCompanyTargets(userEmail);
+  const more = plan ? extraBoards(own, { young: plan.stage === "student" || plan.stage === "early", india: plan.places.flatMap(countriesIn).includes("India") }) : [];
+  const { search, jobs } = await findAiRoles({ targets: [...own, ...more], profile, plan });
   const jd = Object.fromEntries([...jobs].map(([url, j]) => [url, j.descriptionHtml ? htmlToText(j.descriptionHtml).slice(0, JD_CHARS) : ""]));
   setUserSingleton(userEmail, KEY, { ...search, jd } satisfies Saved);
   return search;
@@ -192,9 +223,31 @@ export function searchForScoring(userEmail: string): Ready {
 export type ScoreOutput = Awaited<ReturnType<typeof scoreJob>>;
 
 /** The posting's text: from the search, else its own public page. Empty when neither has enough to judge. */
+/** The address of a posting's own public data, for hiring systems that have one, and where the text is in it. */
+export function postingData(url: string): { url: string; text: (d: any) => string } | null {
+  let u: URL; try { u = new URL(url); } catch { return null; }
+  const parts = u.pathname.split("/").filter(Boolean), host = u.hostname.toLowerCase(), ref = formRef(url);
+  if (ref?.system === "greenhouse") return { url: `https://boards-api.greenhouse.io/v1/boards/${ref.board}/jobs/${ref.job}`, text: d => d?.content };
+  if (host === "jobs.lever.co" && /^[0-9a-f-]{36}$/i.test(parts[1] ?? "")) return { url: `https://api.lever.co/v0/postings/${parts[0]}/${parts[1]}?mode=json`, text: d => [d?.description, ...(Array.isArray(d?.lists) ? d.lists.map((l: any) => `${l?.text ?? ""}\n${l?.content ?? ""}`) : []), d?.additional].filter(Boolean).join("\n") };
+  if (host === "jobs.smartrecruiters.com" && /^\d+/.test(parts[1] ?? "")) return { url: `https://api.smartrecruiters.com/v1/companies/${parts[0]}/postings/${parts[1].match(/^\d+/)![0]}`, text: d => Object.values(d?.jobAd?.sections ?? {}).map((x: any) => `${x?.title ?? ""}\n${x?.text ?? ""}`).join("\n") };
+  const tenant = host.match(/^([a-z0-9_-]+)\.wd\d+\.myworkdayjobs\.com$/)?.[1], at = parts.indexOf("job");
+  if (tenant && at > 0 && parts.length > at + 1) return { url: `https://${host}/wday/cxs/${tenant}/${parts[at - 1]}/${parts.slice(at).filter(x => x !== "apply").join("/")}`, text: d => d?.jobPostingInfo?.jobDescription };
+  return null;
+}
+async function publicPosting(url: string): Promise<string> {
+  const p = postingData(url);
+  if (!p) return "";
+  const r = await fetch(p.url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12_000) });
+  return r.ok ? htmlToText(p.text(await r.json()) ?? "").slice(0, JD_CHARS) : "";
+}
+
 export async function roleText(r: Ready, role: FoundRole): Promise<string> {
   const jd = r.search.jd[role.url] ?? "";
   if (jd.length >= 200) return jd;
+  // A list gives only a link. The large hiring systems publish the text of each posting; a list's own page is not read.
+  const t = await publicPosting(role.url).catch(() => "");
+  if (t.length >= 200) return t;
+  if (/(^|\.)tivrin\.com$/.test(new URL(role.url).hostname)) return "";
   const fetched = await fetchJdText(role.url, { mode: "automated" }).catch(() => null);
   return fetched?.ok && fetched.text.trim().length >= 200 ? fetched.text : "";
 }

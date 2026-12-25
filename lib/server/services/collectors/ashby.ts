@@ -27,7 +27,8 @@ async function fetchAshby(tenant: string, companyName: string): Promise<Collecto
         publishedDate: j.publishedAt,
         descriptionHtml: j.descriptionHtml ?? j.description,
         ...(typeof j.applyUrl === "string" ? { applyUrl: j.applyUrl } : {}),
-        ...(j.workplaceType ? { remote: j.workplaceType === "Remote" } : {}),
+        ...(j.workplaceType || typeof j.isRemote === "boolean" ? { remote: j.workplaceType ? j.workplaceType === "Remote" : j.isRemote } : {}),
+        ...(typeof j.employmentType === "string" ? { kindHint: j.employmentType.replace(/([a-z])([A-Z])/g, "$1 $2") } : {}),
       })),
     };
   } catch (e: any) {

@@ -374,6 +374,7 @@ describe("aggregator and remote-board collectors", () => {
         externalId: "2045113",
         via: "Remotive",
         remote: true,
+        kindHint: "full time",
       });
     });
   });
@@ -510,6 +511,7 @@ describe("aggregator and remote-board collectors", () => {
         applyUrl: "https://himalayas.app/companies/acme-fintech/jobs/senior-product-manager/apply",
         via: "Himalayas",
         remote: true,
+        kindHint: "Full Time Senior",
       });
     });
 
@@ -541,6 +543,7 @@ describe("aggregator and remote-board collectors", () => {
         externalId: "118422",
         via: "Jobicy",
         remote: true,
+        kindHint: "full-time Senior",
       });
     });
   });

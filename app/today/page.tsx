@@ -8,6 +8,7 @@ import { noteSent } from "../../lib/results-client";
 import { scheduleFollowUp } from "../../lib/notifications";
 import { updateApplication } from "../../lib/store";
 import { jobSitesFor } from "../../lib/job-sites";
+import { KIND_LABEL, REACH_LABEL } from "../../lib/work-kinds";
 import { getProfile } from "../../lib/profile";
 import { DAILY_LIMITS, type DailyPick, type DailyRun, type DailySettings } from "../../lib/daily-list";
 import type { LimitState } from "../../lib/company-limits";
@@ -46,7 +47,7 @@ export default function TodayPage() {
         {v && <section className="panel pad line apart">
           <div className="grow stack tight" style={{ minWidth: 240 }}>
             {v.running ? <p role="status"><b>Now {r?.stage}.</b> This can take 10 to 20 minutes. You can leave this page and come back.</p>
-              : r ? <p>{r.error ? `The last search failed: ${r.error}` : `${r.read.toLocaleString()} postings read, ${r.matching} your kind of work, ${r.local} where you would work. ${r.scored} newly scored${r.alreadyScored ? ` (${r.alreadyScored} scored before)` : ""}, ${r.worth} worth applying to, ${r.picked} put on your list.`}{!r.finishedAt ? ` It ${r.stage}.` : ""}</p>
+              : r ? <p>{r.error ? `The last search failed: ${r.error}` : `${r.read.toLocaleString()} postings read, ${r.matching} your kind of work, ${r.local} looked at closely. ${r.scored} newly scored${r.alreadyScored ? ` (${r.alreadyScored} scored before)` : ""}, ${r.worth} worth applying to, ${r.picked} put on your list.`}{!r.finishedAt ? ` It ${r.stage}.` : ""}</p>
                 : <p>Nothing has run yet. It runs every morning, or you can start it now.</p>}
             {r && <small>{new Date(r.startedAt).toLocaleString()}. AI today ${v.budget.spent.toFixed(2)} of ${v.budget.limit.toFixed(2)}. {v.appliedThisWeek} applied in the last 7 days.</small>}
             {r?.notes.map(n => <small key={n}>{n}</small>)}
@@ -58,14 +59,14 @@ export default function TodayPage() {
 
         {v && !v.running && r && !r.local && <section className="panel pad stack">
           <div><h2>Where to look instead</h2><p style={{ marginTop: 10 }}>These sites are more likely to have jobs near you. We cannot read them for you. When you find one you like, bring its link here and you get the same score, resume and messages.</p></div>
-          <div className="line"><Link className="btn main" href="/ingest/">Bring in a job</Link>{r.matching > 0 && <Link className="btn" href="/batch/">See the {r.matching} elsewhere</Link>}<Link className="btn" href="/start/">Change my plan</Link></div>
+          <div className="line"><Link className="btn main" href="/ingest/">Bring in a job</Link>{r.matching > 0 && <Link className="btn" href="/batch/">See the {r.matching} elsewhere</Link>}<Link className="btn" href="/grow/">Opportunities for you</Link><Link className="btn" href="/start/">Change my plan</Link></div>
           <ul className="rows">{jobSitesFor(getProfile()).filter(s => s.url.startsWith("http")).slice(0, 6).map(s => <li key={s.name}><div className="grow"><a href={s.url} target="_blank" rel="noopener noreferrer"><b>{s.name}</b></a><br />{s.why}<br /><small>{s.apply}</small></div></li>)}</ul>
         </section>}
 
         {v?.picks.map(p => (
           <article key={p.id} className="panel pad stack">
-            <div className="line apart start" style={{ gap: 18 }}>
-              <div className="line start grow" style={{ gap: 18 }}><Hold paint="chalk" shape={shapeOf(p.id)} w={64} h={52} /><div className="grow"><h2>{p.role}</h2><p>{p.company}{p.location ? `, ${p.location}` : ""}</p><small>On your list since {p.pick.date}</small></div></div>
+            <div className="line apart start turn" style={{ gap: 18 }}>
+              <div className="line start grow" style={{ gap: 18 }}><Hold paint="chalk" shape={shapeOf(p.id)} w={64} h={52} /><div className="grow"><h2>{p.role}</h2><p>{p.company}{p.location ? `, ${p.location}` : ""}</p><small>{p.pick.reach ? `${REACH_LABEL[p.pick.reach]}. ` : ""}On your list since {p.pick.date}</small></div></div>
               <ScoreBar score={p.score} />
             </div>
             <p>{p.pick.why}</p>
@@ -95,6 +96,12 @@ export default function TodayPage() {
             {p.pick.outreachNote && <p className="fine">{p.pick.outreachNote}</p>}
           </article>
         ))}
+
+        {!!r?.unread?.length && !v?.running && <section className="panel pad stack"><div><h2>Also open for you</h2><p className="fine" style={{ marginTop: 8 }}>The right kind of work and place, but the posting has to be opened by hand, so it has no score yet. Like one? Bring its text in and you get a score, resume and messages.</p></div>
+          <ul className="rows">{r.unread.map(c => <li key={c.url}><div className="grow"><a href={c.url} target="_blank" rel="noopener noreferrer"><b>{c.title}, {c.company}</b></a><br /><small>{[c.location, c.kinds?.map(k => KIND_LABEL[k]).join(", ")].filter(Boolean).join(". ")}</small></div></li>)}</ul><p><Link className="btn" href="/ingest/">Bring in a job</Link></p></section>}
+
+        {!!r?.closest?.length && !v?.running && <section className="panel pad stack"><div><h2>Closest matches</h2><p className="fine" style={{ marginTop: 8 }}>Not strong enough to put on your list, but the nearest there are today. Worth a look, and the gaps show what to work on.</p></div>
+          <ul className="rows">{r.closest.map(c => <li key={c.url}><div className="grow stack tight"><p><a href={c.url} target="_blank" rel="noopener noreferrer"><b>{c.title}, {c.company}</b></a><br /><small>{c.location ?? ""}{c.reach ? `${c.location ? ". " : ""}${REACH_LABEL[c.reach]}` : ""}</small></p>{c.gaps.length > 0 && <p className="fine">Missing: {c.gaps.join("; ")}</p>}</div><ScoreBar score={c.score} /></li>)}</ul></section>}
 
         {!!r?.held.length && !v?.running && <details className="panel"><summary>{r.held.length} other good matches, held back</summary><ul className="rows" style={{ marginTop: 16 }}>{r.held.map(h => (
           <li key={h.url}><div className="grow"><a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}, {h.company}</a><br /><small>{h.because}</small></div><ScoreBar score={h.score} /></li>))}</ul></details>}

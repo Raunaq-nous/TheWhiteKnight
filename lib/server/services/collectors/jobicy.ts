@@ -26,6 +26,7 @@ function mapJob(j: any): JobResult | null {
     externalId: j.id != null ? String(j.id) : undefined,
     via: "Jobicy",
     remote: true,
+    ...(j.jobType ? { kindHint: [].concat(j.jobType, j.jobLevel ?? []).join(" ") } : {}),
   };
 }
 

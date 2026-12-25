@@ -7,11 +7,12 @@
 import { z } from "zod";
 import type { Profile, RoleType } from "./profile";
 import type { TargetBucket } from "./store";
+import { kindsForStage, kindsOf, type WorkKind } from "./work-kinds";
 
 export type CareerStage = "student" | "early" | "mid" | "senior" | "lead";
 export const STAGES: CareerStage[] = ["student", "early", "mid", "senior", "lead"];
 export const STAGE_LABEL: Record<CareerStage, string> = {
-  student: "Student: internships and first jobs",
+  student: "Student: internships, part-time work and first jobs",
   early: "Early career: up to 3 years",
   mid: "Mid career: about 3 to 7 years",
   senior: "Senior: 7 years or more",
@@ -35,6 +36,8 @@ export type CareerPlan = {
   paths: CareerPath[];
   places: string[];
   remote: boolean;
+  /** The kinds of work they would take; absent in plans made before 2026-12-25 (then the usual ones for the stage). */
+  kinds?: WorkKind[];
   /** What they said they want and do not want, in their words. */
   wants: string;
   avoids: string;
@@ -88,6 +91,8 @@ const wordsOf = (t: string): string[] => t.toLowerCase().replace(/front[\s-]end/
 
 const EARLY = /\b(intern(ship)?s?|trainee|new grad(uate)?s?|graduate|grad|campus|university|entry[- ]level|early career|apprentice|co-?op|fresher)\b/i;
 const SENIOR = /\b(senior|sr|staff|principal|lead|manager|head|director|vp|vice president|chief|architect|partner)\b/i;
+/** "Engineer 3", "Scientist III": a level far above a first job. */
+const NUMBERED = /\b(engineer|developer|scientist|analyst|designer|researcher|sde|swe)\b[ ,-]*(ii|iii|iv|v|[2-6])\b/i;
 const TOO_HIGH: Partial<Record<CareerStage, RegExp>> = {
   student: SENIOR,
   early: SENIOR,
@@ -102,11 +107,50 @@ export function levelFits(title: string, stage: CareerStage): boolean {
   return stage === "early" ? !/\bintern(ship)?s?\b/i.test(title) : !TOO_LOW.test(title);
 }
 
-export type PlanMatch = { pathId: string; label: string; fit: number };
+export type PlanMatch = { pathId: string; label: string; fit: number; kinds?: WorkKind[]; /** Asked for more, or said nothing about level. */ stretch?: boolean };
+export const planKinds = (plan: Pick<CareerPlan, "stage" | "kinds">): WorkKind[] => (plan.kinds?.length ? plan.kinds : kindsForStage(plan.stage));
+
+// What research in this field is about, so that a biology lab is not offered to a programmer.
+const RESEARCH_FIELD: [RegExp, RegExp][] = [
+  [/software|computer|engineer|\bai\b|machine learning|data|security/i, /\b(ai|a\.i\.|artificial intelligence|machine learning|ml|nlp|llms?|language models?|computer vision|vision|robotics?|software|computer|comput\w+|programming|systems|data|algorithms?|security|cryptograph\w+|hci|reinforcement|speech|python)\b/i],
+  [/design|brand|creative/i, /\b(design|ux|user research|hci|visual|media|human[- ]centred|human[- ]centered)\b/i], [/market|sales/i, /\b(market\w*|consumer|behaviou?r\w*|brand)\b/i], [/financ|econom/i, /\b(econom\w+|financ\w+|quant\w*|markets?|policy)\b/i],
+];
+export function researchFits(title: string, text: string, field: string): boolean {
+  const about = RESEARCH_FIELD.filter(([f]) => f.test(field)).map(([, r]) => r);
+  return !about.length || about.some(r => r.test(title) || (text.match(new RegExp(r.source, "gi"))?.length ?? 0) >= 4);
+}
+
+/**
+ * A posting against the whole plan: its paths, and the kinds of work wanted.
+ * `text` and `hint` are what the source says beyond the title; `years` is
+ * what the posting asks for, when it says.
+ */
+export function matchPlanJob(job: { title: string; text?: string; hint?: string; years?: number | null }, plan: Pick<CareerPlan, "stage" | "paths" | "kinds" | "field">): PlanMatch | null {
+  const want = planKinds(plan), kinds = kindsOf(job.title, job.text, job.hint), wanted = kinds.filter(k => want.includes(k));
+  const young = plan.stage === "student" || plan.stage === "early", senior = SENIOR.test(job.title.replace(/\b(graduate|management) trainee\b/i, ""));
+  if (!young) { const m = matchPlanTitle(job.title, plan); return m && { ...m, kinds: kinds.length ? kinds : ["full-time"] }; }
+  if (senior || NUMBERED.test(job.title) || SENIOR.test(job.hint ?? "")) return null;
+  // Whatever it is called, work that asks for years of experience is not a start.
+  if ((job.years ?? 0) > (kinds.includes("first-job") || !kinds.length ? 2 : kinds.includes("freelance") ? 2 : 3)) return null;
+  if (kinds.length && !wanted.length) return null;
+  if (wanted.includes("research") && researchFits(job.title, job.text ?? "", plan.field)) return { pathId: "research", label: "Research", fit: 84, kinds: wanted };
+  // No word about level: fine when it asks for a year or less, a stretch at two or when it does not say.
+  const open = !kinds.length;
+  if (open && (job.years ?? 1) > 2) return null;
+  const m = matchPlanPaths(job.title, plan);
+  if (!m) return null;
+  const stretch = open && (job.years == null || job.years > 1);
+  // Someone still studying can take an internship, part-time work or research now; a full-time job only after.
+  const later = plan.stage === "student" && !wanted.some(k => ["internship", "long-internship", "part-time", "research"].includes(k)) ? (wanted.includes("freelance") ? 18 : 12) : 0;
+  return { ...m, fit: Math.max(30, m.fit - (stretch ? 25 : open ? 8 : 0) - later), kinds: open ? ["first-job"] : wanted, ...(stretch ? { stretch: true } : {}) };
+}
 
 /** The path a title belongs to: all the words of one of the path's titles, at the right level. Earlier paths and closer titles score higher. */
 export function matchPlanTitle(title: string, plan: Pick<CareerPlan, "stage" | "paths">): PlanMatch | null {
-  if (!levelFits(title, plan.stage)) return null;
+  return levelFits(title, plan.stage) ? matchPlanPaths(title, plan) : null;
+}
+
+function matchPlanPaths(title: string, plan: Pick<CareerPlan, "stage" | "paths">): PlanMatch | null {
   const have = wordsOf(title);
   const lower = ` ${title.toLowerCase()} `;
   let best: PlanMatch | null = null;
@@ -114,7 +158,7 @@ export function matchPlanTitle(title: string, plan: Pick<CareerPlan, "stage" | "
     if (p.exclude.some(x => x.trim() && new RegExp(`(^|[^a-z0-9])${x.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(lower))) return;
     for (const t of p.titles) {
       // The level is judged above, so "Software Engineer Intern" also finds "Graduate Software Engineer".
-      const want = [...new Set(wordsOf(plan.stage === "student" ? t.replace(EARLY, " ") : t))];
+      const want = [...new Set(wordsOf(plan.stage === "student" || plan.stage === "early" ? t.replace(EARLY, " ").replace(/\b(junior|jr|associate)\b/gi, " ") : t))];
       if (!want.length || !want.every(w => have.includes(w))) continue;
       const extra = have.length - want.length;
       const fit = Math.max(40, 100 - i * 6 - Math.min(20, extra * 3));
@@ -171,7 +215,7 @@ export function planFromProfile(profile: Profile, now = new Date()): CareerPlan 
     titles: (stage === "lead" ? FAMILIES[f].lead : stage === "senior" ? [...FAMILIES[f].base, ...FAMILIES[f].lead] : FAMILIES[f].base).map(t => t + suffix),
   }));
   const places = [profile.location, ...(profile.locationsOpenTo ?? "").split(/[,/|;]+/)].map(x => (x ?? "").trim()).filter(x => x && !/^remote$/i.test(x));
-  return { stage, field: FAMILIES[type].label, paths, places: [...new Set(places)], remote: true, wants: "", avoids: "", companies: [], confirmed: false, madeAt: now.toISOString() };
+  return { stage, field: FAMILIES[type].label, paths, places: [...new Set(places)], remote: true, kinds: kindsForStage(stage), wants: "", avoids: "", companies: [], confirmed: false, madeAt: now.toISOString() };
 }
 
 // ─── With a model ───────────────────────────────────────────────────────────

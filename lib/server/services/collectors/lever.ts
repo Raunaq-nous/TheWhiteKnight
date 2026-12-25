@@ -12,7 +12,9 @@ async function fetchLever(tenant: string, companyName: string): Promise<Collecto
       jobs: (data ?? []).map((j: any) => ({
         title: j.text,
         company: companyName,
-        location: j.categories?.location,
+        location: [...new Set([j.categories?.location, ...(Array.isArray(j.categories?.allLocations) ? j.categories.allLocations : [])].filter((x: unknown): x is string => typeof x === "string" && !!x))].join("; ") || undefined,
+        ...(typeof j.workplaceType === "string" && j.workplaceType !== "unspecified" ? { remote: j.workplaceType === "remote" } : {}),
+        ...(typeof j.categories?.commitment === "string" ? { kindHint: j.categories.commitment } : {}),
         url: j.hostedUrl,
         source: "lever" as const,
         publishedDate: j.createdAt ? new Date(j.createdAt).toISOString() : undefined,

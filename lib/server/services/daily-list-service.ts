@@ -26,6 +26,9 @@ import { generateEvaluatedResume } from "./resume-generation-service";
 
 const CONCURRENCY = 4;
 const FAILURES_TO_STOP = 6;
+/** Below this many jobs within reach, the list looks further away as well. */
+const THIN = 25;
+const CLOSEST = 6;
 const SEARCH_MAX_AGE_MS = 6 * 3600_000;
 /** Of the day's money, how much may go on scoring: the rest is for the drafts. */
 const SCORING_SHARE = 0.6;
@@ -68,7 +71,9 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
   try {
     step(run.stage);
     const last = lastAiRoleSearch(email);
-    if (!last || now.getTime() - new Date(last.ranAt).getTime() > SEARCH_MAX_AGE_MS) await deps.search(email);
+    // A search made before remote work and kinds were understood is done again.
+    const dated = !!last && !isOwner(email) && last.roles.every(r => !r.reach);
+    if (!last || dated || now.getTime() - new Date(last.ranAt).getTime() > SEARCH_MAX_AGE_MS) await deps.search(email);
     const ready = searchForScoring(email);
     const m = settingsRepo.getModelSettings(email);
     const provider: ProviderSettings | undefined = m.provider !== "together" ? { provider: m.provider, model: m.model, apiKey: m.apiKey } : undefined;
@@ -79,31 +84,40 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
     const oldest = now.getTime() - LEDGER_DAYS * 86_400_000;
     const ledger = Object.fromEntries(Object.entries(scoreLedger(email)).filter(([, s]) => new Date(s.at).getTime() > oldest));
     const worth = getUserSingleton<Record<string, ScoreOutput>>(email, WORTH) ?? {};
-    const local = ready.search.roles.filter(r => r.inPlace);
+    // Nobody gets an empty list: first where they would work and remote jobs open to them, then their own
+    // country and remote jobs worth asking about; only when that is thin, jobs they would have to move for.
+    const reachable = ready.search.roles.filter(r => r.inPlace || r.reach === "country" || r.reach === "remote-ask");
+    const local = reachable.length >= THIN ? reachable : [...reachable, ...ready.search.roles.filter(r => !reachable.includes(r)).slice(0, THIN - reachable.length)];
     const apps = applicationRepo.list(email);
     const open = local.filter(r => !isDuplicateJob(apps, r));
     const fresh = open.filter(r => !ledger[r.url]);
     run.local = local.length; run.alreadyScored = open.length - fresh.length;
-    const queue = fresh.slice(0, settings.score);
+    // A posting that cannot be read does not use up the day: the next one takes its place, up to a limit on reading.
+    const queue = fresh.slice(0, settings.score * 3);
+    let going = 0;
     const cap = dailyBudget(email) * SCORING_SHARE;
     let failures = 0, stop = "";
-    step(`scoring ${queue.length} jobs`);
+    step(`scoring ${Math.min(queue.length, settings.score)} jobs`);
     const keep = () => { setUserSingleton(email, LEDGER, ledger); setUserSingleton(email, WORTH, Object.fromEntries(Object.entries(worth).filter(([u]) => ledger[u]))); };
     await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
-      for (let role = queue.shift(); role && !stop; role = queue.shift()) {
+      while (!stop && run.scored + going < settings.score) {
+        const role = queue.shift();
+        if (!role) return;
         if (aiSpentToday(email, now) >= cap) { stop = `the day's budget for scoring ($${cap.toFixed(2)}) was reached`; queue.unshift(role); return; }
-        const jd = await deps.text(ready, role);
-        if (!jd) { ledger[role.url] = { url: role.url, company: role.company, title: role.title, location: role.location, at: now.toISOString(), score: 0, recommendation: "skip", label: "No description", fit: role.fit, why: "The posting's text could not be read.", gaps: [] }; continue; }
+        going++;
+        const jd = await deps.text(ready, role).catch(() => "");
+        if (!jd) { going--; ledger[role.url] = { url: role.url, company: role.company, title: role.title, location: role.location, at: now.toISOString(), score: 0, recommendation: "skip", label: "No description", fit: role.fit, why: "The posting's text could not be read.", gaps: [] }; continue; }
         try {
           const s = await deps.score(email, ready, role, jd, provider);
-          failures = 0; run.scored++;
+          failures = 0; run.scored++; going--;
           ledger[role.url] = {
             url: role.url, company: role.company, title: role.title, location: role.location, at: now.toISOString(), score: s.totalScore, recommendation: s.recommendation, label: s.recommendationLabel, fit: role.fit,
-            why: s.scores.cv_match.reasoning.slice(0, 400), gaps: (s.scores.cv_match.gaps ?? []).slice(0, 4).map(g => g.slice(0, 160)),
+            why: s.scores.cv_match.reasoning.slice(0, 400), gaps: (s.scores.cv_match.gaps ?? []).slice(0, 4).map(g => g.slice(0, 160)), ...(role.reach && role.reach !== "here" ? { reach: role.reach } : !role.inPlace ? { reach: "elsewhere" as const } : {}),
           };
           if (worthApplying(s)) worth[role.url] = s;
-          if (run.scored % 10 === 0) { keep(); step(`scoring: ${run.scored} done, ${queue.length} to go`); }
+          if (run.scored % 10 === 0) { keep(); step(`scoring: ${run.scored} done, ${Math.min(queue.length, Math.max(0, settings.score - run.scored))} to go`); }
         } catch (e) {
+          going--;
           if (e instanceof AllowanceError) { stop = e.message; return; }
           if (++failures >= FAILURES_TO_STOP) stop ||= `scoring stopped after ${failures} failures in a row: ${(e as Error).message.slice(0, 160)}`;
         }
@@ -121,13 +135,16 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
     if (!room && settings.picks) run.notes.push(`${waiting} earlier picks are still waiting for you, so nothing was added. Apply to them or skip them first.`);
     const { picks, held } = pickBest(candidates, apps, room, now);
     run.held = held.slice(0, 30);
+    run.unread = open.filter(r => ledger[r.url]?.label === "No description" && r.reach !== "elsewhere" && !r.stretch).sort((a, b) => b.fit - a.fit).slice(0, 12).map(r => ({ url: r.url, title: r.title, company: r.company, location: r.location, reach: r.reach, kinds: r.kinds }));
+    // Few or none good enough: show the nearest ones, honestly labelled, rather than nothing.
+    if (picks.length < 3) run.closest = open.map(r => ledger[r.url]).filter((s): s is Scored => !!s && !worth[s.url] && s.score > 0).sort((a, b) => b.score - a.score).slice(0, CLOSEST);
 
     // ── Save, then draft ── each pick is in the pipeline before any drafting starts
     const saved: Application[] = [];
     for (const [i, p] of picks.entries()) {
       const role = open.find(r => r.url === p.url)!;
       const app = await saveRole(email, ready, role, await deps.text(ready, role), worth[p.url], "Chosen by the daily list.", provider);
-      const dailyPick: DailyPick = { date, rank: i + 1, why: p.why, gaps: p.gaps, resume: "failed", resumeNote: "not drafted yet", drafts: [] };
+      const dailyPick: DailyPick = { date, rank: i + 1, why: p.why, gaps: p.gaps, ...(p.reach ? { reach: p.reach } : {}), resume: "failed", resumeNote: "not drafted yet", drafts: [] };
       applicationRepo.update(email, app.id, { dailyPick, nextAction: "On today's list: check the drafts, then apply on the company's site" });
       saved.push({ ...app, dailyPick });
       run.picked = i + 1;

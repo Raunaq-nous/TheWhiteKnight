@@ -49,13 +49,29 @@ function mapJob(j: any): JobResult | null {
     applyUrl: j.applicationLink && j.applicationLink !== url ? j.applicationLink : undefined,
     via: "Himalayas",
     remote: true,
+    ...(j.employmentType || j.seniority ? { kindHint: [].concat(j.employmentType ?? [], j.seniority ?? []).join(" ") } : {}),
   };
+}
+
+/** The search endpoint: remote work open to one country, and work open to everyone. At most four small requests. */
+async function searchHimalayas(input: CollectorInput): Promise<CollectorResult> {
+  const seen = new Map<string, JobResult>(); let error: string | undefined;
+  for (const where of [...(input.country ? [{ country: input.country }] : []), { worldwide: "true" }] as Record<string, string>[]) for (const page of ["1", "2"].slice(0, input.maxPages ?? 2)) {
+    const q = new URLSearchParams({ ...where, page, sort: "recent", ...(input.kinds?.length ? { employment_type: input.kinds.join(",") } : {}), ...(input.query ? { q: input.query } : {}) });
+    const res = await fetch(`https://himalayas.app/jobs/api/search?${q}`, { cache: "no-store", headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) { error = `Himalayas HTTP ${res.status}`; break; }
+    const got = ((await res.json()) as { jobs?: unknown[] }).jobs ?? [];
+    for (const j of got.map(mapJob)) if (j) seen.set(j.url, j);
+    if (got.length < 20) break;
+  }
+  return { jobs: [...seen.values()], ...(error ? { error } : {}) };
 }
 
 export const himalayasCollector: JobCollector = {
   name: "himalayas",
   async collect(input: CollectorInput): Promise<CollectorResult> {
     try {
+      if (input.kinds?.length || input.country) return await searchHimalayas(input);
       const limit = Math.min(20, Math.max(1, input.numResults ?? 20));
       const res = await fetch(`https://himalayas.app/jobs/api?limit=${limit}&offset=0`, {
         cache: "no-store",

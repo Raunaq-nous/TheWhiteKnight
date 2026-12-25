@@ -6,6 +6,7 @@ import { getModelSettings } from "../../lib/model-settings";
 import { STAGES, STAGE_LABEL, type CareerPlan, type CareerStage } from "../../lib/career-plan";
 import type { StartQuestion } from "../../lib/start-questions";
 import type { Profile } from "../../lib/profile";
+import { kindChoices, kindsForStage, type WorkKind } from "../../lib/work-kinds";
 
 type Work = { id: string; name: string; line: string; site: string; links: { page?: string } };
 type Doc = { kind: "resume" | "linkedin" | "portfolio"; name: string; text: string };
@@ -54,6 +55,7 @@ export default function StartPage() {
   const [avoids, setAvoids] = useState("");
   const [places, setPlaces] = useState("");
   const [remote, setRemote] = useState(true);
+  const [kinds, setKinds] = useState<WorkKind[] | null>(null);
   const [plan, setPlan] = useState<CareerPlan | null>(null);
   const [titles, setTitles] = useState<string[]>([]);
   const [planNote, setPlanNote] = useState("");
@@ -82,7 +84,7 @@ export default function StartPage() {
   const propose = () => run("plan", async () => {
     if (!profile) return;
     const r = await api<{ profile: Profile; plan: CareerPlan; note?: string }>({
-      action: "plan", profile, answers: { stage: profile.stage, answers, questions, workIds: [...picked], wants, avoids, places: places.split(/[,;\n]/).map(x => x.trim()).filter(Boolean), remote },
+      action: "plan", profile, answers: { stage: profile.stage, answers, questions, workIds: [...picked], wants, avoids, places: places.split(/[,;\n]/).map(x => x.trim()).filter(Boolean), remote, kinds: kinds ?? kindsForStage(profile.stage ?? "early") },
     });
     setProfile(r.profile); setPlan(r.plan); setTitles(r.plan.paths.map(p => p.titles.join(", "))); setPlanNote(r.note ?? "");
     go(3);
@@ -164,6 +166,7 @@ export default function StartPage() {
             <label style={{ display: "block", marginBottom: 14 }}><span style={{ fontWeight: 500, display: "block", marginBottom: 6 }}>What would make a job a great next step for you?</span><textarea rows={4} value={wants} onChange={e => setWants(e.target.value)} placeholder="The work, the kind of company, what you want to learn or lead" /></label>
             <label style={{ display: "block", marginBottom: 14 }}><span style={{ fontWeight: 500, display: "block", marginBottom: 6 }}>What do you not want?</span><input value={avoids} onChange={e => setAvoids(e.target.value)} placeholder="Sectors, kinds of work, companies" /></label>
             <label style={{ display: "block", marginBottom: 10 }}><span style={{ fontWeight: 500, display: "block", marginBottom: 6 }}>Where would you work? Separate places with commas.</span><input value={places} onChange={e => setPlaces(e.target.value)} placeholder="Mumbai, Bangalore, Dubai" /></label>
+            <div className="field" style={{ marginBottom: 14 }}><b>What kinds of work would you take?</b><span className="fine">Choose all that are true. More kinds means more to choose from.</span><div className="chips">{kindChoices(profile.stage ?? "early").map(k => { const on = (kinds ?? kindsForStage(profile.stage ?? "early")).includes(k.id); return <button key={k.id} type="button" className="chip" aria-pressed={on} title={k.hint} onClick={() => { const now = kinds ?? kindsForStage(profile.stage ?? "early"); setKinds(on ? now.filter(x => x !== k.id) : [...now, k.id]); }}>{k.label}{k.hint ? <small>&nbsp;{k.hint}</small> : null}</button>; })}</div></div>
             <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={remote} onChange={e => setRemote(e.target.checked)} /> Remote is fine too</label>
           </div>
           <div style={{ display: "flex", gap: 8 }}><button className="btn" onClick={() => go(1)} disabled={!!busy}>Back</button><button className="btn main big" onClick={propose} disabled={!!busy}>{busy === "plan" ? "Thinking..." : "Suggest a plan"}</button></div>

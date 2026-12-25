@@ -355,3 +355,21 @@ Status: DONE in code 2026-12-25. It needs real applications before it says much.
 - `lib/results.ts` counts only jobs really applied to, gives 14 days (messages 7) before calling it silence, and compares: with or without a message, fit score, source, daily list, resume kind, speed, message kind, problem research. A finding needs 8 finished on each side and Fisher's exact test at 0.01, shared over the groups. In 700 simulated histories with no real effect the page showed one in 1 to 3 of 100; a real 30% against 6% was found about 2 times in 3 at 100 applications.
 - Fixed: archived jobs that were never applied to counted as "responses", also in how scans rank sources. `lib/analytics.ts` and its test were removed; `results.test.ts` covers the same ground under the corrected rule. Moving a job back before "applied" now frees the company's limit.
 
+
+## P14 A job search that finds something for everyone
+Status: DONE in code 2026-12-25, from the first tester's feedback (74 jobs, none remote, none near them).
+
+- Causes found by measuring: of 7,800 postings on our boards 135 were starting-level engineering roles, none in India or remote; titles without "intern" were dropped; what a source said about remote was thrown away; Himalayas was read only for its newest 20 jobs; another city in the same country counted as out of reach; postings whose text could not be read used up the day's scoring.
+- `lib/work-kinds.ts`: internship, long internship, part-time, research, first job, freelance; asked in setup, usual ones by stage for older plans. Where: here, remote open to you, your country, remote but check, would have to move.
+- New sources: open fresher and internship lists on GitHub (`collectors/early-lists.ts`; skipped when not updated for 6 days; links to LinkedIn, Indeed and similar dropped), 49 checked company boards (`lib/early-boards.ts`), Himalayas search by kind and country.
+- Live check, Bangalore computer science student: 65 in Bangalore, 95 remote, 56 elsewhere in India, internships first.
+- Today shows "Also open for you" (postings to open by hand) and "Closest matches" when few are good enough.
+- Stays manual because their terms forbid reading: Internshala, Wellfound, Cutshort, Hirist, Freelancer. Unstop and Y Combinator's job site: terms not confirmed, so links only.
+- Open: licence files are missing on FresherFlow, InternScan and speedyapply; ask their makers before this is ever sold. jobs.ac.uk and IndiaBioscience feeds (research) are worth adding once their terms are read.
+
+## P15 Opportunities
+Status: DONE in code 2026-12-25.
+
+- /grow (Find jobs, Opportunities): 136 programmes in `data/opportunities.json` across 12 fields and 4 stages, plus live lists read once a day (ML Contests, CCF paper deadlines, confs.tech, Codeforces, CTFtime). Rules choose; the model writes why, may move a poor one to the end, and can never add one.
+- "Help me start": an idea from the person's own work, a first week of steps, a first draft only where one is needed (never a contest entry). Drafts pass the confidentiality gate. Reminder a week before a deadline.
+- The catalogue came from search results, not from reading every official page: 47 entries could not be confirmed and say so outside their season. Dates need a look each quarter. Devpost, Unstop and Algora are links only.

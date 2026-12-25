@@ -1,4 +1,5 @@
 import "server-only";
+import { kindChoices, kindsForStage, type WorkKind } from "../../work-kinds";
 // GETTING STARTED, for anyone: read what they bring (resume, LinkedIn's own
 // PDF export, GitHub, website, a portfolio PDF, or a few lines about
 // themselves), draft their profile, ask only what is missing, propose a
@@ -110,7 +111,7 @@ export async function readStart(email: string, input: { texts: StartText[]; gith
   };
 }
 
-export type StartAnswers = { stage: CareerStage; answers: Record<string, string>; questions: StartQuestion[]; workIds: string[]; wants: string; avoids: string; places: string[]; remote: boolean };
+export type StartAnswers = { stage: CareerStage; answers: Record<string, string>; questions: StartQuestion[]; workIds: string[]; wants: string; avoids: string; places: string[]; remote: boolean; kinds?: WorkKind[] };
 
 /** Saves the profile with the answers and chosen work, and proposes a plan. */
 export async function proposePlan(email: string, draft: Profile, a: StartAnswers, providerSettings?: ProviderSettings): Promise<{ profile: Profile; plan: CareerPlan; note?: string }> {
@@ -127,7 +128,7 @@ export async function proposePlan(email: string, draft: Profile, a: StartAnswers
   profile = withStage(email, { ...profile, locationsOpenTo: [...a.places, ...(a.remote ? ["Remote"] : [])].join(", ") || profile.locationsOpenTo, updatedAt: new Date().toISOString() });
   profileRepo.save(email, profile);
 
-  const base: CareerPlan = { ...planFromProfile(profile), stage: a.stage, places: a.places, remote: a.remote, wants: a.wants.trim().slice(0, 1_000), avoids: a.avoids.trim().slice(0, 1_000) };
+  const base: CareerPlan = { ...planFromProfile(profile), stage: a.stage, places: a.places, remote: a.remote, kinds: a.kinds?.filter(k => kindChoices(a.stage).some(c => c.id === k)).length ? a.kinds.filter(k => kindChoices(a.stage).some(c => c.id === k)) : kindsForStage(a.stage), wants: a.wants.trim().slice(0, 1_000), avoids: a.avoids.trim().slice(0, 1_000) };
   let plan = base, note: string | undefined;
   try {
     const p = await chatJSON<PlanProposal>([{ role: "user", content: careerPlanPrompt(buildProfileContext(profile), a.stage, a) }], { temperature: 0.4, maxTokens: 5_000, task: "company_discovery" }, providerSettings, PlanProposalSchema as never);
