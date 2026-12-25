@@ -1,6 +1,6 @@
 "use client";
-import { Piece } from "./components";
 
+import { Thing } from "./components";
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -153,7 +153,7 @@ export function NotificationBell() {
             <p className="fine">Drafts and reminders wait here. Nothing is sent until you press send.</p>
 
             {notifs.length === 0 ? (
-              <div className="wallpaper empty"><Piece name="queen" /><h3>No pending actions</h3></div>
+              <div className="wallpaper empty"><Thing name="rope" /><h3>No pending actions</h3></div>
             ) : notifs.map(n => {
               const isLinkedIn = LINKEDIN_TYPES.has(n.type);
               const isEmail = EMAIL_TYPES.has(n.type);

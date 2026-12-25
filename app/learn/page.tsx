@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Header, Footer, Piece } from "../components";
+import { Header, Footer, Thing } from "../components";
 import { AskMe } from "../ask";
 import { getProfile, type Profile } from "../../lib/profile";
 import { getPlan } from "../../lib/skills-store";
@@ -121,7 +121,7 @@ function Learn() {
 
   if (!ready) return <main className="page">Loading...</main>;
   if (!profile) return (
-    <main className="page"><div className="wallpaper empty"><Piece name="bishop" /><div className="stack tight"><h2>It needs to know you first</h2><p>The book is written with examples from your own work.</p><p><Link href="/onboard/" className="btn main">Set up profile</Link></p></div></div></main>
+    <main className="page"><div className="wallpaper empty"><Thing name="guide" /><div className="stack tight"><h2>It needs to know you first</h2><p>The book is written with examples from your own work.</p><p><Link href="/onboard/" className="btn main">Set up profile</Link></p></div></div></main>
   );
 
   return (

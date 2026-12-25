@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Header, Footer, Piece } from "../components";
+import { Header, Footer, Thing, Say } from "../components";
 import { Contact, ContactRole, getContacts, addContact, deleteContact, searchContacts } from "../../lib/contacts-store";
 
 const ROLE_LABELS: Record<ContactRole, string> = {
@@ -83,8 +83,8 @@ export default function ContactsPage() {
 
         {filtered.length === 0 ? (
           <div className="wallpaper empty">
-            <Piece name="queen" />
-            <div>{contacts.length === 0 ? <><h3>Nobody here yet</h3><p>Add a person, or open a job and press &quot;Find contacts&quot;. It looks for the hiring manager, people who could refer you, and who runs it.</p></> : <h3>No matches</h3>}</div>
+            <Thing name="rope" />
+            <div>{contacts.length === 0 ? <><h3><Say climb="Nobody on your rope yet" chess="Nobody here yet" /></h3><p>Add a person, or open a job and press &quot;Find contacts&quot;. It looks for the hiring manager, people who could refer you, and who runs it.</p></> : <h3>No matches</h3>}</div>
           </div>
         ) : (
           <div className="cards">

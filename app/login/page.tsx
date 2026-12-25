@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Logo, Piece } from "../components";
+import { DoorArt, Logo } from "../components";
 import { NAME } from "../../lib/brand";
 
 export default function LoginPage() {
@@ -49,7 +49,7 @@ export default function LoginPage() {
           <p>Have an invite code? <Link href="/register">Create an account</Link>. Or <Link href="/welcome">see what this is</Link>.</p>
         </div>
       </div>
-      <div className="door-art"><Piece name="pawn" /></div>
+      <DoorArt />
     </main>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Header, Footer, ScoreBar, StatusPill, STAGE, STATUSES, ageOf, Dot, Piece } from "../components";
+import { Header, Footer, ScoreBar, StatusPill, STAGE, STATUSES, Hold, Thing, shapeOf, ageOf, Say } from "../components";
+import { useLook } from "../use-look";
+import Wall from "./wall";
 import Board from "./board";
 import { getApplications, deleteApplication, Application } from "../../lib/store";
 import { moveJob } from "../../lib/move";
@@ -9,6 +11,8 @@ import { hasProfile } from "../../lib/profile";
 
 /** What needs you first: an offer, then talks, then the jobs nearest to being sent. */
 const URGENT: Application["status"][] = ["offer", "interview", "reviewed", "sourced", "applied"];
+
+const JobsMap = (p: React.ComponentProps<typeof Wall>) => (useLook() === "chess" ? <Board {...p} /> : <Wall {...p} />);
 
 export default function Jobs() {
   const [apps, setApps] = useState<Application[]>([]);
@@ -49,7 +53,7 @@ export default function Jobs() {
       <main>
         <section className="home">
           <div className="ask">
-            <h1>{live.length ? "What is your next move?" : "Every game starts with one move"}</h1>
+            <h1>{live.length ? <Say climb="Which hold is next?" chess="What is your next move?" /> : <Say climb="An empty wall is a good start" chess="Every game starts with one move" />}</h1>
             {job ? (
               <div className="pick" aria-live="polite">
                 <div>
@@ -63,8 +67,8 @@ export default function Jobs() {
               </div>
             ) : ready && (
               <div className="pick">
-                <h2>Put the first piece on the board</h2>
-                <p>Bring in a job you have seen. The better you fit, the bigger the piece. The further you get, the higher it stands.</p>
+                <h2><Say climb="Put up the first hold" chess="Put the first piece on the board" /></h2>
+                <p>Bring in a job you have seen. The better you fit, the bigger <Say climb="the hold" chess="the piece" />. The further you get, the higher it goes.</p>
                 <Link className="btn main" href="/ingest/">Add your first job</Link>
                 <Link className="btn" href="/batch/">Search the job sites</Link>
               </div>
@@ -73,11 +77,11 @@ export default function Jobs() {
               <label className="how">
                 Show jobs that fit {(10 - reach).toFixed(1)} or better
                 <input type="range" min="1" max="6" step="0.5" value={reach} onChange={e => setReach(Number(e.target.value))} aria-valuetext={`${inReach.length} of ${live.length} jobs`} />
-                <span className="fine">{inReach.length} of {live.length} jobs. Bigger pieces fit you better.</span>
+                <span className="fine">{inReach.length} of {live.length} jobs. Bigger <Say climb="holds" chess="pieces" /> fit you better.</span>
               </label>
             )}
           </div>
-          <Board apps={byFit} pickedId={job?.id} reach={reach} onPick={setPicked} />
+          <JobsMap apps={byFit} pickedId={job?.id} reach={reach} onPick={setPicked} />
         </section>
 
         <div className="page stack wide">
@@ -89,7 +93,7 @@ export default function Jobs() {
                   {todo.slice(0, 5).map(a => (
                     <li key={a.id}>
                       <Link href={`/application/?slug=${a.slug}`}>
-                        <Dot paint={STAGE[a.status].paint} />
+                        <Hold paint={STAGE[a.status].paint} shape={shapeOf(a.id)} w={46} h={38} />
                         <span className="grow"><b>{a.nextAction}</b><br /><small>{a.role}, {a.company}</small></span>
                         <small>{ageOf(a.days ?? 0)}</small>
                       </Link>
@@ -122,7 +126,7 @@ export default function Jobs() {
                 const here = apps.filter(a => a.status === status);
                 return (
                   <section key={status}>
-                    <h3><Dot paint={STAGE[status].paint} />{STAGE[status].name}<b>{here.length}</b></h3>
+                    <h3><Hold paint={STAGE[status].paint} shape={1} w={26} />{STAGE[status].name}<b>{here.length}</b></h3>
                     {here.map(app => (
                       <div className="card" key={app.id}>
                         <Link href={`/application/?slug=${app.slug}`}>
@@ -144,8 +148,8 @@ export default function Jobs() {
 
           {ready && apps.length === 0 && (
             <div className="wallpaper empty">
-              <Piece name="stone" className="down" />
-              <div><h3>Nobody has said no yet</h3><p>When one does, it is laid down here and stays, so you can ask them why.</p></div>
+              <Thing name="mat" />
+              <div><h3>Nobody has said no yet</h3><p>When one does, <Say climb="it lands on the mat and stays there" chess="it is laid down here and stays" />, so you can ask them why.</p></div>
             </div>
           )}
         </div>

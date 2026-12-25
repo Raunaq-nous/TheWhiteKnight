@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Header, Footer } from "../components";
+import { Header, Footer, LookPicker } from "../components";
 import { MODEL_OPTIONS, getModelSettings, saveModelSettings, ModelProvider } from "../../lib/model-settings";
 import { INTEGRATION_OPTIONS, getIntegrationSettings, saveIntegrationSettings, IntegrationSettings } from "../../lib/integration-settings";
 
 import Link from "next/link";
 import { inviteLink } from "../../lib/invite";
+import { LOOKS, type Look } from "../../lib/look";
 
 type InviteCode = { code: string; used: boolean; usedBy: string | null; createdAt: string };
 
@@ -21,6 +22,7 @@ export default function SettingsPage() {
   const [inviteLoading, setInviteLoading] = useState(false);
   const [newCode, setNewCode] = useState<string | null>(null);
   const [inviteFor, setInviteFor] = useState("");
+  const [inviteLook, setInviteLook] = useState<Look>("climb");
   const [inviteFrom, setInviteFrom] = useState("");
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
@@ -59,7 +61,7 @@ export default function SettingsPage() {
   };
 
   const copyInviteLink = (code: string) => {
-    const url = inviteLink(window.location.origin, code, code === newCode ? inviteFor : "", inviteFrom);
+    const url = inviteLink(window.location.origin, code, code === newCode ? inviteFor : "", inviteFrom, inviteLook);
     navigator.clipboard.writeText(url).then(() => { setCopiedCode(code); setTimeout(() => setCopiedCode(null), 2000); }).catch(() => {});
   };
 
@@ -84,6 +86,11 @@ export default function SettingsPage() {
     <>
       <Header />
       <main className="page slim stack">
+        <section className="panel pad stack tight">
+          <h2>How should it look?</h2><p>Change it any time. Your jobs, book and profile stay the same.</p>
+          <LookPicker />
+        </section>
+
         <section className="panel pad stack">
           <div><h2>Who does the reading and writing?</h2><p style={{ marginTop: 10 }}>All AI calls run on the server. Your API key is sent with each request but never stored there. DeepSeek is included by default. Bring your own key for Claude or OpenAI.</p></div>
           <div className="stack tight" role="radiogroup" aria-label="AI model">
@@ -156,14 +163,15 @@ export default function SettingsPage() {
             <div className="two">
               <label className="field"><span>Who is it for? <small>(first name)</small></span><input value={inviteFor} maxLength={30} onChange={e => setInviteFor(e.target.value)} placeholder="Maya" /></label>
               <label className="field"><span>Who is it from? <small>(your name)</small></span><input value={inviteFrom} maxLength={30} onChange={e => setInviteFrom(e.target.value)} /></label>
+              <label className="field"><span>Which look do they see first?</span><select value={inviteLook} onChange={e => setInviteLook(e.target.value as Look)}>{LOOKS.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
             </div>
             <div className="line"><button className="btn main" onClick={handleGenerateInvite} disabled={inviteLoading}>{inviteLoading ? "Generating..." : "Generate invite"}</button><small>Only you, the owner, can do this.</small></div>
             {newCode && (
               <div className="say good stack tight" role="status">
                 <p>New invite code generated</p>
                 <h3>{newCode}</h3>
-                <p><button className="btn small" onClick={() => copyInviteLink(newCode)}>{copiedCode === newCode ? "Copied!" : "Copy invite link"}</button> <Link className="btn small" target="_blank" href={inviteLink("", newCode, inviteFor, inviteFrom)}>See the page they get</Link></p>
-                <small style={{ wordBreak: "break-all" }}>Link: {inviteLink(typeof window !== "undefined" ? window.location.origin : "", newCode, inviteFor, inviteFrom)}</small>
+                <p><button className="btn small" onClick={() => copyInviteLink(newCode)}>{copiedCode === newCode ? "Copied!" : "Copy invite link"}</button> <Link className="btn small" target="_blank" href={inviteLink("", newCode, inviteFor, inviteFrom, inviteLook)}>See the page they get</Link></p>
+                <small style={{ wordBreak: "break-all" }}>Link: {inviteLink(typeof window !== "undefined" ? window.location.origin : "", newCode, inviteFor, inviteFrom, inviteLook)}</small>
               </div>
             )}
             <h3>Invites so far</h3>

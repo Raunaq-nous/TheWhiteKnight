@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Header, Footer, ScoreBar, StatusPill, STAGE, Dot } from "../components";
+import { Header, Footer, ScoreBar, StatusPill, Hold, STAGE, shapeOf } from "../components";
 import { getApplications, Application } from "../../lib/store";
 
 export default function ApplicationsPage() {
@@ -32,7 +32,7 @@ export default function ApplicationsPage() {
             {sorted.map(app => (
               <li key={app.id}>
                 <Link href={`/application/?slug=${app.slug}`}>
-                  <Dot paint={STAGE[app.status].paint} />
+                  <Hold paint={STAGE[app.status].paint} shape={shapeOf(app.id)} w={50} h={40} />
                   <b>{app.company}</b>
                   <span className="role">{app.role}</span>
                   <small>{app.location}{app.remote ? ", remote" : ""}</small>

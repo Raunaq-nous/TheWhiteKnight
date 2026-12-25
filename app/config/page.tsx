@@ -1,4 +1,4 @@
-import { Header, Footer, Dot } from "../components";
+import { Header, Footer, Hold } from "../components";
 import { WhoItIsFor } from "./who";
 
 const buckets = [
@@ -25,7 +25,7 @@ export default function ConfigPage() {
           <div className="cards">
             {buckets.map((b, i) => (
               <article key={b.name} className="panel stack tight">
-                <div className="line apart start"><h3>{b.name}</h3><Dot paint={["yellow", "blue", "red", "green"][i % 4]} /></div>
+                <div className="line apart start"><h3>{b.name}</h3><Hold paint={["yellow", "blue", "pink", "mint"][i % 4]} shape={i + 1} w={58} h={46} /></div>
                 <dl className="about">
                   {[["Titles", b.titles], ["Seniority", b.seniority], ["Places", b.geo], ["Sectors", b.sectors]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
                 </dl>

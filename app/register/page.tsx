@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Logo, Piece } from "../components";
+import { DoorArt, Logo } from "../components";
 import { nameFrom } from "../../lib/invite";
 import { Suspense } from "react";
 
@@ -60,7 +60,7 @@ function RegisterForm() {
           <p>Already have an account? <Link href="/login">Sign in</Link></p>
         </div>
       </div>
-      <div className="door-art"><Piece name="pawn" /></div>
+      <DoorArt />
     </main>
   );
 }

@@ -1,19 +1,20 @@
-# Career Operating System
+# COS, Career Operating System
 
-Play the long game. Experience is what you have faced, and what you still know because of it, not years.
+Experience is not years. It is what you have faced, and what you still know because of it.
 
 One place to run a whole career: what you have done, what to learn next, the work that fits, and the people who can help.
 
 ## How it looks, and why
 
-In **Jobs**, each job you save is a piece on a board.
+There is one app and two looks. Choose one in You, Settings, or on the first step of setting up. An invite link can choose the first one
+a new person sees. Every page and feature is shared.
 
-| You see | It means |
-| --- | --- |
-| Colour | How far you have got: grey found, orange looked at, blue applied, coral interview, yellow offer, an empty ring they said no |
-| Piece | A stone pawn is found, an orange pawn is read, a knight is applied, a rook is an interview, a queen is an offer |
-| Size | How well the job fits you |
-| Height | How near you are to an offer |
+| You see | Climbing (the first look) | Chess |
+| --- | --- | --- |
+| A job | A hold on a wall | A piece on a board |
+| Size | How well the job fits you | The same |
+| Height | How near you are to an offer | The same |
+| Colour | How far you have got: white found, yellow looked at, blue applied, coral interview, green offer, grey they said no | The kind of piece: stone pawn, pawn, knight, rook, queen, a fallen pawn |
 
 There are six places.
 
@@ -22,16 +23,17 @@ There are six places.
 | **Today** | Where you are heading, and four moves: one at work, one to remember, one moment to try, one person to write to |
 | **Play** | Career moments to practise. Choose, then see this week and three years on. Your range counts the kinds of moment you have met, never the years |
 | **Learn** | A book written for you. Each line fades as you forget it, and it asks you just before it is gone |
-| **Jobs** | The board, the list, one posting or many, and the companies you like |
+| **Jobs** | The wall or board, the list, one posting or many, and the companies you like |
 | **People** | Who can help, and when you last wrote |
 | **You** | What you have done, your wins, what you want, and the settings |
 
 Drafts wait in the inbox until you press send.
 
-The page is quiet: light type set tight, plenty of air, one accent and one object. The objects are six chess pieces that share a
-shape language, each in its own material, one for each place in the app. The pawn is the person: the only piece that can become
-another. That is also the logo. Your range is the eight squares it crosses to become a queen. Day is white and night is black.
-Orange marks the main thing to do. The name lives in `lib/brand.ts`.
+Day is nearly white and night is black. Orange marks the main thing to do. The logo is a carabiner, the clip that keeps a climber on the
+rope, and also the C of COS. The name lives in `lib/brand.ts`.
+
+To change one look, edit `app/looks/climb.css` or `app/looks/chess.css`: each holds the full styles for its look. `app/use-look.ts` tells a
+page which one is on, and `<Say climb="..." chess="..." />` holds a phrase that differs.
 
 ### How the book works
 
@@ -43,9 +45,9 @@ those exact words are on the page. Without one, each line says it was not checke
 In Settings, the owner types a first name and gets a link to `/welcome`, a page made for that person with things to try. Each code works
 once. Invited people cannot open the owner's files in `persona/`.
 
-- Design file: [The design file in Figma](https://www.figma.com/design/mEjfaIMvgUX5X9UT0fZZSN). The pieces were made there; the cut-outs are in `public/pieces/`.
-- Styles: `app/globals.css`. Shared parts: `app/components.tsx`. The board: `app/jobs/board.tsx`. The eight squares: `app/range.tsx`.
-- Typefaces: Geist.
+- Design file: [The design file in Figma](https://www.figma.com/design/mEjfaIMvgUX5X9UT0fZZSN). The pictures were made there; the cut-outs are in `public/wall/` and `public/pieces/`.
+- Styles: `app/looks/`. Shared parts: `app/components.tsx`. The wall: `app/jobs/wall.tsx`. The board: `app/jobs/board.tsx`.
+- Typefaces: Gabarito for headings when climbing, Geist for everything else.
 
 ## Run it
 

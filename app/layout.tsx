@@ -1,19 +1,23 @@
-import { NAME } from "../lib/brand";
+import { FULL, NAME } from "../lib/brand";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import "./globals.css";
+import { lookScript } from "../lib/look";
+import "./looks/climb.css";
+import "./looks/chess.css";
+import "./looks/both.css";
 
 const geist = localFont({ src: "./fonts/Geist-Variable.woff2", variable: "--geist", weight: "100 900" });
+const gabarito = localFont({ src: "./fonts/Gabarito-Variable.woff2", variable: "--gabarito", weight: "400 900" });
 
 export const metadata: Metadata = {
-  title: NAME,
+  title: `${NAME}, ${FULL}`,
   description: "One place to run your whole career: what you have done, what to learn next, the work that fits and the people who can help.",
   icons: { icon: "/mark.svg", apple: "/icon-192.png" },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: NAME,
+    title: `${NAME}, ${FULL}`,
   },
   formatDetection: {
     telephone: false,
@@ -22,7 +26,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: light)", color: "#fdfdfc" },
     { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
   width: "device-width",
@@ -35,9 +39,9 @@ const setInitialTheme = `(function(){try{var t=localStorage.getItem('careeros-th
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" className={`${geist.variable} `} suppressHydrationWarning>
+    <html lang="en" data-theme="light" data-look="climb" className={`${geist.variable} ${gabarito.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: setInitialTheme }} />
+        <script dangerouslySetInnerHTML={{ __html: lookScript + setInitialTheme }} />
       </head>
       <body>{children}</body>
     </html>

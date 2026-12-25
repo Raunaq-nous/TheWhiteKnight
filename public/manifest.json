@@ -1,6 +1,6 @@
 {
-  "name": "Career Operating System",
-  "short_name": "Career OS",
+  "name": "COS, Career Operating System",
+  "short_name": "COS",
   "description": "Practise, learn and play the long game.",
   "start_url": "/",
   "display": "standalone",

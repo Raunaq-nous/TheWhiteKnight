@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Header, Footer, ageOf, Dot, Piece } from "./components";
+import { Header, Footer, Hold, STAGE, STATUSES, Thing, ageOf, shapeOf } from "./components";
+import { Range } from "./range";
+import { useLook } from "./use-look";
 import { AskMe } from "./ask";
 import { getApplications, type Application } from "../lib/store";
 import { getContacts, markContacted, type Contact } from "../lib/contacts-store";
 import { getProfile, type Profile } from "../lib/profile";
 import { getPlan } from "../lib/skills-store";
 import { cards as allCards, dueCards, type Card } from "../lib/learn-store";
-import { Range } from "./range";
 import { getPlays, range } from "../lib/play-store";
 import { addWin, getGoal, getWins, saveGoal, type Win } from "../lib/wins-store";
 
@@ -20,6 +21,7 @@ const hello = () => { const h = new Date().getHours(); return h < 5 ? "Still up"
 const nextPerson = (all: Contact[]) => [...all].sort((a, b) => (a.lastContactedAt ?? "").localeCompare(b.lastContactedAt ?? ""))[0];
 
 export default function Today() {
+  const chess = useLook() === "chess";
   const [profile, setProfile] = useState<Profile | null>(null);
   const [apps, setApps] = useState<Application[]>([]);
   const [due, setDue] = useState<Card[]>([]);
@@ -53,6 +55,7 @@ export default function Today() {
   const fresh = person?.lastContactedAt && Date.now() - new Date(person.lastContactedAt).getTime() < 7 * 864e5;
   const gap = getPlan()?.result.trackedSkills[0];
   const known = cards.length ? Math.round(cards.reduce((s, c) => s + c.know, 0) / cards.length * 100) : 0;
+  const top = [...STATUSES].reverse().find(s => s !== "rejected" && apps.some(a => a.status === s));
   const met = faced.filter(k => k.lived || k.played).length;
   const untried = faced.find(k => !k.lived && !k.played) ?? faced[0];
   const jobsAt = (s: Application["status"]) => apps.filter(a => a.status === s).length;
@@ -74,13 +77,13 @@ export default function Today() {
             )}
             <div className="moves">
               <article className="move t-rook">
-                <Piece name="rook" />
+                <Thing name="shoes" />
                 <div><small>One move at work</small>
                   {job ? <><h2>{job.nextAction}</h2><p>{job.role}, {job.company}</p></> : <><h2>Bring in one job you like</h2><p>It tells you how well you fit, and why.</p></>}</div>
                 {job ? <Link className="btn main" href={`/application/?slug=${job.slug}`}>Open this job</Link> : <Link className="btn main" href="/ingest/">Add a job</Link>}
               </article>
               <article className="move t-bishop">
-                <Piece name="bishop" />
+                <Thing name="guide" />
                 <div><small>One thing to keep</small>
                   {due.length ? <><h2>{due.length === 1 ? "One line is fading" : `${due.length} lines are fading`}</h2><p>{due[0].chapter.title}. {due.length === 1 ? "One question." : `${due.length} short questions.`}</p></>
                     : cards.length ? <><h2>You still know it all</h2><p>Nothing to ask today. Read on, or start a new chapter.</p></>
@@ -88,12 +91,12 @@ export default function Today() {
                 {due.length ? <button className="btn main" onClick={() => setAsking(due)}>Ask me</button> : <Link className="btn main" href={gap && !cards.length ? `/learn/?skill=${encodeURIComponent(gap.name)}` : "/learn/"}>Open your book</Link>}
               </article>
               <article className="move t-knight">
-                <Piece name="knight" />
+                <Thing name="sign" />
                 <div><small>One moment to try</small><h2>{untried?.name}</h2><p>{met === 0 ? "Practise it once before it is real." : met === faced.length ? "You have met every kind. Try it another way." : "You have not met this kind yet."}</p></div>
                 <Link className="btn main" href={`/play/?kind=${untried?.id}`}>Play it</Link>
               </article>
               <article className="move t-queen">
-                <Piece name="queen" />
+                <Thing name="rope" />
                 <div><small>One person to write to</small>
                   {person && !fresh ? <><h2>{person.name}</h2><p>{person.title ? `${person.title}, ` : ""}{person.company}. {person.lastContactedAt ? `Last written to ${ageOf(Math.floor((Date.now() - new Date(person.lastContactedAt).getTime()) / 864e5))} ago.` : "You have not written yet."}</p></>
                     : person ? <><h2>You are up to date</h2><p>You wrote to everyone this week.</p></>
@@ -110,24 +113,25 @@ export default function Today() {
           <section className="stack">
             <h2>Where you stand</h2>
             <div className="stand">
-              <Link href="/jobs/"><Piece name="rook" /><h3>Jobs</h3><b>{live.length}</b><span>{jobsAt("offer") ? `${jobsAt("offer")} ${jobsAt("offer") === 1 ? "offer" : "offers"}, ` : ""}{jobsAt("interview")} in interviews, {jobsAt("applied")} sent</span></Link>
-              <Link href="/learn/"><Piece name="bishop" /><h3>Learning</h3><b>{cards.length ? `${known}%` : "0"}</b><span>{cards.length ? `of ${cards.length} lines still known` : "chapters. Your book is empty"}</span></Link>
-              <Link href="/contacts/"><Piece name="queen" /><h3>People</h3><b>{people.length}</b><span>{people.filter(p => p.lastContactedAt).length} written to</span></Link>
-              <Link href="/wins/"><Piece name="king" /><h3>Wins</h3><b>{wins.length}</b><span>{wins.filter(w => w.inProfile).length} in your profile</span></Link>
+              <Link href="/jobs/"><Hold paint={top ? STAGE[top].paint : "chalk"} shape={1} w={76} h={62} piece="rook" /><h3>Jobs</h3><b>{live.length}</b><span>{jobsAt("offer") ? `${jobsAt("offer")} ${jobsAt("offer") === 1 ? "offer" : "offers"}, ` : ""}{jobsAt("interview")} in interviews, {jobsAt("applied")} sent</span></Link>
+              <Link href="/learn/"><Hold paint="orange" shape={3} w={76} h={62} piece="bishop" /><h3>Learning</h3><b>{cards.length ? `${known}%` : "0"}</b><span>{cards.length ? `of ${cards.length} lines still known` : "chapters. Your book is empty"}</span></Link>
+              <Link href="/contacts/"><Hold paint="blue" shape={5} w={76} h={62} piece="queen" /><h3>People</h3><b>{people.length}</b><span>{people.filter(p => p.lastContactedAt).length} written to</span></Link>
+              {!chess && <Link href="/play/"><Hold paint="mint" shape={6} w={76} h={62} /><h3>Range</h3><b>{met}/{faced.length}</b><span>kinds of moment met, {faced.filter(k => k.lived).length} for real</span></Link>}
+              <Link href="/wins/"><Hold paint="yellow" shape={7} w={76} h={62} piece="king" /><h3>Wins</h3><b>{wins.length}</b><span>{wins.filter(w => w.inProfile).length} in your profile</span></Link>
             </div>
           </section>
 
-          <section className="stack">
+          {chess && <section className="stack">
             <div><h2>Your range: {met} of {faced.length}</h2><p style={{ marginTop: 8 }}>A pawn that crosses eight squares becomes a queen. Each square is one kind of moment met, {faced.filter(k => k.lived).length} for real so far.</p></div>
             <Range map={faced} />
-          </section>
+          </section>}
 
           <section className="cols">
             <form className="panel pad stack tight" onSubmit={e => { e.preventDefault(); if (win.trim()) { addWin(win); setWin(""); } }}>
               <h2>What went well this week?</h2>
               <p>One line now saves an evening when a review or a new resume is due.</p>
               <div className="line"><input className="grow" value={win} onChange={e => setWin(e.target.value)} aria-label="What went well?" placeholder="Late trucks fell from 9 to 3 a week" /><button className="btn main" disabled={!win.trim()}>Keep it</button></div>
-              {wins[0] && <p className="line start" style={{ marginTop: 10 }}><Dot paint="orange" /><span className="grow"><small>Last one</small><br />{wins[0].text}</span></p>}
+              {wins[0] && <p className="line start" style={{ marginTop: 10 }}><Hold paint="orange" shape={shapeOf(wins[0].id)} w={34} h={28} /><span className="grow"><small>Last one</small><br />{wins[0].text}</span></p>}
             </form>
             <div className="panel pad stack tight">
               <h2>What does the market want?</h2>

@@ -2,13 +2,17 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Logo, Piece, type PieceName } from "../components";
+import { Logo, Hold, LookPicker, type PieceName } from "../components";
 import { saveProfile, blankProfile, readProfile, Profile, RoleType, ROLE_TYPES } from "../../lib/profile";
 
-/** Six steps, six pieces. */
-const STEPS: { name: string; piece: PieceName }[] = [
-  { name: "Role", piece: "pawn" }, { name: "Identity", piece: "knight" }, { name: "Targets", piece: "bishop" },
-  { name: "Narrative", piece: "rook" }, { name: "Compensation", piece: "queen" }, { name: "CV & Skills", piece: "king" },
+/** The setup is a climb too: six holds, from the floor to the top. x and y are places on the wall. */
+const STEPS: { name: string; piece: PieceName; paint: string; shape: number; x: number; y: number }[] = [
+  { name: "Role", piece: "pawn", paint: "chalk", shape: 1, x: 32, y: 88 },
+  { name: "Identity", piece: "knight", paint: "yellow", shape: 5, x: 66, y: 74 },
+  { name: "Targets", piece: "bishop", paint: "blue", shape: 3, x: 34, y: 59 },
+  { name: "Narrative", piece: "rook", paint: "pink", shape: 7, x: 68, y: 44 },
+  { name: "Compensation", piece: "queen", paint: "mint", shape: 6, x: 34, y: 29 },
+  { name: "CV & Skills", piece: "king", paint: "orange", shape: 8, x: 64, y: 13 },
 ];
 
 type RoleConfig = {
@@ -289,12 +293,12 @@ export default function OnboardPage() {
 
   return (
     <main className="setup">
-      <div className="setup-side">
+      <div className="setup-wall">
         <span className="brand"><Logo /></span>
         <ol>
           {STEPS.map((s, i) => (
-            <li key={s.name} className={i > step ? "todo" : ""} aria-current={i === step ? "step" : undefined}>
-              <Piece name={s.piece} /><span>{s.name}</span>
+            <li key={s.name} style={{ left: `${s.x}%`, top: `${s.y}%` }} className={i > step ? "todo" : ""} aria-current={i === step ? "step" : undefined}>
+              <Hold paint={s.paint} shape={s.shape} piece={s.piece} /><span>{s.name}</span>
             </li>
           ))}
         </ol>
@@ -315,6 +319,7 @@ export default function OnboardPage() {
           <>
             <div><h1>What kind of role are you in?</h1><p style={{ marginTop: 14 }}>The next questions fit your answer. You can change it later.</p></div>
             <div className="kinds">{ROLE_TYPES.map(r => <button key={r.id} onClick={() => up("roleType", r.id)} aria-pressed={profile.roleType === r.id}><b>{r.label}</b><small>{r.description}</small></button>)}</div>
+            <div className="stack tight"><h3>How should it look?</h3><LookPicker /></div>
           </>
         )}
 

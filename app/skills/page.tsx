@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Header, Footer, Dot, Piece } from "../components";
+import { Header, Footer, Hold, Thing, shapeOf, Say } from "../components";
 import { getProfile } from "../../lib/profile";
 import { getApplications, Application } from "../../lib/store";
 import { getPlan, savePlan, getStatuses, toggleStep, setStatus, StoredPlan } from "../../lib/skills-store";
@@ -10,7 +10,7 @@ import type { SkillBuilderResult } from "../../lib/prompts";
 
 const LEVEL_ORDER: Array<"novice" | "intermediate" | "advanced" | "expert"> = ["novice", "intermediate", "advanced", "expert"];
 
-const PAINT: Record<string, string> = { critical: "red", high: "yellow", medium: "blue" };
+const PAINT: Record<string, string> = { critical: "pink", high: "yellow", medium: "blue" };
 
 export default function SkillBuilderPage() {
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -105,7 +105,7 @@ export default function SkillBuilderPage() {
       <main className="page">
         {!profileLoaded ? "Loading..." : (
           <div className="wallpaper empty">
-            <Piece name="king" />
+            <Thing name="chalkbag" />
             <div className="stack tight"><h2>No profile found</h2><p>It needs your profile to match each skill to something you have really done.</p><p><Link href="/profile/" className="btn main">Set up profile</Link></p></div>
           </div>
         )}
@@ -122,7 +122,7 @@ export default function SkillBuilderPage() {
 
         {!plan ? (
           <div className="wallpaper empty">
-            <Piece name="bishop" />
+            <Thing name="brush" />
             <div className="stack tight">
               <h2>{generating ? "Reading your jobs..." : "No plan yet"}</h2>
               <p>It reads every job you have saved, checks what they ask for against what you have done, and gives you steps for each gap, week by week.</p>
@@ -143,7 +143,7 @@ export default function SkillBuilderPage() {
             </dl>
 
             <div className="two">
-              <section className="panel pad stack tight"><h2>You already have these</h2><ul className="dots">{plan.result.topStrengths.map((s, i) => <li key={i}>{s}</li>)}</ul></section>
+              <section className="panel pad stack tight"><h2><Say climb="You can hold these" chess="You already have these" /></h2><ul className="dots">{plan.result.topStrengths.map((s, i) => <li key={i}>{s}</li>)}</ul></section>
               <section className="panel pad stack tight"><h2>These are missing</h2><ul className="dots">{plan.result.topGaps.map((s, i) => <li key={i}>{s}</li>)}</ul></section>
             </div>
 
@@ -166,7 +166,7 @@ export default function SkillBuilderPage() {
                 return (
                   <article key={skill.name} className={`panel stack${isExpanded ? " on span" : ""}`}>
                     <div className="line start" style={{ gap: 18 }}>
-                      <Dot paint={PAINT[skill.priority] ?? "grey"} />
+                      <Hold paint={PAINT[skill.priority] ?? "chalk"} shape={shapeOf(skill.name)} w={72} h={58} />
                       <div className="grow"><h3>{skill.name}</h3><small>{skill.category}, {skill.priority} priority. Asked for by {skill.demandFromJDs} {skill.demandFromJDs === 1 ? "job" : "jobs"}.</small></div>
                       <h3>{progress}%</h3>
                     </div>
