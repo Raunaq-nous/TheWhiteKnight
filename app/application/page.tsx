@@ -12,6 +12,7 @@ import { appContext, recordFeedback, resumeBulletDiff } from "../../lib/feedback
 import { generateTailoredResume, refineResume, generateCoverLetter, generateExecutiveSummary, generateProblemSolverPitch, generateSkillGap, generateHMOutreach, generateLinkedInDM, generateCEOColdEmail, refineGeneration, GenerationAction, SkillGapResult } from "../../lib/generate";
 import { changeWaitingDraft, queueDM, queueOutreach, queueCEOEmail, scheduleFollowUp, waitingDraftSent } from "../../lib/notifications";
 import { noteSent } from "../../lib/results-client";
+import { ProblemSolverPanel } from "../problem-solver";
 import { ContactsPanel } from "../contacts-panel";
 import { fetchOutreachBrief } from "../../lib/outreach-client";
 import { briefIsCurrent } from "../../lib/outreach-brief";
@@ -829,6 +830,8 @@ window.addEventListener('load', function() {
                     {NOTES.map(x => <button key={x.action} onClick={() => handleGenerate(x.action)} disabled={!!generating}><b>{waiting(x.action, x.name)}</b><small>{x.about}</small></button>)}
                   </div>
                 </section>
+
+                <ProblemSolverPanel app={app} onChange={solver => setApp(prev => (prev ? { ...prev, solver } : prev))} />
 
                 {showContacts && (() => {
                   const profile = getProfile();

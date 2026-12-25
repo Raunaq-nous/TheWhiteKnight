@@ -194,6 +194,16 @@ function applySchema(db: Database.Database) {
     );
     CREATE INDEX IF NOT EXISTS idx_passes_user ON passes (user_email, ends_at);
 
+    -- Jobs taken off for age (services/clean-jobs.ts), kept a while so they can come back.
+    CREATE TABLE IF NOT EXISTS removed_jobs (
+      user_email  TEXT NOT NULL,
+      id          TEXT NOT NULL,
+      why         TEXT NOT NULL,
+      removed_at  TEXT NOT NULL,
+      data        TEXT NOT NULL,
+      PRIMARY KEY (user_email, id)
+    );
+
     -- People who asked for an invite on the front page. Gone once they join.
     CREATE TABLE IF NOT EXISTS waitlist (
       email       TEXT PRIMARY KEY,
@@ -219,6 +229,12 @@ function applySchema(db: Database.Database) {
     if (!exists) {
       db.exec(`ALTER TABLE approvals ADD COLUMN ${col}`);
     }
+  }
+  // A link the owner made by hand lets that person in for free. Links made before this were all of that kind,
+  // except those for people on the waiting list.
+  if (!(db.prepare("PRAGMA table_info(invites)").all() as { name: string }[]).some(r => r.name === "gift")) {
+    db.exec("ALTER TABLE invites ADD COLUMN gift TEXT");
+    db.exec("UPDATE invites SET gift = 'plus' WHERE code NOT IN (SELECT code FROM waitlist WHERE code IS NOT NULL)");
   }
   // Payments from outside India came after the first version.
   for (const [name, col] of [["provider", "TEXT NOT NULL DEFAULT 'razorpay'"], ["currency", "TEXT NOT NULL DEFAULT 'INR'"]])

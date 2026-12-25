@@ -5,6 +5,7 @@
 // checks what was written. Pure and client-safe.
 
 import { bestVideoLink, toolLinks, type CatalogTool } from "./portfolio-catalog";
+import { closing, solverBlock, solverRule } from "./problem-solver";
 import type { ContactProfile } from "./prompts";
 import type { Profile } from "./profile";
 import type { Application } from "./store";
@@ -123,12 +124,12 @@ ${angle.today ? `What is done about it today: ${angle.today}\n` : ""}${angle.dem
 WHAT ${profile.name.toUpperCase()} HAS ALREADY BUILT
 ${toolFacts(angle.tool)}How it carries over: ${angle.bridge}
 What would change for ${app.company}: ${angle.adapt}
-
+${solverBlock(app)}
 THE PERSON WRITING (facts may come only from here)
 ${profileContext}
 
 TASK
-${TASK[kind](app, first)}
+${TASK[kind](app, first)}${solverRule(app)}
 
 RULES
 1. At most ${WORDS[kind]} words, not counting the subject and sign-off.
@@ -189,7 +190,7 @@ ${angle.today ? `Today: ${angle.today}\n` : ""}${angle.wrongIf ? `Wrong if: ${an
 WHAT IS ALREADY BUILT
 ${toolFacts(angle.tool)}Carries over: ${angle.bridge}
 Would change: ${angle.adapt}
-${angle.demo ? `\nTHE DEMO TO BUILD (not built yet)\nRuns on: ${angle.demo.input}\nGives: ${angle.demo.output}\nEnds with: ${angle.demo.number}\nEffort: about ${angle.demo.days} working days\n` : ""}
+${angle.demo ? `\nTHE DEMO TO BUILD (not built yet)\nRuns on: ${angle.demo.input}\nGives: ${angle.demo.output}\nEnds with: ${angle.demo.number}\nEffort: about ${angle.demo.days} working days\n` : ""}${solverBlock(app)}
 THE PERSON WRITING (facts may come only from here)
 ${profileContext}
 
@@ -212,7 +213,7 @@ HOW I KNOW
 WHAT IT COSTS YOU
 [Money, time or the date, from the evidence. If it is your estimate, show the sum.]
 
-WHAT I ALREADY HAVE
+${app.solver?.roadblocks?.length ? "WHAT WILL GET IN THE WAY, AND MY ANSWER\n[The roadblocks above, one line each, with the answer. Say which are done before and which are what the sender would try.]\n\n" : ""}WHAT I ALREADY HAVE
 [The tool, what it does today, the video link.]
 
 WHAT I WOULD SHOW YOU IN A WEEK
@@ -220,7 +221,7 @@ WHAT I WOULD SHOW YOU IN A WEEK
 
 WHAT WOULD PROVE ME WRONG
 [One fact they could check in five minutes.]
-
+${app.solver?.roadblocks?.length ? `\nWHAT I AM ASKING FOR\n[${closing(app.solver.kind)}]\n` : ""}
 ---
 BEFORE YOU SEND THIS (for ${profile.name.split(" ")[0]} only)
 [A day-by-day plan to build the demo, at most 6 lines. Then the one claim above most worth checking by hand first.]`;

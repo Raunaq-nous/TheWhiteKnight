@@ -24,6 +24,7 @@ import {
   buildProfileContext,
 } from "../../prompts";
 import { chosenAngle, founderPitchPrompt, linkProblems, repairLinks, targetedOutreachPrompt, OUTREACH_KINDS, type OutreachKind } from "../../outreach-brief";
+import { solverBlock, solverRule } from "../../problem-solver";
 import { currentEmployers, mentionsCompany, outreachProfile } from "../../outreach-profile";
 import { checkClaims } from "./outreach-brief-service";
 import { playbookArtifactFor, rulesFor, type Playbook } from "../../playbook";
@@ -68,7 +69,7 @@ function basePromptFor(input: DraftInput): { prompt: string; temperature: number
   if (action === "cover-letter") return { prompt: coverLetterPrompt(profile, app), temperature: 0.7, maxTokens: 2000 };
   if (action === "executive-summary") return { prompt: executiveSummaryPrompt(profile, app), temperature: 0.6, maxTokens: 3000 };
   if (action === "problem-solver" && angle) return { prompt: founderPitchPrompt(buildProfileContext(profile), profile, app, angle), temperature: 0.6, maxTokens: 4000 };
-  if (action === "problem-solver") return { prompt: problemSolverPrompt(profile, app, researchContext), temperature: 0.75, maxTokens: 4000 };
+  if (action === "problem-solver") return { prompt: problemSolverPrompt(profile, app, researchContext) + solverBlock(app ?? {}) + solverRule(app ?? {}), temperature: 0.75, maxTokens: 4000 };
   if (action === "outreach-hm") return { prompt: target ? hmOutreachPromptWithProfile(profile, app, target) : hmOutreachPrompt(profile, app), temperature: 0.7, maxTokens: 1500 };
   if (action === "linkedin-dm") return { prompt: target ? linkedInDMPromptWithProfile(profile, app, target) : linkedInDMPrompt(profile, app), temperature: 0.75, maxTokens: 600 };
   if (action === "referral-dm") {

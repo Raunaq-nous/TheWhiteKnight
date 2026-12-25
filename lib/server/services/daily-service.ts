@@ -5,6 +5,7 @@ import "server-only";
 // adds what job alerts and other sources bring. One person's
 // failure never stops the next.
 
+import { cleanJobs } from "./clean-jobs";
 import { makeBackup } from "../backup";
 import { listUsers } from "../auth";
 import { notificationRepo, profileRepo } from "../repositories";
@@ -47,6 +48,7 @@ export async function runDaily(now = new Date(), deps = { roles: dailyRoles, lis
     const { email, i } = next;
     const r: DailyResult = { email, roles: null, list: null, run: null };
     await runAs(email, async () => {
+      try { cleanJobs(email, now); } catch (e) { console.error("[CareerOS] old jobs were not taken off:", (e as Error).message); }
       try { r.roles = await deps.roles(email, now); } catch (e) { r.error = `roles: ${(e as Error).message}`; }
       try { remindDeadlines(email, now); } catch { /* a reminder must not stop the day */ }
       try { r.list = await deps.list(email, { now }); if (r.list?.error) r.error = [r.error, `list: ${r.list.error}`].filter(Boolean).join("; "); } catch (e) { r.error = [r.error, `list: ${(e as Error).message}`].filter(Boolean).join("; "); }

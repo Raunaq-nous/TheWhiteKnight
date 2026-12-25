@@ -33,6 +33,8 @@ export type Interview = {
   createdAt: string;
 };
 
+import type { ProblemSolver } from "./problem-solver";
+
 export type Application = {
   id: string;
   slug: string;
@@ -82,6 +84,10 @@ export type Application = {
   }>;
   createdAt: string;
   updatedAt: string;
+  /** Brought back by the person: not taken off for age again. */
+  keep?: boolean;
+  /** Their problem, what stands in the way and what the person would build (lib/problem-solver.ts). */
+  solver?: ProblemSolver | null;
   /** When it was sent, stamped the first time the status becomes applied. */
   appliedAt?: string;
   /** Every stage it has been moved to, with when (kept by the repository). */

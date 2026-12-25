@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Header, Footer, ScoreBar, StatusPill, Hold, STAGE, shapeOf } from "../components";
+import { RemovedJobs } from "../removed-jobs";
 import { TrackBadge } from "../track-badge";
 import { getApplications, Application } from "../../lib/store";
 
@@ -45,6 +46,7 @@ export default function ApplicationsPage() {
             ))}
           </ul>
         )}
+        <RemovedJobs />
       </main>
       <Footer />
     </>

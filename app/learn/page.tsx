@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Header, Footer, Thing } from "../components";
 import { AskMe } from "../ask";
 import { getProfile, type Profile } from "../../lib/profile";
+import { getApplications } from "../../lib/store";
 import { getPlan } from "../../lib/skills-store";
 import { getModelSettings } from "../../lib/model-settings";
 import { cards as allCards, getBook, getLog, removeChapter, saveChapter, type Card, type Chapter } from "../../lib/learn-store";
@@ -125,6 +126,7 @@ function Learn() {
 
   return (
     <main className="page stack wide">
+      <Building />
       {error && <p className="say bad" role="alert">{error}</p>}
 
       {asking ? <section className="panel pad on"><AskMe key={asking[0]?.id} cards={asking} onDone={() => setAsking(null)} /></section> : due.length > 0 && (
@@ -186,6 +188,13 @@ function Learn() {
       </section>
     </main>
   );
+}
+
+/** The small tools they are building to understand a job's problem: study and work in one place. */
+function Building() {
+  const apps = getApplications().filter(a => a.solver && a.solver.tool.status !== "idea");
+  if (!apps.length) return null;
+  return <section className="panel pad stack tight"><h2>What you are building</h2><ul className="rows">{apps.map(a => <li key={a.id} style={{ flexWrap: "wrap" }}><div style={{ flex: "1 1 220px", minWidth: 0 }}><Link href={`/application/?slug=${encodeURIComponent(a.slug)}#solve`}><b>{a.solver!.tool.name}</b></Link><br /><small>{a.solver!.tool.status === "built" ? "Built" : "Building it"}, for {a.role} at {a.company}</small></div>{a.solver!.tool.status === "building" && a.solver!.tool.learn[0] && <Link className="btn small" href={`/learn/?skill=${encodeURIComponent(a.solver!.tool.learn[0])}`}>Study {a.solver!.tool.learn[0]}</Link>}</li>)}</ul></section>;
 }
 
 export default function LearnPage() {

@@ -7,6 +7,7 @@ import "server-only";
 // must never import the approval executor or the send service.
 
 import type { ProviderSettings } from "../../ai-client";
+import { removedRecords } from "./clean-jobs";
 import { cleanDaily, defaultDaily, LEDGER_DAYS, pickBest, worthApplying, type DailyDraft, type DailyPick, type DailyRun, type DailySettings, type Scored } from "../../daily-list";
 import { resumeContentToMarkdown } from "../../resume-structure";
 import type { ContactProfile } from "../../prompts";
@@ -103,7 +104,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
     const reachable = ready.search.roles.filter(r => r.inPlace || r.reach === "country" || r.reach === "remote-ask");
     const local = reachable.length >= THIN ? reachable : [...reachable, ...ready.search.roles.filter(r => !reachable.includes(r)).slice(0, THIN - reachable.length)];
     const apps = applicationRepo.list(email);
-    const open = local.filter(r => !isDuplicateJob(apps, r));
+    const gone = removedRecords(email), open = local.filter(r => !isDuplicateJob(apps, r) && !isDuplicateJob(gone, r));
     const fresh = open.filter(r => !ledger[r.url]);
     run.local = local.length; run.alreadyScored = open.length - fresh.length;
     // A posting that cannot be read does not use up the day: the next one takes its place, up to a limit on reading.

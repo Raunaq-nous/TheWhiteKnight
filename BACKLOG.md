@@ -471,3 +471,19 @@ Status: DONE in code 2026-12-25. Not tried against real Dodo Payments (the sandb
 - The Plans page guesses the country from the device's clock and lets the buyer change it. Someone abroad cannot use the rupee price: Razorpay takes only Indian payments for an individual.
 - Refunds are now 14 days for everyone (the European rule). Privacy and terms cover people in Europe. A lawyer should read them; selling to Europe may need a representative there.
 - Jobs outside India checked with the customer sources only: London 64 local and 65 remote of 250, Berlin 9 and 60, New York (a designer) 6 and 25 of 41.
+
+## P27 Old jobs come off
+Status: DONE in code 2026-12-25. The owner runs it once on the server (`npm run clean:jobs -- --yes`); after that it runs every night.
+- 31 days after the last date to apply that the posting names, else 31 days after it was saved. Never a job that was applied to, interviewed for, rejected, or about which someone was written to. `lib/job-age.ts`.
+- Moved, not destroyed: Jobs, As a list, at the bottom, for 90 days. Pending approvals and inbox items of a removed job are closed. The daily list does not choose it again.
+
+## P28 Invited by hand is free
+Status: DONE in code 2026-12-25.
+- A link the owner makes gives Plus for free, 30 days at a time with Plus limits (at most 2.40 dollars of AI each), until "Stop free access". A switch makes a link where they choose a plan. Waiting-list invites follow the plans. People who had joined before are guests.
+
+## P29 Solve their problem first
+Status: DONE in code 2026-12-25. Not run with the real AI yet.
+- On each job: the problem, with the posting's words; three roadblocks, each with the person's answer, marked "You have done this" (only with their own words behind it) or "What you would try"; a small tool of 4 to 16 hours that acts the problem out, with steps and what to study (opens in the book); the message.
+- The message says "I would build", "I am building" or "I built" by what the person marked, checked by rule. Technical, product and research messages end by asking for a referral or, failing that, one good problem to work on. Built tools can be added to the profile and show under Learn.
+- The older email to a hiring manager and the founder pitch use the same roadblocks and ending when a job has them.
+- It works from the posting, so it needs no paid search. Open: the app plans the tool; it does not make it.

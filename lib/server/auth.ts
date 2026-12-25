@@ -206,12 +206,12 @@ export function sessionCookieOptions() {
 
 // ─── Invites ────────────────────────────────────────────────────────────────
 
-export type Invite = { code: string; used: boolean; usedBy: string | null; createdAt: string };
-type InviteRow = { code: string; used: number; used_by: string | null; created_at: string };
-const toInvite = (r: InviteRow): Invite => ({ code: r.code, used: r.used === 1, usedBy: r.used_by, createdAt: r.created_at });
+export type Invite = { code: string; used: boolean; usedBy: string | null; createdAt: string; /** The plan this person has for free, for as long as the owner says. */ gift: string | null };
+type InviteRow = { code: string; used: number; used_by: string | null; created_at: string; gift: string | null };
+const toInvite = (r: InviteRow): Invite => ({ code: r.code, used: r.used === 1, usedBy: r.used_by, createdAt: r.created_at, gift: r.gift });
 
-export function createInvite(code: string): void {
-  getDb().prepare("INSERT OR IGNORE INTO invites (code, used, used_by, created_at) VALUES (?, 0, NULL, ?)").run(code, new Date().toISOString());
+export function createInvite(code: string, gift: "plus" | null = null): void {
+  getDb().prepare("INSERT OR IGNORE INTO invites (code, used, used_by, created_at, gift) VALUES (?, 0, NULL, ?, ?)").run(code, new Date().toISOString(), gift);
 }
 
 export function getInvite(code: string): Invite | null {

@@ -315,3 +315,8 @@ Open The wall, How it is going. The number applied should match the jobs you rea
 3. `npm run check:server`: "Payments outside India: test mode, and the prices match".
 4. As the owner: Plans, Anywhere else, pay with a Dodo test card. You come back to "Paid. Your plan is on." Refund it in the dashboard: the plan ends.
 5. After approval: make the same products in live mode, use the live ids, key and secret, DODO_MODE=live, restart, check:server again.
+
+## P27 to P29
+1. `npm run clean:jobs` shows how many jobs would go for each person; `npm run clean:jobs -- --yes` does it, after a backup. Then Jobs, As a list: the removed ones are at the bottom.
+2. People, Invite someone: your tester shows "free as your guest".
+3. A job you know well: Solve their problem first. Is the problem really theirs? Are the roadblocks ones you would expect? Is every "You have done this" true? Tell us which are not.

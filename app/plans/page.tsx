@@ -7,7 +7,7 @@ import { OpenBar } from "../open-bar";
 import { money, PAID, PASS_DAYS, PLANS, priceIn, RANK, type PlanId, type Region } from "../../lib/plans";
 
 type Pay = { orderId: string; plan: PlanId; amount: number; status: string; paymentId: string | null; paidAt: string | null; refundedAt: string | null; test: boolean; currency: string; via: "razorpay" | "dodo" };
-type View = { on: boolean; people: boolean; pay: { ok: boolean; test: boolean; why?: string }; world: { ok: boolean; test: boolean; why?: string }; seller: { name: string; email: string } | null; me: null | { email: string; owner: boolean; plan: PlanId; until: string | null; gift: boolean; usage: null | { aiShare: number; searches: number; searchLimit: number }; payments: Pay[] } };
+type View = { on: boolean; people: boolean; pay: { ok: boolean; test: boolean; why?: string }; world: { ok: boolean; test: boolean; why?: string }; seller: { name: string; email: string } | null; me: null | { email: string; owner: boolean; plan: PlanId; until: string | null; gift: boolean; guest: boolean; usage: null | { aiShare: number; searches: number; searchLimit: number }; payments: Pay[] } };
 type Paid = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 declare global { interface Window { Razorpay?: new (o: object) => { open: () => void; on: (e: string, f: (r: { error?: { description?: string } }) => void) => void } } }
 
@@ -64,7 +64,7 @@ export default function PlansPage() {
         {!me && <div><h1>Plans</h1><p style={{ marginTop: 12 }}>Thirty days at a time. You pay once, and nothing renews by itself.</p></div>}
         {note && <p className={note.ok ? "say" : "say bad"} role={note.ok ? "status" : "alert"}>{note.text}</p>}
         {pay?.test && pay.ok && <p className="say">Test mode. Use a test card: no real money moves. Only your account can see this.</p>}
-        {mine && <section className="panel pad"><h2>You have {PLANS[mine].name}</h2><p style={{ marginTop: 8 }}>{me!.until ? `Until ${day(me!.until)}${me!.gift ? ", as a gift" : ""}.` : v!.on ? "No time limit." : "Plans are not switched on yet, so you can use everything within the daily limits."}{me!.usage && mine !== "free" && ` You have used ${Math.round(me!.usage.aiShare * 100)}% of its AI${v!.people ? ` and ${me!.usage.searches} of ${me!.usage.searchLimit} searches` : ""}.`}</p></section>}
+        {mine && <section className="panel pad"><h2>You have {PLANS[mine].name}</h2><p style={{ marginTop: 8 }}>{me!.guest ? "Free for you, because you were invited personally. Its limits start again every 30 days." : me!.until ? `Until ${day(me!.until)}${me!.gift ? ", as a gift" : ""}.` : v!.on ? "No time limit." : "Plans are not switched on yet, so you can use everything within the daily limits."}{me!.usage && mine !== "free" && ` You have used ${Math.round(me!.usage.aiShare * 100)}% of its AI${v!.people ? ` and ${me!.usage.searches} of ${me!.usage.searchLimit} searches` : ""}.`}</p></section>}
         {region && <div className="line"><span>Where do you pay from?</span><div className="chips" role="group" aria-label="Where do you pay from?">{([["in", "India"], ["world", "Anywhere else"]] as const).map(([id, name]) => <button key={id} type="button" className="chip" aria-pressed={region === id} disabled={!!busy} onClick={() => { setRegion(id); setNote(null); }}>{name}</button>)}</div></div>}
         <div className="three plans">{Object.values(PLANS).map(p => {
           const has = mine === p.id, less = mine && RANK[p.id] < RANK[mine];

@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const code = (body.code as string | undefined)?.toUpperCase() || generateCode();
-  createInvite(code);
+  // Made by hand: free for that person unless the owner says otherwise.
+  createInvite(code, body.free === false ? null : "plus");
   return NextResponse.json({ code });
 }

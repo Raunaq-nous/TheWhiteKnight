@@ -21,13 +21,23 @@ export function activePass(email: string, now = new Date()): Pass | null {
   const t = now.toISOString();
   return passesOf(email).filter(p => p.startsAt <= t && p.endsAt > t).sort((a, b) => RANK[b.plan] - RANK[a.plan] || a.endsAt.localeCompare(b.endsAt))[0] ?? null;
 }
-export function planOf(email: string, now = new Date()): { plan: Plan; pass: Pass | null; until: string | null } {
-  const pass = activePass(email, now);
-  if (!pass) return { plan: PLANS.free, pass: null, until: null };
+/** The plan someone has for free because the owner invited them by hand. */
+export function guestPlan(email: string): "plus" | "pro" | null { const r = getDb().prepare("SELECT gift FROM invites WHERE used_by = ? AND gift IS NOT NULL").get(email) as { gift: string } | undefined; return r && isPaid(r.gift) ? r.gift : null; }
+/** Free access on or off. Off ends what was given; days they paid for stay. */
+export function setGuest(email: string, on: boolean, now = new Date()): void {
+  const db = getDb(), n = db.prepare("UPDATE invites SET gift = ? WHERE used_by = ?").run(on ? "plus" : null, email).changes;
+  if (on && !n) db.prepare("INSERT INTO invites (code, used, used_by, created_at, gift) VALUES (?, 1, ?, ?, 'plus')").run(`GUEST-${db.prepare("SELECT COUNT(*) + 1 AS n FROM invites").pluck().get()}-${now.getTime()}`, email, now.toISOString());
+  if (!on) db.prepare("UPDATE passes SET ends_at = ? WHERE user_email = ? AND source = 'gift' AND ends_at > ?").run(now.toISOString(), email, now.toISOString());
+}
+export function planOf(email: string, now = new Date()): { plan: Plan; pass: Pass | null; until: string | null; guest: boolean } {
+  const guest = guestPlan(email);
+  // A guest's 30 days start again by themselves, each with its own limits, so the cost stays bounded.
+  const pass = activePass(email, now) ?? (guest && plansOn() ? grantPass(email, guest, "gift", null, now) : null);
+  if (!pass) return { plan: PLANS.free, pass: null, until: null, guest: false };
   // Passes of the same plan that follow on count as one stretch.
   let until = pass.endsAt;
   for (const p of passesOf(email)) if (p.plan === pass.plan && p.startsAt <= until && p.endsAt > until) until = p.endsAt;
-  return { plan: PLANS[pass.plan], pass, until };
+  return { plan: PLANS[pass.plan], pass, until, guest: !!guest && pass.source === "gift" };
 }
 
 /**

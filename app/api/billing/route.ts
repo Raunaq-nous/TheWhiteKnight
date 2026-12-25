@@ -3,7 +3,7 @@ import { getSession } from "../../../lib/session";
 import { checkRateLimit } from "../../../lib/rate-limit";
 import { errorResponse } from "../../../lib/server/route-error";
 import { isOwner, peopleOpen, usageToday } from "../../../lib/server/usage";
-import { activePass, planOf, plansOn } from "../../../lib/server/billing/passes";
+import { planOf, plansOn } from "../../../lib/server/billing/passes";
 import { canPay, checkUnfinished, confirmPayment, paymentsBy, startPayment, startWorldPayment } from "../../../lib/server/billing/payments";
 import { PayError } from "../../../lib/server/billing/razorpay";
 import { seller } from "../../../lib/server/billing/seller";
@@ -15,7 +15,7 @@ function view(email: string | null) {
   const pay = canPay(email), world = canPay(email, "world"), s = seller(), base = { on: plansOn(), pay, world, people: peopleOpen(), seller: s && { name: s.name, email: s.email } };
   if (!email) return { ...base, me: null };
   const p = planOf(email);
-  return { ...base, me: { email, owner: isOwner(email), plan: p.plan.id, until: p.until, gift: activePass(email)?.source === "gift", usage: usageToday(email).plan ?? null, payments: paymentsBy(email) } };
+  return { ...base, me: { email, owner: isOwner(email), plan: p.plan.id, until: p.guest ? null : p.until, guest: p.guest, gift: p.pass?.source === "gift", usage: usageToday(email).plan ?? null, payments: paymentsBy(email) } };
 }
 const fail = (e: unknown) => (e instanceof PayError ? NextResponse.json({ error: e.message }, { status: e.status }) : errorResponse(e, "/api/billing", "That did not work"));
 
