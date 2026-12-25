@@ -81,6 +81,8 @@ function ApplicationDetail() {
   const [skillGap, setSkillGap] = useState<SkillGapResult | null>(null);
   const [genError, setGenError] = useState("");
   const [copied, setCopied] = useState(false);
+  // The buttons are far below on a phone: a message must come into view, or pressing one seems to do nothing.
+  useEffect(() => { if (genError) document.getElementById("gen-error")?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [genError]);
   const [showContacts, setShowContacts] = useState(false);
   const [nlText, setNlText] = useState("");
   const [nlLoading, setNlLoading] = useState(false);
@@ -101,6 +103,7 @@ function ApplicationDetail() {
   const [resumeArchetypeUsed, setResumeArchetypeUsed] = useState<ResumeArchetype | null>(null);
   const [resumeGenerating, setResumeGenerating] = useState(false);
   const [resumeGenError, setResumeGenError] = useState("");
+  useEffect(() => { if (resumeGenError) document.getElementById("resume-error")?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [resumeGenError]);
   const [showResumeExport, setShowResumeExport] = useState(false);
   const [showResumeBuilder, setShowResumeBuilder] = useState(false);
   const [resumeRefineText, setResumeRefineText] = useState("");
@@ -687,7 +690,7 @@ window.addEventListener('load', function() {
                       <button className="btn" onClick={() => setShowResumeBuilder(true)}>Build it step by step</button>
                     </div>
                   </div>
-                  {resumeGenError && <p className="say bad" role="alert">{resumeGenError} {resumeGenError.includes("profile") && <Link href="/profile/">Set up your profile</Link>}</p>}
+                  {resumeGenError && <p className="say bad" role="alert" id="resume-error">{resumeGenError} {resumeGenError.includes("profile") && <Link href="/profile/">Set up your profile</Link>}</p>}
                   {resumeContent && (
                     <>
                       {driftedBullets.length > 0 && currentProfileForDrift && (
@@ -796,8 +799,9 @@ window.addEventListener('load', function() {
                 <BlockedDraftBox app={app} onChanged={changes => setApp(prev => (prev ? { ...prev, ...changes } : prev))} />
 
                 {genError && (
-                  <div className="say bad line apart" role="alert">
+                  <div className="say bad line apart" role="alert" id="gen-error">
                     <span>{genError}</span>
+                    {genError.includes("Your work page") && <Link href="/portfolio/" className="btn small">Connect your work</Link>}
                     {genError.includes("Settings") && <Link href="/settings/" className="btn small">Settings</Link>}
                     {genError.includes("profile") && <Link href="/profile/" className="btn small">Set up profile</Link>}
                   </div>
@@ -914,7 +918,7 @@ window.addEventListener('load', function() {
                         })}
                       </div>
                       <dl className="two about">
-                        <div><dt>Kind of job (archetype)</dt><dd>{app.afScore.archetype?.primary}{app.afScore.archetype?.secondary && ` + ${app.afScore.archetype.secondary}`}</dd></div>
+                        <div><dt>Kind of job</dt><dd>{app.afScore.archetype?.primary}{app.afScore.archetype?.secondary && ` + ${app.afScore.archetype.secondary}`}</dd></div>
                         {app.afScore.legitimacy && <div style={{ margin: 0 }}><dt>Is the posting real? (legitimacy)</dt><dd className={app.afScore.legitimacy.tier === "high_confidence" ? "is-good" : app.afScore.legitimacy.tier === "suspicious" ? "is-bad" : "is-mid"}>{app.afScore.legitimacy.tier?.replace(/_/g, " ")}</dd></div>}
                       </dl>
                     </>
@@ -1139,7 +1143,6 @@ export default function ApplicationPage() {
 function ResolvedResumeSettings({ app, archetype }: { app: Application; archetype: ResumeArchetype | null }) {
   if (!archetype) return null;
   const profile = getProfile();
-  const targetKey = resolveTargetArchetypeKey(app, archetype);
   const maxPages = profile ? resolveConfiguredMaxPages(profile, app, archetype) : null;
   const exp = app.resumeExport;
   const stale = exp && (exp.archetype !== archetype || (exp.maxPages !== null && maxPages !== null && exp.maxPages !== maxPages));
@@ -1148,16 +1151,15 @@ function ResolvedResumeSettings({ app, archetype }: { app: Application; archetyp
   );
   return (
     <p data-testid="resolved-resume-settings" style={{ margin: "6px 0 0", display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: "0.9rem",  }}>
-      {item("archetype", archetype)}
-      {item("target", targetKey ?? "none")}
-      {item("maxPages", maxPages === null ? "?" : String(maxPages))}
+      {item("Kind of resume:", RESUME_ARCHETYPE_LABELS[archetype] ?? archetype.replace(/_/g, " "))}
+      {maxPages !== null && item("At most", `${maxPages} page${maxPages === 1 ? "" : "s"}`)}
       {exp
         ? item(
-            stale ? "measured (older settings)" : "measured",
-            `${exp.pageCount} page${exp.pageCount === 1 ? "" : "s"}${exp.pageCount === 2 && exp.pageTwoFillPercent !== null ? `, p2 ~${exp.pageTwoFillPercent}% full` : ""}`,
+            stale ? "Last file (older settings):" : "Last file:",
+            `${exp.pageCount} page${exp.pageCount === 1 ? "" : "s"}${exp.pageCount === 2 && exp.pageTwoFillPercent !== null ? `, the second about ${exp.pageTwoFillPercent}% full` : ""}`,
             stale ? "var(--text-tertiary)" : maxPages !== null && exp.pageCount > maxPages ? "var(--error)" : exp.pageCount < (maxPages ?? 1) ? "var(--champagne)" : "var(--success)",
           )
-        : item("measured", "not exported yet", "var(--text-tertiary)")}
+        : item("Last file:", "none yet", "var(--text-tertiary)")}
     </p>
   );
 }

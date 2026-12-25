@@ -21,7 +21,7 @@ export function PortfolioPushOffer({ project }: { project: PushableProject }) {
   if (state === "done" && result) {
     return (
       <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--success)", marginTop: 4 }}>
-        PR opened: <a href={result.pr.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>#{result.pr.number}</a> — review and merge whenever you're ready.
+        PR opened: <a href={result.pr.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>#{result.pr.number}</a>: review and merge whenever you're ready.
       </div>
     );
   }

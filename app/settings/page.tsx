@@ -327,7 +327,7 @@ export default function SettingsPage() {
               <ul className="rows">
                 {inviteCodes.map(ic => (
                   <li key={ic.code} style={{ alignItems: "center" }}>
-                    <b className="grow">{ic.code}</b>
+                    <b className="grow" style={{ flexBasis: 120 }}>{ic.code}</b>
                     {ic.used ? <small>Used by {ic.usedBy}</small> : <button className="btn small" onClick={() => copyInviteLink(ic.code)}>{copiedCode === ic.code ? "Copied!" : "Copy link"}</button>}
                     <span className={`tag ${ic.used ? "" : "is-good"}`}>{ic.used ? "Used" : "Open"}</span>
                   </li>

@@ -22,7 +22,7 @@ export function PortfolioSyncBox() {
     try {
       const diff = await pullFromPortfolio(profile);
       setItems(diff);
-      if (diff.length === 0) setError("Nothing new — your profile already reflects the portfolio.");
+      if (diff.length === 0) setError("Nothing new, your profile already reflects the portfolio.");
     } catch (e: any) {
       setError(e.message || "Sync failed.");
     } finally {
@@ -34,7 +34,7 @@ export function PortfolioSyncBox() {
     <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
       <div className="label" style={{ marginBottom: 8 }}>Sync from portfolio</div>
       <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 12, lineHeight: 1.5 }}>
-        Pulls builds, work history, and education from {PORTFOLIO_REPO.owner}/{PORTFOLIO_REPO.repo} ({PORTFOLIO_REPO.branch}) and shows a diff to accept or reject item by item — nothing is added automatically, and an already-quantified CareerOS bullet is never overwritten by portfolio prose.
+        Pulls builds, work history, and education from {PORTFOLIO_REPO.owner}/{PORTFOLIO_REPO.repo} ({PORTFOLIO_REPO.branch}) and shows a diff to accept or reject item by item, nothing is added automatically, and an already-quantified CareerOS bullet is never overwritten by portfolio prose.
       </div>
       <button className="btn btn-primary" style={{ padding: "6px 14px", fontSize: "0.9rem" }} onClick={handleSync} disabled={syncing}>
         {syncing ? "Syncing..." : "Sync from portfolio"}

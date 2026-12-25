@@ -29,7 +29,7 @@ import { appContext, recordFeedback, uncheckedBulletEvents } from "../lib/feedba
 
 const RATING_COLOR: Record<"strong" | "weak" | "none", string> = {
   strong: "var(--success)",
-  weak: "var(--accent)",
+  weak: "var(--champagne)",
   none: "var(--error, #e55)",
 };
 
@@ -211,7 +211,7 @@ export function ResumeBuilder({
         if (!ok) showToast("Added to this resume, but saving to your profile failed.", "error");
       }
 
-      showToast(appliedToDraft ? `Added — ${summary}` : `Could not place on the resume — ${summary}`, appliedToDraft ? "ok" : "error");
+      showToast(appliedToDraft ? `Added: ${summary}` : `Could not place on the resume: ${summary}`, appliedToDraft ? "ok" : "error");
       setAnswers(prev => ({ ...prev, [req.requirement]: "" }));
     } catch (e: any) {
       showToast(e.message || "Couldn't process that answer.", "error");
@@ -230,32 +230,29 @@ export function ResumeBuilder({
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.6)", overflow: "auto", padding: "24px 0" }}>
-      <div style={{ maxWidth: 820, margin: "0 auto", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <div className="section-title">Resume for {app.company} · {app.role}</div>
-          <button className="btn" style={{ fontSize: "0.9rem" }} onClick={onClose}>Close</button>
-        </div>
+    <div className="cover" role="dialog" aria-modal="true" aria-label={`Build the resume for ${app.company}`}>
+        <div className="cover-bar"><h2>Resume for {app.company}, {app.role}</h2><button className="btn" onClick={onClose}>Close</button></div>
+      <div className="cover-in">
 
         {error && <div style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "1rem", marginBottom: 16 }}>{error}</div>}
 
         {/* Step 1: JD Requirement Map */}
         <div style={{ marginBottom: 24 }}>
-          <div className="label" style={{ marginBottom: 8, color: "var(--accent)" }}>JD requirement map</div>
+          <h3 style={{ marginBottom: 8 }}>What the job asks for, and your proof</h3>
           {requirements.length === 0 && phase === "map" && !error && (
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-tertiary)" }}>Analyzing JD against your profile...</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: "1rem", color: "var(--text-tertiary)" }}>Comparing the job with your profile...</div>
           )}
           {requirements.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {liveCoverage.map(req => (
-                <div key={req.requirement} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontFamily: "var(--font-mono)", fontSize: "0.9rem", borderBottom: "1px solid var(--border-light)", paddingBottom: 6 }}>
-                  <span style={{ color: RATING_COLOR[req.liveRating], fontWeight: 700, minWidth: 60,  }}>{req.liveRating}</span>
+                <div key={req.requirement} className="asks">
+                  <b style={{ color: RATING_COLOR[req.liveRating] }}>{req.liveRating === "none" ? "Missing" : req.liveRating === "weak" ? "Weak" : "Strong"}</b>
                   <div style={{ flex: 1 }}>
                     <div style={{ color: "var(--text-primary)" }}>{req.requirement}{req.status === "removed_by_user" && <span style={{ color: "var(--error)" }}>: you unchecked its evidence</span>}{req.status === "left_out_by_system" && <span style={{ color: "var(--accent)" }}>: left out for relevance or space</span>}</div>
                     {req.evidence && <div style={{ color: "var(--text-tertiary)", fontSize: "0.9rem", marginTop: 2 }}>{req.evidence.sourceId}: "{req.evidence.bulletText}"</div>}
                     {req.terminologyMismatch && (
                       <div style={{ color: "var(--accent)", fontSize: "0.9rem", marginTop: 2 }}>
-                        DIFFERENT WORDING: JD says "{req.terminologyMismatch.jdTerm}", your profile says "{req.terminologyMismatch.profileTerm}"
+                        Different wording: the posting says "{req.terminologyMismatch.jdTerm}", your profile says "{req.terminologyMismatch.profileTerm}"
                       </div>
                     )}
                   </div>

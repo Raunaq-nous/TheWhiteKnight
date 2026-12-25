@@ -15,7 +15,7 @@ import { showToast } from "../lib/toast";
 // no identifiable outcome — same "name the specific thing" convention as
 // buildReactiveProbeQuestion (lib/resume-requirement-map.ts), never generic.
 function buildOutcomeGapQuestion(w: OutcomeWarning): string {
-  return `Your bullet under ${w.company} ("${w.text}") doesn't have an explicit outcome. What was the concrete result — a number, a decision it enabled, or what it produced?`;
+  return `Your bullet under ${w.company} ("${w.text}") doesn't have an explicit outcome. What was the concrete result, a number, a decision it enabled, or what it produced?`;
 }
 
 // This preview is a visual approximation only — it no longer has any role
@@ -238,53 +238,56 @@ export function ResumeExportView({
     }
   };
 
+  // The page is A4 wide (794px). On a narrower screen the whole page is made smaller, never cut off.
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => { const fit = () => setZoom(Math.min(1, (window.innerWidth - 26) / 796)); fit(); window.addEventListener("resize", fit); return () => window.removeEventListener("resize", fit); }, []);
+
   if (!mounted) return null;
 
   return createPortal(
-    <div className="resume-export-root" style={{ position: "fixed", inset: 0, zIndex: 1000, background: "#525659", overflow: "auto" }}>
-      <div className="resume-export-toolbar" style={{
-        position: "sticky", top: 0, zIndex: 2, display: "flex", justifyContent: "center", flexWrap: "wrap",
-        gap: 10, padding: "10px 16px", background: "#2d2f31", boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
-      }}>
-        <button onClick={handleExport} className="btn btn-primary" style={{ fontSize: "0.75rem" }} disabled={exportState === "exporting"}>
-          {exportState === "exporting" ? "Generating DOCX + PDF..." : "Export DOCX + PDF"}
+    <div className="resume-export-root cover" role="dialog" aria-modal="true" aria-label="Your resume">
+      <div className="resume-export-toolbar cover-bar">
+        <button onClick={handleExport} className="btn btn-primary" disabled={exportState === "exporting"}>
+          {exportState === "exporting" ? "Making the files..." : "Export DOCX + PDF"}
         </button>
+        <button onClick={onClose} className="btn">Close</button>
+      </div>
+      <div className="stack tight" role="status" style={{ maxWidth: 860, margin: "0 auto", padding: exportState === "done" || exportState === "error" ? "14px 16px 0" : 0 }}>
         {exportState === "done" && pageCount !== null && (
-          <span style={{ color: "#8fd19e", fontFamily: "var(--font-mono)", fontSize: "0.7rem", alignSelf: "center" }}>
-            Measured: {pageCount} PAGE{pageCount === 1 ? "" : "S"}
-            {pageCount === 2 && pageTwoFillPercent !== null && ` — PAGE 2 ~${pageTwoFillPercent}% FULL`}
+          <span style={{ color: "var(--success)", fontFamily: "var(--font-mono)", fontSize: "0.9rem" }}>
+            Measured: {pageCount} page{pageCount === 1 ? "" : "s"}
+            {pageCount === 2 && pageTwoFillPercent !== null && `, page 2 about ${pageTwoFillPercent}% full`}
           </span>
         )}
         {exportState === "done" && fillWarning && (
-          <span data-testid="fill-warning" style={{ color: "#e8b339", fontFamily: "var(--font-mono)", fontSize: "0.7rem", alignSelf: "center", maxWidth: 520 }}>
+          <span data-testid="fill-warning" style={{ color: "var(--champagne)", fontFamily: "var(--font-mono)", fontSize: "0.9rem", maxWidth: 520 }}>
             {fillWarning}
           </span>
         )}
         {exportState === "error" && (
-          <span style={{ color: "#e08a8a", fontFamily: "var(--font-mono)", fontSize: "0.7rem", alignSelf: "center", maxWidth: 520, whiteSpace: "pre-wrap" }}>
+          <span style={{ color: "var(--error)", fontFamily: "var(--font-mono)", fontSize: "0.9rem", maxWidth: 520, whiteSpace: "pre-wrap" }}>
             {exportError}
           </span>
         )}
-        <button onClick={onClose} className="btn" style={{ fontSize: "0.75rem" }}>Close</button>
       </div>
 
       {exportState === "done" && warnings.length > 0 && (
-        <div style={{ maxWidth: 700, margin: "16px auto 0", background: "var(--surface, #2d2f31)", border: "1px solid var(--border, #444)", borderRadius: "var(--radius, 6px)", padding: 14 }}>
-          <div className="label" style={{ color: "var(--accent, #e8b339)", marginBottom: 8, fontSize: "0.625rem" }}>
-            Exported with {warnings.length} WARNING{warnings.length === 1 ? "" : "S"} — DOCUMENT IS STILL YOURS TO SEND
+        <div style={{ maxWidth: 828, margin: "16px 16px 0", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 14 }}>
+          <div className="label" style={{ color: "var(--accent)", marginBottom: 8, fontSize: "0.9rem" }}>
+            Exported with {warnings.length} warning{warnings.length === 1 ? "" : "s"}. The document is still yours to send.
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: outcomeWarnings.length > 0 ? 14 : 0 }}>
             {warnings.map((w, i) => (
-              <div key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "#ccc" }}>
-                <span style={{ color: "#e8b339" }}>{w.location}:</span> {w.reason}
+              <div key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text-secondary)" }}>
+                <b style={{ color: "var(--champagne)" }}>{w.location}:</b> {w.reason}
               </div>
             ))}
           </div>
 
           {outcomeWarnings.length > 0 && (
             <>
-              <div className="label" style={{ color: "var(--accent, #e8b339)", marginBottom: 8, fontSize: "0.625rem" }}>
-                THESE BULLETS COULD BE STRONGER — SUPPLY A REAL OUTCOME
+              <div className="label" style={{ color: "var(--accent)", marginBottom: 8, fontSize: "0.9rem" }}>
+                These bullets could be stronger. Add the real outcome.
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {outcomeWarnings.map(w => {
@@ -292,8 +295,8 @@ export function ResumeExportView({
                   const resolved = resolvedKeys.has(key);
                   return (
                     <div key={key} style={{ opacity: resolved ? 0.6 : 1 }}>
-                      <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "#ccc", marginBottom: 6 }}>
-                        {resolved ? "UPDATED IN YOUR PROFILE — " : ""}{buildOutcomeGapQuestion(w)}
+                      <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text-secondary)", marginBottom: 6 }}>
+                        {resolved ? "Updated in your profile: " : ""}{buildOutcomeGapQuestion(w)}
                       </div>
                       {!resolved && (
                         <div style={{ display: "flex", gap: 8 }}>
@@ -302,11 +305,11 @@ export function ResumeExportView({
                             value={answers[key] ?? ""}
                             onChange={e => setAnswers(prev => ({ ...prev, [key]: e.target.value }))}
                             placeholder="Your answer..."
-                            style={{ flex: 1, padding: 8, background: "#1c1e1f", border: "1px solid #444", color: "#eee", fontFamily: "var(--font-mono)", fontSize: "0.8125rem", borderRadius: 4 }}
+                            style={{ flex: 1, padding: 8, minWidth: 0 }}
                           />
                           <button
                             className="btn btn-primary"
-                            style={{ fontSize: "0.75rem", padding: "6px 12px" }}
+                            style={{ fontSize: "0.9rem", padding: "6px 12px" }}
                             disabled={submittingKey === key || !answers[key]?.trim()}
                             onClick={() => submitOutcomeAnswer(w)}
                           >
@@ -323,8 +326,8 @@ export function ResumeExportView({
         </div>
       )}
 
-      <div className="resume-export-scroll" style={{ display: "flex", justifyContent: "center", padding: "24px 0 48px" }}>
-        <div className="resume-page-frame" style={{ boxShadow: "0 0 12px rgba(0,0,0,0.4)" }}>
+      <div className="resume-export-scroll">
+        <div className="resume-page-frame" style={{ zoom }}>
           <ResumePage content={content} scale={1} />
         </div>
       </div>

@@ -18,11 +18,11 @@ export function normalizeTextForATS(text: string): string {
 // Validate a resume for ATS compliance. Returns list of issues found.
 export function validateATS(text: string): string[] {
   const issues: string[] = [];
-  if (/—/.test(text)) issues.push("Em dash found (U+2014) — replace with comma or semicolon");
-  if (/–/.test(text)) issues.push("En dash found (U+2013) — replace with hyphen");
-  if (/[‘’]/.test(text)) issues.push("Smart single quotes found — use straight apostrophes");
-  if (/[“”]/.test(text)) issues.push("Smart double quotes found — use straight quotes");
-  if (/​/.test(text)) issues.push("Zero-width space found — remove");
+  if (/—/.test(text)) issues.push("Em dash found (U+2014): replace with comma or semicolon");
+  if (/–/.test(text)) issues.push("En dash found (U+2013): replace with hyphen");
+  if (/[‘’]/.test(text)) issues.push("Smart single quotes found: use straight apostrophes");
+  if (/[“”]/.test(text)) issues.push("Smart double quotes found: use straight quotes");
+  if (/​/.test(text)) issues.push("Zero-width space found: remove");
   const emDashCount = (text.match(/—/g) || []).length;
   if (emDashCount > 0) issues.push(`${emDashCount} em dash(es) detected`);
   return issues;

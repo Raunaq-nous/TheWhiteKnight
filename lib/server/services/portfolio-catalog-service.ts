@@ -122,7 +122,7 @@ export type CatalogState = PortfolioCatalog & { stale?: boolean; changes?: { add
 export async function getCatalog(userEmail: string, opts: { refresh?: boolean; now?: Date; providerSettings?: ProviderSettings } = {}): Promise<CatalogState> {
   const now = opts.now ?? new Date();
   const sources = getSources(userEmail);
-  if (!hasSources(sources)) return { tools: [], readAt: now.toISOString(), problems: ["No portfolio is connected yet. Add your website, GitHub or a PDF of your work on the Portfolio page."] };
+  if (!hasSources(sources)) return { tools: [], readAt: now.toISOString(), problems: ["No portfolio is connected yet. Add your website, GitHub or a PDF of your work on the Your work page."] };
   const saved = getUserSingleton<PortfolioCatalog>(userEmail, KEY);
   if (saved && !opts.refresh && now.getTime() - new Date(saved.readAt).getTime() < (sources.builtIn ? CATALOG_MAX_AGE_MS : PERSONAL_MAX_AGE_MS)) return saved;
   let fresh: PortfolioCatalog | null = null;

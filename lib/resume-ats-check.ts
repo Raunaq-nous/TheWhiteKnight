@@ -14,6 +14,7 @@
 // free (no model call), and fully testable, unlike a real vision round trip.
 
 import { validateATS } from "./ats";
+import { headingOrderFor, headingsFor, type ResumeLayout } from "./resume-structure";
 
 export type AtsIssue = { detail: string; severity: "minor" | "major" };
 
@@ -24,10 +25,13 @@ export type AtsReadabilityResult = {
   issues: AtsIssue[];
 };
 
-// The exact heading text resumeContentToMarkdown (lib/resume-schema.ts) can
-// ever emit. Anything else means an upstream bug produced a heading no
+// Every heading a resume can have, taken from the structure itself
+// (lib/resume-structure.ts) so the two cannot drift apart, plus the names
+// resumes saved before that structure used. Anything else means an upstream bug produced a heading no
 // template-matching ATS parser has a slot for.
+const LAYOUTS: ResumeLayout[] = ["standard", "early", "portfolio"];
 const KNOWN_HEADERS = new Set([
+  ...LAYOUTS.flatMap(l => headingOrderFor(l)),
   "Summary", "Key Wins", "Relevant Projects", "Key Projects & Impact",
   "Experience", "Education", "Skills", "Leadership & Activities", "Certifications",
 ]);
@@ -47,16 +51,17 @@ export function checkAtsReadability(markdown: string): AtsReadabilityResult {
 
   const headingLines = lines.filter(l => l.startsWith("## "));
   if (headingLines.length === 0) {
-    issues.push({ detail: "No section headings found at all — a real ATS parser has nothing to anchor sections to.", severity: "major" });
+    issues.push({ detail: "No section headings found at all. a real ATS parser has nothing to anchor sections to.", severity: "major" });
   }
   for (const h of headingLines) {
     const title = h.slice(3).trim();
     if (!KNOWN_HEADERS.has(title)) {
-      issues.push({ detail: `Unrecognized section heading "${title}" — a template-matching ATS parser may drop this section entirely.`, severity: "major" });
+      issues.push({ detail: `Unrecognized section heading "${title}". a template-matching ATS parser may drop this section entirely.`, severity: "major" });
     }
   }
 
-  const expStart = lines.indexOf("## Experience");
+  const experience = new Set(["## Experience", ...LAYOUTS.map(l => `## ${headingsFor(l).experience}`)]);
+  const expStart = lines.findIndex(l => experience.has(l));
   if (expStart !== -1) {
     const nextHeadingOffset = lines.slice(expStart + 1).findIndex(l => l.startsWith("## "));
     const expEnd = nextHeadingOffset === -1 ? lines.length : expStart + 1 + nextHeadingOffset;
@@ -69,7 +74,7 @@ export function checkAtsReadability(markdown: string): AtsReadabilityResult {
     for (const h of entryHeadings) {
       const parts = h.slice(4).split("|").map(p => p.trim());
       if (parts.length < 3 || parts.some(p => !p)) {
-        issues.push({ detail: `Experience entry heading "${h.trim()}" doesn't cleanly split into company/role/tenure — dates or employer name may not parse.`, severity: "major" });
+        issues.push({ detail: `Experience entry heading "${h.trim()}" doesn't cleanly split into company/role/tenure. dates or employer name may not parse.`, severity: "major" });
       }
     }
 
@@ -82,7 +87,7 @@ export function checkAtsReadability(markdown: string): AtsReadabilityResult {
       }
       if (text.length > BULLET_LENGTH_WARNING) {
         issues.push({
-          detail: `Bullet exceeds ${BULLET_LENGTH_WARNING} characters (${text.length}) — may wrap unpredictably or get truncated by a parser: "${text.slice(0, 60)}..."`,
+          detail: `Bullet exceeds ${BULLET_LENGTH_WARNING} characters (${text.length}). may wrap unpredictably or get truncated by a parser: "${text.slice(0, 60)}..."`,
           severity: "minor",
         });
       }

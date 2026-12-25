@@ -390,3 +390,11 @@ Status: DONE in code 2026-12-25.
 - Links only: Patna (robots rules), Gandhinagar and Dhanbad (refuse automated visits), Ropar (its list does not load), Bombay and Roorkee (no public list), DRDO (terms).
 - 19 summer programmes added to Opportunities; none could be opened to confirm, and they say so.
 - Next: IISc, IIITs, TIFR, ISI, NCBS, CSIR labs, NITs.
+
+## P18 Panels over the page, and a full test as every kind of user
+Status: DONE in code 2026-12-25, from the owner's screenshot (resume builder see-through on a phone).
+
+- Cause: when `main` was merged (P16), the shared colour names landed in a `:root` inside one look, where they never apply, and the chess look never had them. 13 names were empty across up to 22 files. They now live in `app/looks/both.css` for every look. `looks.test.ts` fails if a screen uses a name a look lacks, or a full-screen panel is not `.cover` (solid).
+- Tested as the owner, a student and a senior designer, and as two new people from invite to first list: 28 pages with every tab and fold open, in both looks, day and night, 360 to 1280 wide; then about 50 actions each, with real DOCX and PDF files. AI replies were stand-ins.
+- Also found and fixed: the resume scorer marked our own headings as major faults on every resume and never looked at the experience section; approving a follow-up or a prepared job always failed; an approved email that could not be sent vanished from the list; the resume preview was cut off on phones; messages from the writing buttons appeared off screen on phones; a message that could not start still used up 13 of the day's searches; the kinds-of-work buttons broke words in setup.
+- Rule kept: nothing is sent without a yes. An approval that was not carried out can now be taken back; one that was cannot.

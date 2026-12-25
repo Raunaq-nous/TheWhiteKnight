@@ -28,11 +28,11 @@ function summaryFor(item: ApprovalItem): string | null {
   const p = item.action.payload;
   if (item.action.kind === "auto_staged_job" && p) {
     const score = typeof p.score === "number" ? p.score.toFixed(1) : p.score;
-    return `Auto-staged: ${p.company ?? "Unknown"} — ${p.role ?? "Unknown role"} (score ${score}, ${p.recommendation})`;
+    return `A job prepared for you, fit ${score}`;
   }
   if (item.action.kind === "recordSend" && p?.channel === "email") return `Email to ${p.to ?? "someone"}`;
   if (item.action.kind === "follow_up_draft" && p) {
-    return `Follow-up draft ready${p.note ? `: ${p.note}` : ""}`;
+    return `A follow-up to send${p.note ? `: ${p.note}` : ""}`;
   }
   return null;
 }
@@ -64,73 +64,30 @@ function ApprovalCard({
   };
 
   const message = messageOf(item), job = getApplications().find(a => a.id === item.action.applicationId);
-  const isPending = item.status === "pending" && !item.expired;
+  const kind = item.action.kind, retry = item.status === "approved", open = (item.status === "pending" || retry) && !item.expired;
+  const byHand = kind === "follow_up_draft", email = kind === "recordSend" && item.action.payload?.channel === "email";
+  const sent = () => { void noteSent(item.action.applicationId, byHand ? "follow-up" : "email", job?.company); void decide("approve"); };
 
   return (
-    <div
-      className={`panel${item.expired ? " off" : ""}`}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-        <div>
-          <h3 style={{ marginBottom: 6 }}>
-            {summaryFor(item) ?? item.action.kind}
-          </h3>
-          {item.action.applicationId && (
-            <div className="card-role" style={{ fontSize: "0.9rem" }}>
-              {job ? `${job.role}, ${job.company}` : "A job no longer on your wall"}
-            </div>
-          )}
-          {/* The independent review of a staged draft, so a FAIL is seen before approving. */}
-          <EvaluationPanel evaluation={item.action.payload?.evaluation as ArtifactEvaluation | null | undefined} compact />
-          <div className="line" style={{ marginTop: 4 }}>
-            <span className="label">
-              {item.expired ? "Expired" : item.status === "pending" ? "Waiting for you" : item.status}
-            </span>
-            <span style={{ color: "var(--text-tertiary)", fontSize: "0.9rem" }}>
-              {fmt(item.createdAt)}
-            </span>
-            {item.expiresAt && (
-              <span style={{ color: "var(--text-tertiary)", fontSize: "0.9rem" }}>
-                expires {fmt(item.expiresAt)}
-              </span>
-            )}
-          </div>
-        </div>
-        {isPending && (
-          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-            <button
-              className="btn btn-primary"
-              style={{ fontSize: "0.9rem", padding: "4px 10px" }}
-              disabled={busy}
-              onClick={() => decide("approve")}
-            >
-              Approve
-            </button>
-            <button
-              className="btn"
-              style={{ fontSize: "0.9rem", padding: "4px 10px" }}
-              disabled={busy}
-              onClick={() => decide("reject")}
-            >
-              Reject
-            </button>
-          </div>
-        )}
+    <article className={`panel stack tight${item.expired ? " off" : ""}`}>
+      <div>
+        <h3>{summaryFor(item) ?? kind}</h3>
+        {item.action.applicationId && <p>{job ? `${job.role}, ${job.company}` : "A job no longer on your wall"}</p>}
+        <p className="fine">{item.expired ? "Expired" : retry ? "You approved this, but it did not go out" : "Waiting for you"}. Made {fmt(item.createdAt)}{item.expiresAt ? `, ${item.expired ? "ended" : "ends"} ${fmt(item.expiresAt)}` : ""}.</p>
       </div>
-      {message && <div className="well stack tight" style={{ marginTop: 12 }}>{message.subject && <b>{message.subject}</b>}<pre>{message.text}</pre></div>}
-      {isPending && message && item.action.kind === "follow_up_draft" && <div style={{ marginTop: 12 }}><MailButtons draft={message.text} appId={item.action.applicationId} hasResume={!!job?.resumeContent} onSent={() => { void noteSent(item.action.applicationId, "follow-up", job?.company); void decide("approve"); }} /></div>}
-      {isPending && (
-        <input
-          className="input"
-          data-testid="approval-reason"
-          style={{ marginTop: 8, fontSize: "0.9rem", width: "100%" }}
-          placeholder="Reason (optional): what made you approve or reject this? Feeds the playbook."
-          maxLength={400}
-          value={reason}
-          onChange={e => setReason(e.target.value)}
-        />
-      )}
-    </div>
+      {/* The independent review of a staged draft, so a FAIL is seen before approving. */}
+      <EvaluationPanel evaluation={item.action.payload?.evaluation as ArtifactEvaluation | null | undefined} compact />
+      {message && <div className="well stack tight">{message.subject && <b>{message.subject}</b>}<pre>{message.text}</pre></div>}
+      {open && message && (byHand || retry && email) && <MailButtons draft={message.subject && email ? `Subject: ${message.subject}\n\n${message.text}` : message.text} to={email ? String(item.action.payload?.to ?? "") : undefined} appId={item.action.applicationId} hasResume={!!job?.resumeContent} />}
+      {open && <>
+        <label className="field"><span>Why? <small>Optional. It learns from this.</small></span><input data-testid="approval-reason" maxLength={400} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <div className="line">
+          {byHand ? <button className="btn main" disabled={busy} onClick={sent}>I have sent it</button> : <button className="btn main" disabled={busy} onClick={() => decide("approve")}>{kind === "auto_staged_job" ? "Keep this job" : retry ? "Try again" : "Approve"}</button>}
+          {retry && email && <button className="btn" disabled={busy} onClick={() => { void noteSent(item.action.applicationId, "email", job?.company); void decide("reject"); }}>I sent it myself</button>}
+          <button className="btn" disabled={busy} onClick={() => decide("reject")}>{byHand ? "Do not send" : kind === "auto_staged_job" ? "Skip it" : "Reject"}</button>
+        </div>
+      </>}
+    </article>
   );
 }
 
@@ -142,7 +99,6 @@ export default function ApprovalsPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
       const res = await fetch("/api/approvals?status=pending");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -165,42 +121,26 @@ export default function ApprovalsPage() {
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({})) as { error?: string };
-      alert(data.error ?? `Request failed (${res.status})`);
+      setNote(""); setError(data.error ?? `That did not work (${res.status}). Try again.`);
+      await load(); window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     const done = await res.json().catch(() => ({})) as { note?: string };
-    setNote(done.note ?? "");
+    setError(null); setNote(decision === "reject" ? "Taken off the list. Nothing was sent." : done.note ?? "");
     await load();
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <>
       <Header />
-      <main className="page">
-        {note && <p className="say good" role="status" style={{ marginBottom: 18 }}>{note}</p>}
-        <div className="section-header">
-          <span className="section-title">Pending approvals</span>
-          <button className="btn" style={{ fontSize: "0.9rem" }} onClick={load}>
-            Refresh
-          </button>
-        </div>
-
-        {loading && <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>Loading...</p>}
-        {error && <p style={{ color: "var(--error, #e55)", fontSize: "0.9rem" }}>{error}</p>}
-
-        {!loading && items.length === 0 && (
-          <div className="empty-state">
-            <p>No pending approvals</p>
-          </div>
-        )}
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
-          {items.map(item => (
-            <ApprovalCard key={item.id} item={item} onDecide={handleDecide} />
-          ))}
-        </div>
+      <main className="page slim stack">
+        {note && <p className="say good" role="status">{note}</p>}
+        {error && <p className="say bad" role="alert">{error}</p>}
+        <div className="line apart"><h2>{items.length ? `${items.length} waiting` : loading ? "Looking..." : "Nothing is waiting"}</h2><button className="btn small" onClick={() => { setError(null); void load(); }}>Look again</button></div>
+        {!loading && !items.length && <p>Drafts and prepared jobs appear here before anything happens with them.</p>}
+        {items.map(item => <ApprovalCard key={item.id} item={item} onDecide={handleDecide} />)}
       </main>
       <Footer />
-    </div>
+    </>
   );
 }

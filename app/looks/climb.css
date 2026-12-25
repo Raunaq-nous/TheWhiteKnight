@@ -260,15 +260,6 @@ button.tag { border: 0; cursor: pointer; } button.tag:hover { box-shadow: inset 
 .climb span { background: color-mix(in srgb, var(--wall-tint) 78%, transparent); border-radius: 11px; padding: 1px 7px; }
 .setup .brand span, .door .brand span { display: inline; max-width: none; font-size: 18px; }
 
-/* Panels written against the earlier style names: the same names, in the new paint. */
-:root { --bg: var(--page); --bg-primary: var(--field); --surface: var(--paper); --surface-hover: var(--soft); --border: var(--line); --border-light: var(--line); --text-primary: var(--ink); --text-secondary: var(--ink2); --text-tertiary: var(--ink3);
-  --accent: var(--link); --accent-rgb: 74, 36, 168; --champagne: var(--mid); --ice: var(--blue); --success: var(--good); --error: var(--bad); --info: var(--blue); --font-mono: var(--body); --font-sans: var(--body); --radius: 18px;
-  --status-sourced: var(--chalk); --status-reviewed: var(--yellow); --status-applied: var(--blue); --status-interview: var(--pink); --status-offer: var(--mint); --status-rejected: var(--stone); }
-.container, .container-narrow, .page-main > .container { width: 100%; max-width: 1320px; margin: 0 auto; padding-inline: 32px; } .container-narrow { max-width: 900px; }
-.label { font-size: 15px; font-weight: 600; color: var(--ink2); }
-.section-header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 26px 0 16px; } .section-title { font: 600 26px/1.1 var(--head); letter-spacing: -.02em; }
-.btn-primary { background: var(--press); border-color: var(--press); color: var(--on-press); font-weight: 600; } .btn-primary:hover:not(:disabled) { background: var(--press-over); } .btn-primary:disabled { background: var(--soft); border-color: var(--line); color: var(--ink3); }
-@media (max-width: 900px) { .container, .container-narrow { padding-inline: 16px; } }
 .tabsrow { padding: 0 40px 8px; } .tabsrow .sub { margin: 0; } .tabsrow .sub a:not([aria-current]) { background: var(--soft); }
 
 /* Today: where you are heading, and three moves */

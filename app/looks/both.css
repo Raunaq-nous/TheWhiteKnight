@@ -3,3 +3,28 @@
 .looks button > :not(i) { padding: 0 16px; } .looks b { font-weight: 600; margin-top: 10px; } .looks i { height: 108px; display: flex; align-items: flex-end; justify-content: center; gap: 10px; padding: 12px; background: #eeeeec; }
 .looks i img { height: 100%; max-width: 30%; object-fit: contain; } .looks i img:first-child, .looks i img:last-child { height: 72%; }
 .looks [aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--ink); }
+
+/* Names every look must have, whatever its own palette is. Panels are written against these. This block is on the page root
+   and NOT inside one look: a ":root" inside a look never applies, and every panel then loses its background.
+   lib/__tests__/looks.test.ts checks that each name a screen uses is here. */
+[data-look] {
+  --bg: var(--page); --bg-primary: var(--field); --surface: var(--paper); --surface-hover: var(--soft); --border: var(--line); --border-light: var(--line);
+  --text-primary: var(--ink); --text-secondary: var(--ink2); --text-tertiary: var(--ink3); --accent: var(--link); --champagne: var(--mid);
+  --success: var(--good); --error: var(--bad); --info: var(--ink2); --font-mono: var(--body); --font-sans: var(--body); --radius: 18px;
+  .container, .container-narrow { width: 100%; max-width: 1320px; margin: 0 auto; padding-inline: 32px; } .container-narrow { max-width: 900px; }
+  .label { font-size: 15px; font-weight: 600; color: var(--ink2); }
+  .section-header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 26px 0 16px; } .section-title { font: 600 26px/1.1 var(--head); letter-spacing: -.02em; }
+  .btn-primary { background: var(--press, var(--ink)); border-color: var(--press, var(--ink)); color: var(--on-press, var(--page)); font-weight: 600; } .btn-primary:hover:not(:disabled) { background: var(--press-over); border-color: var(--press-over); color: #0b0b0b; } .btn-primary:disabled { background: var(--soft); border-color: var(--line); color: var(--ink3); }
+
+  /* A task that takes the whole screen for a while. Solid, above everything, and the page behind does not move. */
+  .cover { position: fixed; inset: 0; z-index: 1000; background: var(--page); color: var(--ink); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .cover-bar { position: sticky; top: 0; z-index: 2; background: var(--page); border-bottom: 1px solid var(--line); padding: calc(10px + env(safe-area-inset-top)) max(16px, calc((100% - 860px) / 2)) 10px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  .cover-bar h2 { font-size: clamp(19px, 2vw, 26px); } .cover-in { max-width: 892px; margin: 0 auto; padding: 22px 16px 60px; }
+  .asks { display: flex; gap: 14px; align-items: flex-start; border-bottom: 1px solid var(--line); padding: 12px 0; } .asks > b { flex: 0 0 64px; }
+  /* The page is A4 (794px wide). On a narrower screen the whole page is made smaller, never cut. */
+  .resume-export-scroll { display: flex; justify-content: center; padding: 24px 12px 48px; } .resume-page-frame { flex: none; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  &:has(.cover) body { overflow: hidden; }
+  .toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1100; display: grid; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
+  .toast { background: var(--paper); border: 1px solid var(--good); color: var(--good); border-radius: 18px; padding: 10px 14px; font-size: 14.5px; box-shadow: var(--shadow); } .toast.bad { border-color: var(--bad); color: var(--bad); }
+  @media (max-width: 900px) { .container, .container-narrow { padding-inline: 16px; } .toasts { bottom: calc(92px + env(safe-area-inset-bottom)); } .asks { flex-direction: column; gap: 4px; } .asks > b { flex: none; } }
+}

@@ -37,8 +37,8 @@ export function ProfileInterviewBox() {
       const questions = await generateProfileQuestions(profile, askedTexts);
       if (questions.length === 0) {
         setError(started
-          ? "No more weak bullets found — your profile looks well-quantified."
-          : "Your profile already looks well-quantified — no follow-up questions right now.");
+          ? "No more weak bullets found, your profile looks well-quantified."
+          : "Your profile already looks well-quantified, no follow-up questions right now.");
         setItems([]);
       } else {
         setItems(questions.map(q => ({ q, answer: "", submitting: false, rewritten: null, category: null, resolved: false })));
@@ -96,7 +96,7 @@ export function ProfileInterviewBox() {
     <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 16 }}>
       <div className="label" style={{ marginBottom: 8 }}>Sharpen your profile</div>
       <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 12, lineHeight: 1.5 }}>
-        The AI scans your weakest, most generic bullets and asks a few targeted questions to pin down the missing numbers. Answer in plain text — nothing is saved until you accept the rewrite.
+        The AI scans your weakest, most generic bullets and asks a few targeted questions to pin down the missing numbers. Answer in plain text, nothing is saved until you accept the rewrite.
       </div>
 
       {(!started || (allResolved)) && (

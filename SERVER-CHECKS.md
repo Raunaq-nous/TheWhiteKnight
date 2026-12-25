@@ -280,3 +280,7 @@ Open The wall, How it is going. The number applied should match the jobs you rea
 1. Sign in on the phone and a computer: write a win on one, reload the other, it is there.
 2. Phone icon: Android updates it by itself in a day or so; on an iPhone remove the icon and add it again (Share, Add to Home Screen).
 3. Find it under Jobs, Search for many: IIT posts say "Closes" and "Needs a finished degree". If an institute shows an error there, its site may refuse the server; tell us which.
+
+## P18 Panels and approvals
+1. Phone: a job, Build it step by step. The panel is solid and the page behind does not move. Then Read it and download: the whole page fits.
+2. Jobs, To approve: older items that failed before may appear again as "You approved this, but it did not go out". Try again, or press Reject.

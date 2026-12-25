@@ -52,7 +52,8 @@ export async function GET(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const status = (req.nextUrl.searchParams.get("status") ?? "pending") as ApprovalStatus;
-  const approvals = approvalRepo.list(session.email, status);
+  // What still needs the person: not decided yet, or approved but not carried out (a send that failed must not vanish).
+  const approvals = [...(status === "pending" ? approvalRepo.list(session.email, "approved") : []), ...approvalRepo.list(session.email, status)];
 
   const now = new Date().toISOString();
   const result = approvals.map(a => ({

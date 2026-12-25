@@ -64,12 +64,15 @@ function domainOf(userEmail: string, company: string): string | null {
   return t ? companyDomain(t) : null;
 }
 
-export async function makeOutreachBrief(userEmail: string, app: Application, exaKey: string | null, providerSettings?: ProviderSettings, opts: { ownProblem?: string; now?: Date; search?: Search } = {}): Promise<OutreachBrief> {
+/** Something the person has to do first; not a fault. */
+export class BriefNeeds extends Error {}
+
+export async function makeOutreachBrief(userEmail: string, app: Application, exaKey: string | null, providerSettings?: ProviderSettings, opts: { ownProblem?: string; now?: Date; search?: Search; /** Called once, when it is sure that searching starts. */ beforeSearch?: () => void } = {}): Promise<OutreachBrief> {
   const now = opts.now ?? new Date();
   const search = opts.search ?? exaSearch;
   const catalog = await getCatalog(userEmail, { providerSettings });
   const tools = catalog.tools.filter(t => t.shareable);
-  if (!catalog.tools.length && !catalog.problems.some(p => /could not|answered/i.test(p))) throw new Error("Connect your work first: add your website, GitHub or a PDF on the Portfolio page.");
+  if (!catalog.tools.length && !catalog.problems.some(p => /could not|answered/i.test(p))) throw new BriefNeeds("Connect your work first: add your website, GitHub or a PDF on the Your work page. Messages are built on it.");
   if (!tools.length) throw new Error(`The portfolio could not be read. ${catalog.problems[0] ?? ""}`.trim());
 
   if (opts.ownProblem?.trim()) {
@@ -77,8 +80,9 @@ export async function makeOutreachBrief(userEmail: string, app: Application, exa
     const tool = shortlistTools(tools, own, 1)[0].tool;
     return { angles: [{ problem: own, whyItMatters: "Your own reading of the company.", quote: own, source: { title: "your own note", url: "" }, tool: toBriefTool(tool), bridge: tool.problem ?? tool.line, adapt: `Your call: say what would change for ${app.company}.` }], chosen: 0, madeAt: now.toISOString(), dropped: 0, notes: ["Written by you: it was not researched or judged."] };
   }
-  if (!exaKey) throw new Error("Finding a problem worth sending needs web research. Add an Exa key in Settings, Integrations, or write the problem yourself.");
+  if (!exaKey) throw new BriefNeeds("Finding a problem worth sending needs web research. Add an Exa key in Settings, Integrations, or write the problem yourself.");
 
+  opts.beforeSearch?.();
   const seen = new Set<string>();
   const jd: BriefSource[] = app.jdRaw?.trim() ? [{ title: `${app.company} job description, ${app.role}`, url: app.sourceUrl ?? "", text: app.jdRaw.slice(0, 4_000), isJd: true }] : [];
   const first = await searchAll(researchLenses(app, domainOf(userEmail, app.company)), app.company, exaKey, now, seen, search);

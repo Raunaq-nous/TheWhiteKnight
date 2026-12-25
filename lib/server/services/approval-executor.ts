@@ -1,5 +1,6 @@
 import "server-only";
 import { approvalRepo, markApprovalConsumed, computeActionDigest } from "../repositories/approval-repo";
+import { applicationRepo } from "../repositories";
 import { executeSend, type SendResult } from "./send-service";
 
 export type ExecutorResult =
@@ -64,6 +65,20 @@ export async function executeApproval(
       // Mark consumed only after successful execution.
       markApprovalConsumed(approvalId);
       return { ok: true, executed: true, detail };
+    }
+
+    // These two send nothing. A follow-up is sent by the person, by hand; keeping a prepared job moves it on their own list.
+    if (kind === "follow_up_draft") { markApprovalConsumed(approvalId); return { ok: true, executed: true, detail: { channel: "by_hand" } }; }
+    if (kind === "auto_staged_job") {
+      const app = applicationId ? applicationRepo.getById(userEmail, applicationId) : undefined;
+      if (!app) throw new Error("That job is no longer on your list");
+      const d = payload?.draft as { content?: unknown; text?: unknown } | string | undefined, letter = [typeof d === "string" ? d : d?.text ?? d?.content, payload?.coverLetter].find(x => typeof x === "string" && x.trim()) as string | undefined;
+      applicationRepo.update(userEmail, app.id, {
+        ...(app.status === "sourced" ? { status: "reviewed" as const } : {}), nextAction: "Apply on the company's site. The cover letter is in your notes on this job",
+        ...(letter && !(app.notes ?? "").includes(letter.trim()) ? { notes: [app.notes?.trim(), `Cover letter:\n${letter.trim()}`].filter(Boolean).join("\n\n") } : {}),
+      });
+      markApprovalConsumed(approvalId);
+      return { ok: true, executed: true, detail: { channel: "kept" } };
     }
 
     // Unknown action kind — do not execute, do not consume.

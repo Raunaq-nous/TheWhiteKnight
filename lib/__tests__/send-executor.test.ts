@@ -257,3 +257,25 @@ describe("failure-safe on send error", () => {
     expect(approval!.consumedAt).toBeNull();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Every kind of approval ends somewhere, and a failed one is not lost
+// ---------------------------------------------------------------------------
+describe("approvals that send nothing, and ones that could not be carried out", () => {
+  const approve = (id: string) => executeApproval(USER, id, resolveApproval(USER, id, "approve")!.token!);
+  it("a follow-up is closed without anything being sent", async () => {
+    applicationRepo.save(USER, makeApp("f1")); const id = queueApproval(USER, { kind: "follow_up_draft", applicationId: "f1", payload: { draft: "Hello" } });
+    expect(await approve(id)).toMatchObject({ ok: true, detail: { channel: "by_hand" } }); expect(approvalRepo.get(USER, id)!.status).toBe("consumed"); expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+  it("keeping a prepared job moves it on the person's own list, with its letter, and sends nothing", async () => {
+    applicationRepo.save(USER, { ...makeApp("k1"), status: "sourced", notes: "Old note" }); const id = queueApproval(USER, { kind: "auto_staged_job", applicationId: "k1", payload: { draft: { content: "Dear team" } } });
+    expect(await approve(id)).toMatchObject({ ok: true, detail: { channel: "kept" } }); expect(applicationRepo.getById(USER, "k1")).toMatchObject({ status: "reviewed", notes: "Old note\n\nCover letter:\nDear team" }); expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+  it("one that could not be sent can be taken back, once, and never sent after that", async () => {
+    applicationRepo.save(USER, makeApp("r1")); const id = stageEmailApproval("r1"), token = resolveApproval(USER, id, "approve")!.token!;
+    expect((await executeApproval(USER, id, token)).ok).toBe(false); expect(approvalRepo.get(USER, id)!.status).toBe("approved");
+    expect(resolveApproval(USER, id, "approve")).toBeFalsy(); expect(resolveApproval(USER, id, "reject")!.status).toBe("rejected"); expect(resolveApproval(USER, id, "reject")).toBeFalsy();
+    seedResend(); expect((await executeApproval(USER, id, token)).ok).toBe(false); expect(approvalRepo.consume(token, { kind: "recordSend", applicationId: "r1" })).toBeNull(); expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+  it("one that was carried out cannot be taken back", async () => { applicationRepo.save(USER, makeApp("d1")); seedResend(); const id = stageEmailApproval("d1"); expect((await approve(id)).ok).toBe(true); expect(resolveApproval(USER, id, "reject")).toBeFalsy(); expect(approvalRepo.get(USER, id)!.status).toBe("consumed"); });
+});

@@ -30,7 +30,7 @@ export function EvaluationPanel({ evaluation, compact = false }: { evaluation: A
           <li key={c.id} style={{ marginBottom: 4, color: c.pass ? "var(--text-secondary)" : color }}>
             {c.pass ? "PASS" : "FAIL"} · {c.label}
             {!c.pass && c.finding ? <span>: {c.finding}</span> : null}
-            {c.pass && c.evidence.length > 0 && !compact ? <span style={{ color: "var(--text-tertiary)" }}> — “{c.evidence[0].slice(0, 120)}”</span> : null}
+            {c.pass && c.evidence.length > 0 && !compact ? <span style={{ color: "var(--text-tertiary)" }}>: “{c.evidence[0].slice(0, 120)}”</span> : null}
           </li>
         ))}
       </ul>

@@ -65,7 +65,7 @@ export function ProfileEnrichBox() {
   const handleExtract = async () => {
     const profile = getProfile();
     if (!profile) { setError("No profile found."); return; }
-    if (text.trim().length < 30) { setError("Paste a bit more text — at least a few sentences."); return; }
+    if (text.trim().length < 30) { setError("Paste a bit more text, at least a few sentences."); return; }
     setExtracting(true);
     setError("");
     setItems(null);
@@ -73,7 +73,7 @@ export function ProfileEnrichBox() {
       const extracted = await extractProfileData(text.trim(), profile);
       const diff = diffExtractionAgainstProfile(extracted, profile);
       setItems(diff);
-      if (diff.length === 0) setError("Nothing new found — everything in this text already looks like it's on your profile.");
+      if (diff.length === 0) setError("Nothing new found, everything in this text already looks like it's on your profile.");
     } catch (e: any) {
       setError(e.message || "Extraction failed.");
     } finally {

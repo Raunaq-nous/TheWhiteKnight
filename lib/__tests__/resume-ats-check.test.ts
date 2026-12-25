@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { checkAtsReadability } from "../resume-ats-check";
+import { resumeContentToMarkdown } from "../resume-structure";
 
 const CLEAN_RESUME = `# Alex Chen
 alex@example.com | 555-0100
@@ -80,4 +81,10 @@ describe("checkAtsReadability", () => {
     const result = checkAtsReadability(noExperience);
     expect(result.issues.some(i => /role entries|doesn't cleanly split/.test(i.detail))).toBe(false);
   });
+});
+
+describe("the resumes this app really makes", () => {
+  const content = (layout: "standard" | "early" | "portfolio", tenure = "2021 - 2024") => ({ name: "Alex Chen", contactLine: "a@b.co", layout, summary: "Five years shipping products.", experience: [{ company: "Acme", role: "PM", tenure, location: "Pune", bullets: [{ sourceBulletId: "a", text: "Cut waits by 30%.", priority: 1 }] }], projects: [{ name: "Radar", description: "Live bus map" }], sectors: [{ sector: "Energy", items: ["solar"] }], skills: [{ category: "Tools", items: ["SQL"] }], education: [{ institution: "IIT", degree: "B.Tech", years: "2014 - 2018" }] }) as never;
+  it.each(["standard", "early", "portfolio"] as const)("%s: its own headings are not faults", l => { const r = checkAtsReadability(resumeContentToMarkdown(content(l))); expect(r.issues).toEqual([]); expect(r.readable).toBe(true); });
+  it("and the experience section is really looked at", () => { const md = resumeContentToMarkdown(content("standard")).replace("### Acme | PM | 2021 - 2024 | Pune", "### Acme PM"); expect(checkAtsReadability(md).issues.map(i => i.detail).join()).toMatch(/cleanly split/); });
 });

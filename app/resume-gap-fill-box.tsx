@@ -57,7 +57,7 @@ export function ResumeGapFillBox({
         profile, app, resumeContent.targetPriorities ?? [], resumeContent.subFocus,
       );
       if (questions.length === 0) {
-        setError("No gaps found — your profile already evidences what this role values.");
+        setError("No gaps found, your profile already evidences what this role values.");
         setItems([]);
       } else {
         setItems(questions.map(q => ({ q, answer: "", submitting: false, resolved: false, confirmation: null, pushableProject: null })));
@@ -91,7 +91,7 @@ export function ResumeGapFillBox({
 
       if (!newBulletText.trim()) {
         setItems(prev => prev.map(it => (it.q.id === id
-          ? { ...it, submitting: false, resolved: true, confirmation: "No usable detail found in that answer — nothing added." }
+          ? { ...it, submitting: false, resolved: true, confirmation: "No usable detail found in that answer, nothing added." }
           : it)));
         return;
       }
@@ -118,8 +118,8 @@ export function ResumeGapFillBox({
 
       const confirmation = appliedToResume
         ? (resumePersisted
-            ? (appliedToProfile ? `Added to this resume and saved to profile — ${summary}` : `Added to this resume. ${summary}`)
-            : `Added here, but saving this resume failed — ${summary}`)
+            ? (appliedToProfile ? `Added to this resume and saved to profile: ${summary}` : `Added to this resume. ${summary}`)
+            : `Added here, but saving this resume failed: ${summary}`)
         : `Could not place this on the resume (no matching entry). ${summary}`;
 
       // Only PROJECT-targeted answers have a portfolio counterpart (the
@@ -147,7 +147,7 @@ export function ResumeGapFillBox({
     <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px dashed var(--border)" }}>
       <div className="label" style={{ fontSize: "0.9rem", color: "var(--accent)", marginBottom: 8 }}>Gaps for this job</div>
       <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginBottom: 8, lineHeight: 1.5 }}>
-        Compares what this JD values against your profile and asks about what's missing. Answers land in this resume immediately, and are saved back to your profile so future resumes can use them too — no separate profile edit needed.
+        Compares what this JD values against your profile and asks about what's missing. Answers land in this resume immediately, and are saved back to your profile so future resumes can use them too, no separate profile edit needed.
       </div>
 
       {(!started || allResolved) && (

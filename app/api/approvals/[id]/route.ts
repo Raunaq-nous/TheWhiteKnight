@@ -65,13 +65,14 @@ export async function POST(
   const execResult = await executeApproval(session.email, id, token);
 
   if (!execResult.ok) {
-    return NextResponse.json(
-      { ok: false, error: execResult.error, retryable: execResult.retryable },
-      { status: 500 },
-    );
+    const setup = /not configured|connect/i.test(execResult.error);
+    const why = setup ? "Nothing was sent: no way to send email is set up. Open it in Gmail below, or connect Gmail in Settings and try again." : `Nothing was sent. ${execResult.error.replace(/^Execution failed: /, "")}`;
+    return NextResponse.json({ ok: false, error: why, retryable: execResult.retryable }, { status: setup ? 422 : 500 });
   }
 
-  return NextResponse.json({ ok: true, status: "consumed", executed: true, ...(execResult.ok && execResult.detail.channel === "gmail_draft" ? { note: "It is in your Gmail drafts. Read it there and press Send." } : {}) });
+  const how = (execResult.detail as { channel?: string }).channel;
+  const note = how === "gmail_draft" ? "It is in your Gmail drafts. Read it there and press Send." : how === "kept" ? "Kept. The job is now under Looked at, with the letter in its notes." : how === "by_hand" ? "Done. Nothing was sent from here." : how === "email" ? "Sent." : "Written down. Nothing was sent from here: send it yourself, by hand.";
+  return NextResponse.json({ ok: true, status: "consumed", executed: true, note });
 }
 
 // Feedback for the playbook reflector. Recorded once, on the first resolution

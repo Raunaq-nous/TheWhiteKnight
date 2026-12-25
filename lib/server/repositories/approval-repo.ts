@@ -82,7 +82,8 @@ export const approvalRepo: ApprovalRepository = {
     const row = getDb().prepare(
       "SELECT * FROM approvals WHERE user_email = ? AND id = ?"
     ).get(userEmail, id) as ApprovalRow | undefined;
-    if (!row || row.status !== "pending") return undefined;
+    // An approval that was given but not carried out yet can still be taken back; nothing else can be decided twice.
+    if (!row || (row.status !== "pending" && !(row.status === "approved" && !row.consumed_at && decision === "reject"))) return undefined;
     if (isExpired(row)) return undefined;
     const existing = rowToApproval(row);
     const now = new Date().toISOString();

@@ -83,7 +83,7 @@ export function hasIdentifiableOutcome(text: string): boolean {
 function checkForbiddenChars(text: string, location: string, hardFailures: FormatGateViolation[]): void {
   for (const { char, label } of FORBIDDEN_CHARS) {
     if (text.includes(char)) {
-      hardFailures.push({ location, reason: `contains a ${label} ("${char}") — not allowed in the exported document`, severity: "hard" });
+      hardFailures.push({ location, reason: `contains a ${label} ("${char}"), not allowed in the exported document`, severity: "hard" });
     }
   }
 }
@@ -110,7 +110,7 @@ function checkBullet(
   }
 
   if (!hasIdentifiableOutcome(text)) {
-    warnings.push({ location, reason: "has no identifiable outcome (no number, %, scope marker, delivered artifact, or consequence clause) — could be stronger", severity: "warn" });
+    warnings.push({ location, reason: "has no identifiable outcome (no number, %, scope marker, delivered artifact, or consequence clause), could be stronger", severity: "warn" });
     outcomeWarnings.push({ company, bulletIndex, text });
   }
 }
@@ -135,7 +135,7 @@ export function runFormatGate(content: ResumeContent): FormatGateResult {
   for (const part of content.contactLine.split("|")) {
     for (const { char, label } of FORBIDDEN_CHARS) {
       if (char === "|") continue;
-      if (part.includes(char)) hardFailures.push({ location: "contact line", reason: `contains a ${label} ("${char}") — not allowed in the exported document`, severity: "hard" });
+      if (part.includes(char)) hardFailures.push({ location: "contact line", reason: `contains a ${label} ("${char}"), not allowed in the exported document`, severity: "hard" });
     }
   }
   if (content.summary) checkForbiddenChars(content.summary, "summary", hardFailures);
