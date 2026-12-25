@@ -263,3 +263,7 @@ Expect `{"ok":true,"started":true}`; when it ends, the log has "daily run finish
 2. Open a Greenhouse job on the wall, Application form, Prepare the form, check, Approve, Open the form, Fill it in.
 3. Look at: the resume showing as attached, the phone country, every drop-down, and the list of what is left. Then submit or close the page; closing sends no application.
 For Ashby: download the extension again (version 1.1), replace the folder and press Reload in chrome://extensions. Open an Ashby job from the wall, Application form, Open the form, Prepare my answers. Ashby saves answers with the company as they are filled in.
+
+## P12 Gmail
+1. Today, an "Email to ..." draft, Open in Gmail: Gmail opens with address, subject and words filled in.
+2. Settings, Your Gmail: make an app password, connect, then Save to my Gmail drafts with the resume attached, and look in Drafts.

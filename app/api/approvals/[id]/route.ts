@@ -71,7 +71,7 @@ export async function POST(
     );
   }
 
-  return NextResponse.json({ ok: true, status: "consumed", executed: true });
+  return NextResponse.json({ ok: true, status: "consumed", executed: true, ...(execResult.ok && execResult.detail.channel === "gmail_draft" ? { note: "It is in your Gmail drafts. Read it there and press Send." } : {}) });
 }
 
 // Feedback for the playbook reflector. Recorded once, on the first resolution

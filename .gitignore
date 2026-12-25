@@ -22,3 +22,9 @@ config/profile.yml
 config/target-roles.yml
 persona/
 e2e-report.md
+
+# The key that locks saved Gmail app passwords (lib/server/services/gmail-service.ts), and local databases
+.mail-key
+*.db
+*.db-shm
+*.db-wal

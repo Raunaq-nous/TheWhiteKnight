@@ -317,7 +317,7 @@ Status: DONE in code. The first run with the real AI is a server check.
 - The four old type errors are fixed; `tsc --noEmit` is now clean and the build enforces it.
 
 ## P12 Applying (step 3 of 4)
-Status: parts 1 and 2 DONE and part 3 DONE for Greenhouse (approved 2026-12-24). Ashby DONE the same day. Next: Lever, then Gmail. Measured 2026-12-24 on live boards: 198 matching jobs in India, UAE, Singapore and London, all on three systems: Ashby 120, Greenhouse 69, Lever 9 (only boards the app can read are counted). 40 Greenhouse forms had 640 questions: about half short text, a third multiple choice, 5% essays.
+Status: parts 1 and 2 DONE and part 3 DONE for Greenhouse (approved 2026-12-24). Ashby DONE the same day. Gmail DONE 2026-12-25. Next: Lever. Measured 2026-12-24 on live boards: 198 matching jobs in India, UAE, Singapore and London, all on three systems: Ashby 120, Greenhouse 69, Lever 9 (only boards the app can read are counted). 40 Greenhouse forms had 640 questions: about half short text, a third multiple choice, 5% essays.
 
 1. Answer sheet. One page per person with the facts forms ask for (work permission per country, notice, pay, relocation, links), typed once by the person. Never guessed; no demographic or legal answer is ever suggested by AI.
 2. Application kit per job. Greenhouse questions are read in advance (public API); each is answered from the sheet, or drafted from the profile for essays, or marked "you answer this". The resume PDF is attached to the kit. The person approves the kit once. An "AI policy" question is shown to the person, never answered for them; a company that asks for no AI help gets no AI drafts.
@@ -339,3 +339,11 @@ Built for Ashby:
 - "The country you currently reside in" is answered for where the person lives, not where the job is.
 - Checked on six live forms, sending blocked: 42 of 42 approved answers right (ElevenLabs takes only a country, so it gets "India"). Eight Greenhouse forms again: 79 of 79. The resume upload finishing is still a server check; a failed upload is now reported, never counted.
 - Invites have their own page: People, Invite someone (owner only).
+
+Built for Gmail:
+- Two ways, neither sends: "Open in Gmail" opens the person's own Gmail with the message filled in and needs no connection; "Save to my Gmail drafts" uses an app password (Settings, Your Gmail) and can attach the checked resume. `lib/server/services/gmail-service.ts` can add a draft and nothing else: no sending, no reading (tested). Not Google sign-in: that needs a Google Cloud project per installation.
+- The app password is encrypted with a key kept in `.mail-key` beside the database (mode 600), never returned by any route and in no export. Back up the database without that file. Moving to another server without it means connecting again.
+- Each message passes the confidentiality gate, is written down, and at most 10 new people a day are taken. "I have sent it" sets a reminder for five days later.
+- An approved email becomes a Gmail draft when no sending service (Resend) is set up. Before this it failed.
+- Found and fixed: the approval screen never showed the message being approved; follow-up drafts could be approved but led nowhere; emails staged from the inbox went out with the subject "Hi" and "Subject: ..." in the body.
+- Checked against a stand-in mail server, not real Gmail: connecting a real account is a server check.

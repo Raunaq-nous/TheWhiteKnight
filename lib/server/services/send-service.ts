@@ -1,10 +1,12 @@
 import "server-only";
 import { buildEmailChannel } from "../channels/email-channel";
 import { settingsRepo } from "../repositories/settings-repo";
+import { gmailStatus, prepareMail } from "./gmail-service";
 import { applicationRepo } from "../repositories/application-repo";
 
 export type SendResult =
   | { channel: "email"; messageId: string; sentAt: string }
+  | { channel: "gmail_draft"; to: string; subject: string; savedAt: string }
   | { channel: "linkedin_manual"; draft: string; stagedAt: string };
 
 /**
@@ -26,6 +28,12 @@ export async function executeSend(
 ): Promise<SendResult> {
   if (channel === "email") {
     const settings = settingsRepo.getIntegrationSettings(userEmail);
+    // With no sending service but Gmail connected, an approved email becomes a draft there; the person sends it.
+    if (!settings.resendApiKey && gmailStatus(userEmail).connected) {
+      const to = String(payload.to ?? ""), subject = String(payload.subject ?? "");
+      await prepareMail(userEmail, { to, subject, text: String(payload.text ?? ""), appId: applicationId || undefined, how: "draft" });
+      return { channel: "gmail_draft", to, subject, savedAt: new Date().toISOString() };
+    }
     if (!settings.resendApiKey) {
       throw new Error("Resend API key not configured; cannot send email");
     }

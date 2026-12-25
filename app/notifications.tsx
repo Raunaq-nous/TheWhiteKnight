@@ -8,12 +8,15 @@ import {
   dismissNotification,
   updateNotification,
   markSent,
+  scheduleFollowUp,
   Notification,
 } from "../lib/notifications";
 import { getIntegrationSettings } from "../lib/integration-settings";
 import { markContacted } from "../lib/contacts-store";
 import { getApplication } from "../lib/store";
 import { showToast } from "../lib/toast";
+import { splitDraft } from "../lib/mail-message";
+import { MailButtons } from "./mail-buttons";
 
 const TYPE_LABELS: Record<string, string> = {
   pending_dm: "DM",
@@ -74,6 +77,15 @@ export function NotificationBell() {
 
   const dismiss = (id: string) => { dismissNotification(id); refresh(); };
 
+  const appOf = (n: Notification) => (n.applicationSlug ? getApplication(n.applicationSlug) : undefined);
+  // The person sent it from their own Gmail: note it, and remind them in five days.
+  const sentByHand = (n: Notification) => {
+    markSent(n.id);
+    if (n.contactId) markContacted(n.contactId);
+    if (n.applicationSlug && n.company && n.role) scheduleFollowUp(n.applicationSlug, n.company, n.role, 5);
+    refresh();
+  };
+
   const startEdit = (n: Notification) => {
     setEditingId(n.id);
     setEditText(n.generatedContent ?? "");
@@ -117,6 +129,11 @@ export function NotificationBell() {
       setStatusMsg({ id: n.id, text: "No recipient email on this contact.", kind: "err" });
       return;
     }
+    const mail = splitDraft(n.generatedContent, n.generatedSubject);
+    if (!mail.subject) {
+      setStatusMsg({ id: n.id, text: "Give it a subject first: press Edit and start with \"Subject: ...\".", kind: "err" });
+      return;
+    }
     setSendingId(n.id);
     try {
       const application = n.applicationSlug ? getApplication(n.applicationSlug) : undefined;
@@ -129,9 +146,9 @@ export function NotificationBell() {
           payload: {
             channel: "email",
             to: n.contactEmail,
-            subject: n.generatedSubject || "Hi",
-            html: textToHtml(n.generatedContent),
-            text: n.generatedContent,
+            subject: mail.subject,
+            html: textToHtml(mail.text),
+            text: mail.text,
           },
         }),
       });
@@ -163,7 +180,7 @@ export function NotificationBell() {
               <h2>Inbox{count > 0 ? `, ${count} waiting` : ""}</h2>
               <button onClick={() => setOpen(false)} className="btn small" autoFocus>Close</button>
             </div>
-            <p className="fine">Drafts and reminders wait here. An email goes out only after you approve it.</p>
+            <p className="fine">Drafts and reminders wait here. Nothing goes out by itself: you send each one.</p>
 
             {notifs.length === 0 ? (
               <div className="wallpaper empty"><img src="/wall/rope.webp" alt="" /><h3>Nothing is waiting</h3></div>
@@ -181,6 +198,7 @@ export function NotificationBell() {
                   {n.generatedContent && !editing && <pre className="well scroll" style={{ maxHeight: 220 }}>{n.generatedContent}</pre>}
                   {editing && <textarea value={editText} onChange={e => setEditText(e.target.value)} rows={10} aria-label="Edit the draft" />}
                   {status && <p role="status" className={status.kind === "ok" ? "is-good" : "is-bad"}>{status.text}</p>}
+                  {isEmail && n.generatedContent && !editing && <MailButtons to={n.contactEmail} draft={n.generatedContent} appId={appOf(n)?.id} hasResume={!!appOf(n)?.resumeContent} onSent={() => sentByHand(n)} />}
                   <div className="line">
                     {editing ? (
                       <>
@@ -190,9 +208,8 @@ export function NotificationBell() {
                     ) : (
                       <>
                         {isLinkedIn && n.generatedContent && <button onClick={() => copyAndOpenLinkedIn(n)} className="btn small main">Copy and open LinkedIn</button>}
-                        {isEmail && n.generatedContent && <button onClick={() => stageEmailForApproval(n)} disabled={sendingId === n.id} className="btn small main">{sendingId === n.id ? "Moving..." : "Send for approval"}</button>}
+                        {isEmail && n.generatedContent && getIntegrationSettings().resendApiKey && <button onClick={() => stageEmailForApproval(n)} disabled={sendingId === n.id} className="btn small">{sendingId === n.id ? "Moving..." : "Send for approval"}</button>}
                         {n.generatedContent && <button onClick={() => startEdit(n)} className="btn small">Edit</button>}
-                        {isEmail && n.contactEmail && <a href={`mailto:${n.contactEmail}?subject=Hi&body=${encodeURIComponent(n.generatedContent ?? "")}`} className="btn small">Mail app</a>}
                         {n.applicationSlug && <Link href={`/application/?slug=${n.applicationSlug}`} onClick={() => setOpen(false)} className="btn small">Open the job</Link>}
                         <button onClick={() => dismiss(n.id)} className="btn small">Done</button>
                       </>

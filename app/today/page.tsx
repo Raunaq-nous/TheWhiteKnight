@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Header, Footer, Hold, ScoreBar, shapeOf } from "../components";
+import { MailButtons } from "../mail-buttons";
+import { scheduleFollowUp } from "../../lib/notifications";
 import { updateApplication } from "../../lib/store";
 import { jobSitesFor } from "../../lib/job-sites";
 import { getProfile } from "../../lib/profile";
@@ -83,6 +85,7 @@ export default function TodayPage() {
                   {d.toCheck.length > 0 && <div className="say bad"><b>Fix before sending</b><ul className="dots">{d.toCheck.map(x => <li key={x}>{x}</li>)}</ul></div>}
                   <div className="line"><button className="btn small main" onClick={() => copy(`${p.id}${i}`, d.text)}>{copied === `${p.id}${i}` ? "Copied" : "Copy"}</button>
                     {d.to.linkedinUrl && <a className="btn small" href={d.to.linkedinUrl} target="_blank" rel="noopener noreferrer">Their profile</a>}{d.to.email && <small>{d.to.email}</small>}</div>
+                  {d.kind === "outreach-hm" && <MailButtons to={d.to.email} draft={d.text} appId={p.id} hasResume={p.hasResume} onSent={() => scheduleFollowUp(p.slug, p.company, p.role, 5)} />}
                 </div>
               </details>
             ))}

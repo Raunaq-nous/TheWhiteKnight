@@ -4,6 +4,8 @@ import type { ArtifactEvaluation } from "../../lib/evaluation";
 
 import { useEffect, useState, useCallback } from "react";
 import { Header, Footer } from "../components";
+import { MailButtons } from "../mail-buttons";
+import { getApplications } from "../../lib/store";
 
 type ApprovalItem = {
   id: string;
@@ -27,10 +29,18 @@ function summaryFor(item: ApprovalItem): string | null {
     const score = typeof p.score === "number" ? p.score.toFixed(1) : p.score;
     return `Auto-staged: ${p.company ?? "Unknown"} — ${p.role ?? "Unknown role"} (score ${score}, ${p.recommendation})`;
   }
+  if (item.action.kind === "recordSend" && p?.channel === "email") return `Email to ${p.to ?? "someone"}`;
   if (item.action.kind === "follow_up_draft" && p) {
     return `Follow-up draft ready${p.note ? `: ${p.note}` : ""}`;
   }
   return null;
+}
+
+/** The words this approval is about. What is approved is always shown in full. */
+function messageOf(item: ApprovalItem): { subject?: string; text: string } | null {
+  const p = item.action.payload ?? {}, d = p.draft as { text?: unknown; content?: unknown } | string | undefined;
+  const text = [p.text, typeof d === "string" ? d : d?.text ?? d?.content, p.coverLetter, p.message, p.content].find(x => typeof x === "string" && x.trim());
+  return text ? { subject: typeof p.subject === "string" ? p.subject : undefined, text: text as string } : null;
 }
 
 function ApprovalCard({
@@ -52,31 +62,28 @@ function ApprovalCard({
     }
   };
 
+  const message = messageOf(item), job = getApplications().find(a => a.id === item.action.applicationId);
   const isPending = item.status === "pending" && !item.expired;
 
   return (
     <div
-      className="card"
-      style={{
-        opacity: item.expired ? 0.5 : 1,
-        borderLeft: `3px solid ${item.status === "approved" ? "var(--success)" : item.status === "rejected" ? "var(--error, #e55)" : "var(--accent)"}`,
-      }}
+      className={`panel${item.expired ? " off" : ""}`}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
         <div>
-          <div className="card-company" style={{ marginBottom: 2 }}>
+          <h3 style={{ marginBottom: 6 }}>
             {summaryFor(item) ?? item.action.kind}
-          </div>
+          </h3>
           {item.action.applicationId && (
             <div className="card-role" style={{ fontSize: "0.9rem" }}>
-              App: {item.action.applicationId}
+              {job ? `${job.role}, ${job.company}` : "A job no longer on your wall"}
             </div>
           )}
           {/* The independent review of a staged draft, so a FAIL is seen before approving. */}
           <EvaluationPanel evaluation={item.action.payload?.evaluation as ArtifactEvaluation | null | undefined} compact />
-          <div className="card-meta" style={{ marginTop: 4 }}>
+          <div className="line" style={{ marginTop: 4 }}>
             <span className="label">
-              {item.expired ? "EXPIRED" : item.status.toUpperCase()}
+              {item.expired ? "Expired" : item.status === "pending" ? "Waiting for you" : item.status}
             </span>
             <span style={{ color: "var(--text-tertiary)", fontSize: "0.9rem" }}>
               {fmt(item.createdAt)}
@@ -109,6 +116,8 @@ function ApprovalCard({
           </div>
         )}
       </div>
+      {message && <div className="well stack tight" style={{ marginTop: 12 }}>{message.subject && <b>{message.subject}</b>}<pre>{message.text}</pre></div>}
+      {isPending && message && item.action.kind === "follow_up_draft" && <div style={{ marginTop: 12 }}><MailButtons draft={message.text} appId={item.action.applicationId} hasResume={!!job?.resumeContent} onSent={() => void decide("approve")} /></div>}
       {isPending && (
         <input
           className="input"
@@ -128,6 +137,7 @@ export default function ApprovalsPage() {
   const [items, setItems] = useState<ApprovalItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -157,6 +167,8 @@ export default function ApprovalsPage() {
       alert(data.error ?? `Request failed (${res.status})`);
       return;
     }
+    const done = await res.json().catch(() => ({})) as { note?: string };
+    setNote(done.note ?? "");
     await load();
   };
 
@@ -164,6 +176,7 @@ export default function ApprovalsPage() {
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
       <Header />
       <main className="page">
+        {note && <p className="say good" role="status" style={{ marginBottom: 18 }}>{note}</p>}
         <div className="section-header">
           <span className="section-title">Pending approvals</span>
           <button className="btn" style={{ fontSize: "0.9rem" }} onClick={load}>

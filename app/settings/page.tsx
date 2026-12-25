@@ -1,6 +1,7 @@
 "use client";
 
 import { AccountBox } from "../account-box";
+import { GmailBox } from "../gmail-box";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Header, Footer } from "../components";
@@ -292,6 +293,8 @@ export default function SettingsPage() {
         <section className="panel pad stack"><h2>Which model does what?</h2><ModelGatewaySettings /></section></>}
 
         <AccountBox />
+
+        <GmailBox />
 
         {isAdmin ? advanced : <details className="panel"><summary>Extra services and scans. You do not need any of these.</summary><div className="stack" style={{ marginTop: 18 }}>{advanced}</div></details>}
 
