@@ -46,7 +46,10 @@ export const applicationRepo: ApplicationRepository = {
     if (!existing) return;
     // The day it was sent: company limits and response rates are counted from it.
     const sent = (changes.status === "applied" || changes.status === "interview" || changes.status === "offer") && !existing.appliedAt && !changes.appliedAt;
-    applicationRepo.save(userEmail, { ...existing, ...changes, ...(sent ? { appliedAt: new Date().toISOString() } : {}) });
+    // Moved back to before applying: it was marked by mistake, so it must not use up a company's limit.
+    const undone = (changes.status === "sourced" || changes.status === "reviewed") && existing.appliedAt;
+    const at = new Date().toISOString(), moved = changes.status && changes.status !== existing.status;
+    applicationRepo.save(userEmail, { ...existing, ...changes, ...(sent ? { appliedAt: at } : undone ? { appliedAt: undefined } : {}), ...(moved ? { history: [...(existing.history ?? []), { status: changes.status!, at }].slice(-50) } : {}) });
   },
 
   delete(userEmail, id) {

@@ -1,157 +1,72 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Header, Footer } from "../components";
-import { getApplications, Application } from "../../lib/store";
-import { computeResponseAnalytics, StatusCounts } from "../../lib/analytics";
-import { computeSourceConversion, rankSources } from "../../lib/source-analytics";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Header, Footer, Hold } from "../components";
+import { ENOUGH, JOB_WAIT_DAYS, type Comparison, type Results } from "../../lib/results";
 
-const STATUS_LABELS: Record<keyof StatusCounts, string> = {
-  sourced: "Sourced",
-  reviewed: "Reviewed",
-  applied: "Applied",
-  interview: "Interview",
-  offer: "Offer",
-  rejected: "Rejected",
-};
+const CHANNEL = { email: "email", linkedin: "LinkedIn message", referral: "referral request", ceo: "email", "follow-up": "follow-up" } as const;
+const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
-function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+export default function ResultsPage() {
+  const [r, setR] = useState<Results | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const load = async (key = "", body?: object) => {
+    setBusy(key); setError("");
+    try {
+      const res = await fetch("/api/results", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined), d = await res.json();
+      if (!res.ok) throw new Error(d.error ?? "Could not load your results");
+      setR(d);
+    } catch (e) { setError((e as Error).message); } finally { setBusy(""); }
+  };
+  useEffect(() => { void load(); }, []);
+
+  const all = r ? [...r.jobs, ...r.messages] : [], found = all.filter(c => c.finding);
   return (
-    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 20, flex: "1 1 200px" }}>
-      <div className="label" style={{ marginBottom: 8 }}>{label}</div>
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: "1.75rem", fontWeight: 700 }}>{value}</div>
-      {sub && <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", marginTop: 4 }}>{sub}</div>}
-    </div>
-  );
-}
-
-function correlationLabel(r: number | null): string {
-  if (r === null) return "Not enough data yet";
-  const abs = Math.abs(r);
-  const strength = abs >= 0.7 ? "Strong" : abs >= 0.4 ? "Moderate" : abs >= 0.2 ? "Weak" : "Negligible";
-  const direction = r >= 0 ? "positive" : "negative";
-  return `${strength} ${direction} (r = ${r.toFixed(2)})`;
-}
-
-export default function AnalyticsPage() {
-  const [apps, setApps] = useState<Application[]>([]);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setApps(getApplications());
-    setMounted(true);
-    const handler = () => setApps(getApplications());
-    window.addEventListener("careeros-data-change", handler);
-    return () => window.removeEventListener("careeros-data-change", handler);
-  }, []);
-
-  const analytics = computeResponseAnalytics(apps);
-  const maxStatusCount = Math.max(1, ...Object.values(analytics.statusCounts));
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <>
       <Header />
-      <main className="page">
-        <div className="section-header">
-          <span className="section-title">Response analytics</span>
-          <span className="label">{analytics.total} APPLICATION{analytics.total === 1 ? "" : "S"} TOTAL</span>
-        </div>
+      <main className="page stack">
+        {error && <p className="say bad" role="alert">{error}</p>}
 
-        {!mounted ? null : analytics.total === 0 ? (
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 48, textAlign: "center", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", fontSize: "1rem" }}>
-            NO APPLICATIONS YET — analytics will appear here once you've sourced and applied to a few roles.
-          </div>
+        {!!r?.ask.length && <section className="panel pad on stack">
+          <div><h2>Any news?</h2><p className="fine" style={{ marginTop: 8 }}>The app does not read your mail, so it asks. Everything below depends on these answers.</p></div>
+          <ul className="rows">{r.ask.map(a => {
+            const key = a.kind === "job" ? a.appId : a.id, press = (label: string, news: string, main = false) => <button key={news} className={`btn small${main ? " main" : ""}`} disabled={!!busy} onClick={() => load(key, a.kind === "job" ? { action: "job", appId: a.appId, news } : { action: "message", appId: a.appId, id: a.id, news })}>{label}</button>;
+            return <li key={key}><div className="grow stack tight">
+              {a.kind === "job" ? <p><b><Link href={`/application/?slug=${encodeURIComponent(a.slug)}`}>{a.role}, {a.company}</Link></b><br /><small>You applied on {day(a.at)}</small></p> : <p><b>Your {CHANNEL[a.channel]} to {a.to} at {a.company}</b><br /><small>{day(a.at)}</small></p>}
+              <div className="line">{a.kind === "job" ? [press("They want to talk", "talk", true), press("They said no", "no"), press("Nothing yet", "waiting")] : [press("They answered", "yes", true), press("Nothing yet", "waiting"), press("No answer, give up", "no"), press("I never sent it", "unsent")]}</div>
+            </div></li>;
+          })}</ul>
+        </section>}
+
+        {r && (r.funnel.sent === 0 ? (
+          <div className="wallpaper empty"><img src="/wall/glasses.webp" alt="" /><div><h3>Nothing to measure yet</h3><p>Once you mark a job as applied, it counts here. After {ENOUGH} or more finished on each side, this page starts comparing what works.</p></div></div>
         ) : (
-          <>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 16, marginBottom: 24 }}>
-              <StatCard
-                label="Reply rate"
-                value={analytics.replyRate.rate === null ? "—" : `${Math.round(analytics.replyRate.rate * 100)}%`}
-                sub={analytics.replyRate.sentTotal === 0
-                  ? "No applications sent yet"
-                  : `${analytics.replyRate.responded} of ${analytics.replyRate.sentTotal} sent applications got a response`}
-              />
-              <StatCard
-                label="AVG. TIME TO RESPONSE"
-                value={analytics.avgTimeToResponseDays === null ? "—" : `${analytics.avgTimeToResponseDays.toFixed(1)}d`}
-                sub={analytics.avgTimeToResponseDays === null ? "No responses recorded yet" : "Days from capture to last status change (proxy — see note below)"}
-              />
-              <StatCard
-                label="SCORE ↔ RESPONSE CORRELATION"
-                value={analytics.scoreCorrelation === null ? "—" : analytics.scoreCorrelation.toFixed(2)}
-                sub={correlationLabel(analytics.scoreCorrelation)}
-              />
-            </div>
+          <section className="panel pad stack">
+            <dl className="facts">{([["Applied", r.funnel.sent], ["Talks", r.funnel.talks], ["Offers", r.funnel.offers], ["Said no", r.funnel.no], ["Still waiting", r.funnel.waiting], ["No answer", r.funnel.silent]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            <p className="fine">Only jobs you applied to. &quot;No answer&quot; means {JOB_WAIT_DAYS} days or more without news.{r.daysToTalk !== null ? ` When a company does want to talk, it usually takes about ${r.daysToTalk} day${r.daysToTalk === 1 ? "" : "s"}.` : ""}</p>
+            <p>In the last 7 days: {r.week.sent} applied, {r.week.messages} message{r.week.messages === 1 ? "" : "s"} sent, {r.week.talks} new talk{r.week.talks === 1 ? "" : "s"}.{r.messageCount.sent > 0 ? ` In all, ${r.messageCount.replies} of ${r.messageCount.sent} messages got an answer.` : ""}</p>
+          </section>))}
 
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 24 }}>
-              <div className="label" style={{ marginBottom: 16 }}>Applications by status</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {(Object.keys(STATUS_LABELS) as (keyof StatusCounts)[]).map(status => {
-                  const count = analytics.statusCounts[status];
-                  const pct = Math.round((count / maxStatusCount) * 100);
-                  return (
-                    <div key={status} style={{ display: "grid", gridTemplateColumns: "110px 1fr 40px", gap: 12, alignItems: "center" }}>
-                      <span style={{ fontSize: "0.9rem", fontFamily: "var(--font-mono)" }}>{STATUS_LABELS[status]}</span>
-                      <div style={{ background: "var(--bg-primary)", borderRadius: 4, overflow: "hidden", height: 18 }}>
-                        <div style={{ width: `${pct}%`, height: "100%", background: "var(--accent)", minWidth: count > 0 ? 4 : 0 }} />
-                      </div>
-                      <span style={{ fontSize: "0.9rem", fontFamily: "var(--font-mono)", textAlign: "right" }}>{count}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+        {found.length > 0 && <section className="panel pad stack"><h2>What the numbers say</h2>{found.map(c => <div key={c.id} className="grip"><Hold paint="mint" shape={2} /><div><h3>{c.question}</h3><p>{c.finding}</p></div></div>)}<p className="fine">Shown only when luck is an unlikely reason: it would fill this box about 3 times in 100. It is still a pattern, not proof of the cause.</p></section>}
 
-            <SourceConversionTable apps={apps} />
-
-            <p style={{ fontSize: "0.9rem", color: "var(--text-tertiary)", lineHeight: 1.5, maxWidth: 640 }}>
-              "Responded" means status is Interview, Offer, or Rejected (a rejection is still a
-              response — silence is the only non-response). There is no separate inbound-reply
-              channel in this app, so these are proxies over the pipeline data you already have,
-              not a literal reply webhook. Time-to-response uses when the application record was
-              last updated, which can include non-status edits.
-            </p>
-          </>
-        )}
+        {r && (r.funnel.sent > 0 || r.messageCount.sent > 0) && <section className="stack"><h2>Every comparison</h2>
+          <div className="two" style={{ alignItems: "start" }}>{all.filter(c => c.rows.length).map(c => <Card key={c.id} c={c} good={r.messages.includes(c) ? "answered" : "talks"} />)}</div></section>}
       </main>
       <Footer />
-    </div>
+    </>
   );
 }
 
-// Attribution: response and interview rates by the source each job came
-// from, over applications that were actually sent (applied or later). Scans
-// order sources by these rates once a source has enough applications;
-// until then company-direct postings lead (docs/CAREER-TRACKS.md Part 1).
-function SourceConversionTable({ apps }: { apps: Application[] }) {
-  const stats = computeSourceConversion(apps);
-  const order = rankSources(stats, stats.map(s => s.source));
-  const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%`);
-  const cell: React.CSSProperties = { fontSize: "0.9rem", fontFamily: "var(--font-mono)", padding: "6px 8px", borderBottom: "1px solid var(--border)" };
+function Card({ c, good }: { c: Comparison; good: string }) {
   return (
-    <div data-testid="source-conversion" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 24, marginBottom: 24 }}>
-      <div className="label" style={{ marginBottom: 16 }}>Response and interview rates by source</div>
-      {stats.length === 0 ? (
-        <div style={{ fontSize: "0.9rem", color: "var(--text-tertiary)" }}>No applications yet.</div>
-      ) : (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr>{["Scan order", "Source", "Jobs", "Applied", "Response rate", "Interview rate"].map(h => <th key={h} style={{ ...cell, textAlign: "left", color: "var(--text-tertiary)" }}>{h}</th>)}</tr>
-          </thead>
-          <tbody>
-            {[...stats].sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source)).map(s => (
-              <tr key={s.source}>
-                <td style={cell}>{order.indexOf(s.source) + 1}</td>
-                <td style={cell}>{s.label}</td>
-                <td style={cell}>{s.total}</td>
-                <td style={cell}>{s.applied}</td>
-                <td style={cell}>{pct(s.responseRate)}</td>
-                <td style={cell}>{pct(s.interviewRate)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
+    <section className="panel stack tight">
+      <h3>{c.question}</h3>
+      <p className={c.finding ? "is-good" : "fine"}>{c.finding ? "A clear difference" : c.need}</p>
+      <ul className="stack tight">{c.rows.map(r => (
+        <li key={r.value}><div className="line apart"><span>{r.value}</span><small>{r.done ? `${r.good} of ${r.done} ${good}` : "none finished"}{r.sent > r.done ? `, ${r.sent - r.done} waiting` : ""}</small></div>
+          <span className="fit" aria-hidden="true" style={{ width: "100%" }}><i style={{ "--w": `${r.done ? (r.good / r.done) * 100 : 0}%`, width: "100%" } as React.CSSProperties} /></span></li>))}</ul>
+    </section>
   );
 }

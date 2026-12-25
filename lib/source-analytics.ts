@@ -4,7 +4,7 @@
 // defaulting to company-direct first until there is enough data. Pure.
 
 import type { Application } from "./store";
-import { hasResponded } from "./analytics";
+import { gotTalk, wasSent } from "./results";
 import { SOURCE_META, CATEGORY_PRIORITY, type JobSource } from "./job-sources";
 
 export const MIN_SAMPLE_FOR_RANKING = 5;
@@ -20,8 +20,6 @@ export type SourceConversion = {
   interviewRate: number | null;
 };
 
-const reachedApplied = (a: Application) => a.status !== "sourced" && a.status !== "reviewed";
-const reachedInterview = (a: Application) => a.status === "interview" || a.status === "offer" || (a.interviews?.length ?? 0) > 0;
 
 export function sourceOf(a: Pick<Application, "source">): string {
   return a.source ?? "manual";
@@ -34,9 +32,9 @@ export function computeSourceConversion(apps: Application[]): SourceConversion[]
     by.set(s, [...(by.get(s) ?? []), a]);
   }
   return [...by].map(([source, list]) => {
-    const applied = list.filter(reachedApplied);
-    const responded = applied.filter(hasResponded).length;
-    const interviewed = applied.filter(reachedInterview).length;
+    const applied = list.filter(wasSent);
+    const responded = applied.filter(a => a.status === "rejected" || gotTalk(a)).length;
+    const interviewed = applied.filter(gotTalk).length;
     return {
       source,
       label: SOURCE_META[source as JobSource]?.label ?? source,

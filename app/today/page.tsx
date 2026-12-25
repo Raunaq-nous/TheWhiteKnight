@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Header, Footer, Hold, ScoreBar, shapeOf } from "../components";
 import { MailButtons } from "../mail-buttons";
+import { noteSent } from "../../lib/results-client";
 import { scheduleFollowUp } from "../../lib/notifications";
 import { updateApplication } from "../../lib/store";
 import { jobSitesFor } from "../../lib/job-sites";
@@ -19,6 +20,7 @@ export default function TodayPage() {
   const [v, setV] = useState<View | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
+  const [sentIds, setSentIds] = useState<Set<string>>(new Set());
   const [set, setSet] = useState<DailySettings | null>(null);
 
   const load = useCallback(async (init?: RequestInit) => {
@@ -85,7 +87,8 @@ export default function TodayPage() {
                   {d.toCheck.length > 0 && <div className="say bad"><b>Fix before sending</b><ul className="dots">{d.toCheck.map(x => <li key={x}>{x}</li>)}</ul></div>}
                   <div className="line"><button className="btn small main" onClick={() => copy(`${p.id}${i}`, d.text)}>{copied === `${p.id}${i}` ? "Copied" : "Copy"}</button>
                     {d.to.linkedinUrl && <a className="btn small" href={d.to.linkedinUrl} target="_blank" rel="noopener noreferrer">Their profile</a>}{d.to.email && <small>{d.to.email}</small>}</div>
-                  {d.kind === "outreach-hm" && <MailButtons to={d.to.email} draft={d.text} appId={p.id} hasResume={p.hasResume} onSent={() => scheduleFollowUp(p.slug, p.company, p.role, 5)} />}
+                  {d.kind === "outreach-hm" && <MailButtons to={d.to.email} draft={d.text} appId={p.id} hasResume={p.hasResume} onSent={() => { void noteSent(p.id, "email", d.to.name, d.to.title); scheduleFollowUp(p.slug, p.company, p.role, 5); }} />}
+                  {d.kind !== "outreach-hm" && <p><button className="btn small" disabled={sentIds.has(`${p.id}${i}`)} onClick={async () => { if (await noteSent(p.id, d.kind === "referral-dm" ? "referral" : "linkedin", d.to.name, d.to.title)) setSentIds(s => new Set(s).add(`${p.id}${i}`)); }}>{sentIds.has(`${p.id}${i}`) ? "Noted" : "I have sent it"}</button></p>}
                 </div>
               </details>
             ))}

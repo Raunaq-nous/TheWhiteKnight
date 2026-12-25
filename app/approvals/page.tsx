@@ -5,6 +5,7 @@ import type { ArtifactEvaluation } from "../../lib/evaluation";
 import { useEffect, useState, useCallback } from "react";
 import { Header, Footer } from "../components";
 import { MailButtons } from "../mail-buttons";
+import { noteSent } from "../../lib/results-client";
 import { getApplications } from "../../lib/store";
 
 type ApprovalItem = {
@@ -117,7 +118,7 @@ function ApprovalCard({
         )}
       </div>
       {message && <div className="well stack tight" style={{ marginTop: 12 }}>{message.subject && <b>{message.subject}</b>}<pre>{message.text}</pre></div>}
-      {isPending && message && item.action.kind === "follow_up_draft" && <div style={{ marginTop: 12 }}><MailButtons draft={message.text} appId={item.action.applicationId} hasResume={!!job?.resumeContent} onSent={() => void decide("approve")} /></div>}
+      {isPending && message && item.action.kind === "follow_up_draft" && <div style={{ marginTop: 12 }}><MailButtons draft={message.text} appId={item.action.applicationId} hasResume={!!job?.resumeContent} onSent={() => { void noteSent(item.action.applicationId, "follow-up", job?.company); void decide("approve"); }} /></div>}
       {isPending && (
         <input
           className="input"

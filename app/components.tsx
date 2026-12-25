@@ -97,7 +97,7 @@ const PLACES: Place[] = [
       { href: "/today/", tab: "Today", head: "What is worth climbing today?", about: "The few best jobs from this morning's search, with a resume and messages ready for you to check.", thing: "lamp" },
       { href: "/applications/", tab: "As a list", head: "Every job, best fit first", about: "All the jobs you have saved, in one list.", thing: "climber" },
       { href: "/approvals/", tab: "To approve", head: "What needs your yes?", about: "Nothing goes out until you approve it here.", thing: "rope" },
-      { href: "/analytics/", tab: "How it is going", head: "What is working?", about: "Where your jobs come from, and which ones get an answer.", thing: "glasses" },
+      { href: "/analytics/", tab: "How it is going", head: "What is working?", about: "Which jobs, resumes and messages lead to a conversation.", thing: "glasses" },
     ],
   },
   {

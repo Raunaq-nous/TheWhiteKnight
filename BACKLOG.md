@@ -347,3 +347,11 @@ Built for Gmail:
 - An approved email becomes a Gmail draft when no sending service (Resend) is set up. Before this it failed.
 - Found and fixed: the approval screen never showed the message being approved; follow-up drafts could be approved but led nowhere; emails staged from the inbox went out with the subject "Hi" and "Subject: ..." in the body.
 - Checked against a stand-in mail server, not real Gmail: connecting a real account is a server check.
+
+## P13 What is working (step 4 of 4)
+Status: DONE in code 2026-12-25. It needs real applications before it says much.
+
+- Kept from now on: every stage change with its date (`history`), every message the person says they sent with its answer (`outreach`). Older stage changes are read from the feedback log. The app reads no mail, so /analytics asks "Any news?" about jobs after 7 days and messages after 3, at most six at a time.
+- `lib/results.ts` counts only jobs really applied to, gives 14 days (messages 7) before calling it silence, and compares: with or without a message, fit score, source, daily list, resume kind, speed, message kind, problem research. A finding needs 8 finished on each side and Fisher's exact test at 0.01, shared over the groups. In 700 simulated histories with no real effect the page showed one in 1 to 3 of 100; a real 30% against 6% was found about 2 times in 3 at 100 applications.
+- Fixed: archived jobs that were never applied to counted as "responses", also in how scans rank sources. `lib/analytics.ts` and its test were removed; `results.test.ts` covers the same ground under the corrected rule. Moving a job back before "applied" now frees the company's limit.
+

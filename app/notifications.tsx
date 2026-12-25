@@ -16,6 +16,8 @@ import { markContacted } from "../lib/contacts-store";
 import { getApplication } from "../lib/store";
 import { showToast } from "../lib/toast";
 import { splitDraft } from "../lib/mail-message";
+import { noteSent } from "../lib/results-client";
+import type { MessageKind } from "../lib/results";
 import { MailButtons } from "./mail-buttons";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -79,7 +81,10 @@ export function NotificationBell() {
 
   const appOf = (n: Notification) => (n.applicationSlug ? getApplication(n.applicationSlug) : undefined);
   // The person sent it from their own Gmail: note it, and remind them in five days.
+  const KIND_OF: Partial<Record<Notification["type"], MessageKind>> = { pending_outreach: "email", pending_ceo_email: "ceo", pending_dm: "linkedin", pending_referral_dm: "referral" };
+  const note = (n: Notification) => { const kind = KIND_OF[n.type]; if (kind) void noteSent(appOf(n)?.id, kind, n.contactName ?? n.contactEmail); };
   const sentByHand = (n: Notification) => {
+    note(n);
     markSent(n.id);
     if (n.contactId) markContacted(n.contactId);
     if (n.applicationSlug && n.company && n.role) scheduleFollowUp(n.applicationSlug, n.company, n.role, 5);
@@ -108,6 +113,7 @@ export function NotificationBell() {
         window.open("https://www.linkedin.com/feed/", "_blank");
       }
       markSent(n.id);
+      note(n);
       if (n.contactId) markContacted(n.contactId);
       setTimeout(() => { setStatusMsg(null); refresh(); }, 1500);
     } catch (e: any) {

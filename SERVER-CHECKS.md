@@ -267,3 +267,6 @@ For Ashby: download the extension again (version 1.1), replace the folder and pr
 ## P12 Gmail
 1. Today, an "Email to ..." draft, Open in Gmail: Gmail opens with address, subject and words filled in.
 2. Settings, Your Gmail: make an app password, connect, then Save to my Gmail drafts with the resume attached, and look in Drafts.
+
+## P13 What is working
+Open The wall, How it is going. The number applied should match the jobs you really applied to; archived ones you never applied to are not in it.

@@ -1,6 +1,7 @@
 import type { OutreachBrief } from "./outreach-brief";
 import type { PeopleSet } from "./people-set";
 import type { DailyPick } from "./daily-list";
+import type { SentMessage, StageChange } from "./results";
 import {
   getCache,
   wt_saveApplication,
@@ -83,6 +84,12 @@ export type Application = {
   updatedAt: string;
   /** When it was sent, stamped the first time the status becomes applied. */
   appliedAt?: string;
+  /** Every stage it has been moved to, with when (kept by the repository). */
+  history?: StageChange[];
+  /** Messages the person says they sent about it, and the answers they reported (lib/results.ts). */
+  outreach?: SentMessage[];
+  /** When they were last asked for news and had none. */
+  newsAskedAt?: string;
   /** Set when the daily list chose it, with its drafts (lib/daily-list.ts). */
   dailyPick?: DailyPick | null;
   days?: number;
