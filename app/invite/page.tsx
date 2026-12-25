@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Header, Footer } from "../components";
+import { MoneyBox, useMoney } from "./money";
 import { Waiting } from "./waiting";
 import { inviteLink } from "../../lib/invite";
 import { LOOKS, type Look } from "../../lib/look";
@@ -26,6 +27,7 @@ export default function InvitePage() {
   useEffect(() => { void refresh(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   const [people, setPeople] = useState<PersonRow[]>([]);
   const [limit, setLimit] = useState(0);
+  const [money, setMoney] = useMoney();
   const [reset, setReset] = useState<{ email: string; link: string } | null>(null);
   useEffect(() => { void fetch("/api/admin/people").then(r => (r.ok ? r.json() : null)).then(d => { if (d) { setPeople(d.people); setLimit(d.dailyLimitUsd); } }).catch(() => {}); }, []);
   const makeReset = async (email: string) => { const r = await fetch("/api/admin/people", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }).catch(() => null), d = await r?.json().catch(() => null); if (r?.ok) setReset({ email, link: `${window.location.origin}${d.path}` }); else setError("That did not work. Try again."); };
@@ -48,8 +50,9 @@ export default function InvitePage() {
               <div className="line"><button className="btn small main" onClick={() => copy(i.code, link(i.code))}>{copied === i.code ? "Copied" : "Copy the link"}</button><button className="btn small" onClick={() => copy(`${i.code}m`, message(i.code))}>{copied === `${i.code}m` ? "Copied" : "Copy a message with it"}</button><small>Not used yet. Made {new Date(i.createdAt).toLocaleDateString()}</small></div></div></li>))}</ul>
             : <p className="fine">No link is waiting to be used.</p>}
         </section>}
+        {money && <MoneyBox m={money} call={setMoney} />}
         {invites && <Waiting from={getProfile()?.name.split(" ")[0] ?? ""} />}
-        {people.length > 0 && <section className="panel pad"><h2>Who has joined</h2><p style={{ marginTop: 8 }}>Each may use ${limit.toFixed(2)} of AI a day. This page never shows what they write.</p><ul className="rows" style={{ marginTop: 18 }}>{people.map(p => <li key={p.email} style={{ flexWrap: "wrap" }}><div style={{ flex: "1 1 220px", minWidth: 0 }}><b style={{ overflowWrap: "anywhere" }}>{p.email}</b><br /><small>Joined {p.joined}. {p.ready ? "Setup done" : "Setup not finished"}. {p.lastSeen ? `Last signed in ${p.lastSeen}` : "Not signed in now"}. AI this month ${p.aiMonthUsd.toFixed(2)}</small>{reset?.email === p.email && <p style={{ overflowWrap: "anywhere", marginTop: 8 }}><code>{reset.link}</code><br /><small>Send it to them yourself. It works once, for two days.</small></p>}</div>{reset?.email === p.email ? <button className="btn small main" onClick={() => copy("reset", reset.link)}>{copied === "reset" ? "Copied" : "Copy the link"}</button> : <button className="btn small" onClick={() => void makeReset(p.email)}>New password link</button>}</li>)}</ul></section>}
+        {people.length > 0 && <section className="panel pad"><h2>Who has joined</h2><p style={{ marginTop: 8 }}>{money?.on ? "What each may use follows their plan." : `Each may use $${limit.toFixed(2)} of AI a day.`} This page never shows what they write.</p><ul className="rows" style={{ marginTop: 18 }}>{people.map(p => <li key={p.email} style={{ flexWrap: "wrap" }}><div style={{ flex: "1 1 220px", minWidth: 0 }}><b style={{ overflowWrap: "anywhere" }}>{p.email}</b><br /><small>Joined {p.joined}. {p.ready ? "Setup done" : "Setup not finished"}. {p.lastSeen ? `Last signed in ${p.lastSeen}` : "Not signed in now"}. AI this month ${p.aiMonthUsd.toFixed(2)}{money?.on && `. ${money.plans[p.email]?.plan ?? "Free"}${money.plans[p.email]?.until ? ` until ${money.plans[p.email].until!.slice(0, 10)}` : ""}`}</small>{money?.on && <span className="line" style={{ marginTop: 6 }}><button className="btn small plain" onClick={() => void setMoney({ action: "gift", email: p.email, plan: "plus" })}>Give 30 days of Plus</button></span>}{reset?.email === p.email && <p style={{ overflowWrap: "anywhere", marginTop: 8 }}><code>{reset.link}</code><br /><small>Send it to them yourself. It works once, for two days.</small></p>}</div>{reset?.email === p.email ? <button className="btn small main" onClick={() => copy("reset", reset.link)}>{copied === "reset" ? "Copied" : "Copy the link"}</button> : <button className="btn small" onClick={() => void makeReset(p.email)}>New password link</button>}</li>)}</ul></section>}
       </main>
       <Footer />
     </>

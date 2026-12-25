@@ -13,7 +13,7 @@ import type { ContactProfile } from "../../prompts";
 import type { Application } from "../../store";
 import { applicationRepo, notificationRepo, settingsRepo } from "../repositories";
 import { savedPlan } from "../personal";
-import { AllowanceError, aiSpentToday, dailyAiUsd, isOwner, takeSearches } from "../usage";
+import { AllowanceError, aiLeft, aiSpentToday, isOwner, limitsOf, takeSearches } from "../usage";
 import { getUserSingleton, setUserSingleton } from "../user-singletons";
 import { isDuplicateJob } from "./automation-service";
 import { lastAiRoleSearch, roleText, runAiRoleSearch, saveRole, scoreRole, searchForScoring, type ScoreOutput } from "./ai-role-search";
@@ -35,7 +35,7 @@ const SCORING_SHARE = 0.6;
 const SEARCHES_PER_JOB = 23;
 
 const usd = () => { const n = Number(process.env.DAILY_LIST_USD); return process.env.DAILY_LIST_USD?.trim() && Number.isFinite(n) && n >= 0 ? n : 1.5; };
-export const dailyBudget = (email: string) => (isOwner(email) ? usd() : dailyAiUsd());
+export const dailyBudget = (email: string) => (isOwner(email) ? usd() : Math.min(limitsOf(email).aiDay, aiSpentToday(email) + aiLeft(email)));
 
 export function getDailySettings(email: string): DailySettings { return cleanDaily(getUserSingleton<DailySettings>(email, "daily_settings"), defaultDaily(isOwner(email))); }
 export function saveDailySettings(email: string, s: Partial<DailySettings>): DailySettings { const next = cleanDaily(s, getDailySettings(email)); setUserSingleton(email, "daily_settings", next); return next; }
@@ -117,7 +117,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
       while (!stop && run.scored + going < settings.score) {
         const role = queue.shift();
         if (!role) return;
-        if (aiSpentToday(email, now) >= cap) { stop = `the day's budget for scoring ($${cap.toFixed(2)}) was reached`; queue.unshift(role); return; }
+        if (aiSpentToday(email, now) >= cap) { stop = !cap ? "scoring and drafts are part of a paid plan (see Plans, under You). The jobs found for you are under Search for many" : `the day's budget for scoring ($${cap.toFixed(2)}) was reached`; queue.unshift(role); return; }
         going++;
         const jd = await deps.text(ready, role).catch(() => "");
         if (!jd) { going--; ledger[role.url] = { url: role.url, company: role.company, title: role.title, location: role.location, at: now.toISOString(), score: 0, recommendation: "skip", label: "No description", fit: role.fit, why: "The posting's text could not be read.", gaps: [] }; continue; }
@@ -163,7 +163,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
       saved.push({ ...app, dailyPick });
       run.picked = i + 1;
     }
-    const playbook = playbookForGeneration(email);
+    const playbook = playbookForGeneration(email), outreach = Math.min(settings.outreach, isOwner(email) ? Infinity : limitsOf(email).plan?.outreachADay ?? Infinity);
     for (const [i, app] of saved.entries()) {
       step(`writing the resume for ${app.company} (${i + 1} of ${saved.length})`);
       try {
@@ -175,8 +175,8 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
         applicationRepo.update(email, app.id, { dailyPick: app.dailyPick });
       }
     }
-    for (const [i, app] of saved.slice(0, settings.outreach).entries()) {
-      step(`researching ${app.company} and the people there (${i + 1} of ${Math.min(saved.length, settings.outreach)})`);
+    for (const [i, app] of saved.slice(0, outreach).entries()) {
+      step(`researching ${app.company} and the people there (${i + 1} of ${Math.min(saved.length, outreach)})`);
       const { drafts, note, changes } = await outreachFor(email, app, ready.profile, provider, playbook, deps);
       app.dailyPick = { ...app.dailyPick!, drafts, ...(note ? { outreachNote: note } : {}) };
       applicationRepo.update(email, app.id, { ...changes, dailyPick: app.dailyPick });

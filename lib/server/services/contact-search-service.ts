@@ -10,6 +10,7 @@ import "server-only";
 //     `[CareerOS net]` log line with the host and code (never the key).
 //   - The route answers 200 only when at least one provider ran.
 
+import { mayUse } from "../source-terms";
 import { exaPeopleSearch } from "../../exa-client";
 import { apolloPeopleSearch } from "../../apollo-client";
 import { settingsRepo } from "../repositories";
@@ -189,7 +190,7 @@ export async function exaKeyForRequest(): Promise<string | null> {
   const saved = session ? settingsRepo.getIntegrationSettings(session.email) : {};
   const own = providerKey("exa", saved).key;
   if (own || !session) return own;
-  return ownerKey("exa");
+  return mayUse("exa", session.email) ? ownerKey("exa") : null;
 }
 
 /** The owner's own saved search key, shared with invited people within their daily allowance (lib/server/usage.ts). Never the sending key. */
@@ -201,5 +202,5 @@ export function ownerKey(provider: Provider): string | null {
 /** This person's integration settings, with the owner's search keys where they have none. */
 export function withOwnerSearchKeys(email: string): IntegrationSettings {
   const mine = settingsRepo.getIntegrationSettings(email);
-  return { ...mine, exaApiKey: mine.exaApiKey || ownerKey("exa") || undefined, apolloApiKey: mine.apolloApiKey || ownerKey("apollo") || undefined };
+  return { ...mine, exaApiKey: mine.exaApiKey || (mayUse("exa", email) && ownerKey("exa")) || undefined, apolloApiKey: mine.apolloApiKey || (mayUse("apollo", email) && ownerKey("apollo")) || undefined };
 }

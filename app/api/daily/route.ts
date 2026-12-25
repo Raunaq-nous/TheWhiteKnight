@@ -5,7 +5,8 @@ import { limitFor } from "../../../lib/company-limits";
 import type { DailySettings } from "../../../lib/daily-list";
 import { applicationRepo } from "../../../lib/server/repositories";
 import { dailyBudget, getDailySettings, isRunning, lastRun, listsAhead, runDailyList, saveDailySettings } from "../../../lib/server/services/daily-list-service";
-import { aiSpentToday, runAs } from "../../../lib/server/usage";
+import { SOURCE_META, type JobSource } from "../../../lib/job-sources";
+import { aiSpentToday, isOwner, limitsOf, runAs } from "../../../lib/server/usage";
 import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
@@ -17,9 +18,10 @@ function view(email: string) {
   const weekAgo = Date.now() - 7 * 86_400_000;
   return {
     settings: getDailySettings(email), run: lastRun(email), running: isRunning(email), ahead: listsAhead(email),
+    needsPlan: limitsOf(email).plan?.id === "free" && !isOwner(email),
     budget: { spent: aiSpentToday(email), limit: dailyBudget(email) },
     appliedThisWeek: apps.filter(a => a.appliedAt && new Date(a.appliedAt).getTime() > weekAgo).length,
-    picks: waiting.map(a => ({ id: a.id, slug: a.slug, company: a.company, role: a.role, location: a.location, score: a.score, url: a.sourceUrl, hasResume: !!a.resumeContent, pick: a.dailyPick, limit: limitFor(a.company, apps) })),
+    picks: waiting.map(a => ({ id: a.id, slug: a.slug, company: a.company, role: a.role, location: a.location, score: a.score, url: a.sourceUrl, via: a.source && SOURCE_META[a.source as JobSource]?.category === "remote-board" ? SOURCE_META[a.source as JobSource].label : null, hasResume: !!a.resumeContent, pick: a.dailyPick, limit: limitFor(a.company, apps) })),
   };
 }
 

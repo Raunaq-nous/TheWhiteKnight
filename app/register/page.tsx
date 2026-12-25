@@ -57,7 +57,7 @@ function RegisterForm() {
             <label className="field"><span>Password <small>(min 8 chars)</small></span><input type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" /></label>
             <button type="submit" disabled={loading} className="btn main big full">{loading ? "Creating account..." : "Create account"}</button>
           </form>
-          <p className="fine">Everything you put in is kept in your own account on the server this app runs on. Your password is stored scrambled. Nobody else who uses the app can see your account, and you can download or delete it all in Settings.</p>
+          <p className="fine">Everything you put in is kept in your own account on the server this app runs on. Your password is stored scrambled. Nobody else who uses the app can see your account, and you can download or delete it all in Settings. By joining you say you are 18 or older and accept the <Link href="/terms/">terms</Link> and the <Link href="/privacy/">privacy notice</Link>.</p>
           <p>Already have an account? <Link href="/login">Sign in</Link></p>
         </div>
       </div>

@@ -66,12 +66,16 @@ function directness(j: DedupableJob): number {
   return 0;
 }
 
+/** Boards whose terms ask for a link to their own page. */
+const LINK_BACK = new Set<string>(["himalayas", "jobicy", "remoteok", "weworkremotely"]);
+
 function merge<T extends DedupableJob>(a: T, b: T): T {
   const [best, other] = directness(b) > directness(a) ? [b, a] : [a, b];
   const directApply = [best.applyUrl, other.applyUrl, other.url].find(u => isCompanyDirectUrl(u));
   return {
     ...best,
-    url: directness(best) === 3 ? best.url : (directApply ?? best.url),
+    // Boards that give their jobs away ask for one thing: the link goes to them.
+    url: directness(best) === 3 || LINK_BACK.has(best.source ?? "") ? best.url : (directApply ?? best.url),
     applyUrl: best.applyUrl ?? directApply,
     descriptionHtml: (best.descriptionHtml?.length ?? 0) >= (other.descriptionHtml?.length ?? 0) ? best.descriptionHtml : other.descriptionHtml,
     publishedDate: best.publishedDate ?? other.publishedDate,

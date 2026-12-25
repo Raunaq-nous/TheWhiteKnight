@@ -7,6 +7,9 @@ import { htmlToText, extractJobPostingFromLdJson, extractLinkedInMetadataFromTex
 // automation service can fetch a job posting's text directly, with no HTTP
 // hop for the latter.
 
+import { mayUse } from "../source-terms";
+import { currentUser } from "../usage";
+
 export type FetchJdResult =
   | { ok: true; text: string; source: "exa" | "direct" | "jina"; company?: string; role?: string; location?: string }
   | { ok: false; status: number; error: string };
@@ -140,7 +143,7 @@ export async function fetchJdText(rawUrl: string, optsOrExaKey?: FetchJdOptions 
 
   const direct = await fetchDirect(url, f);
   if (direct.ok) return direct;
-  const jina = await fetchJina(url, f, opts.jinaApiKey ?? process.env.JINA_API_KEY);
+  const jina: FetchJdResult = mayUse("jina", await currentUser()) ? await fetchJina(url, f, opts.jinaApiKey ?? process.env.JINA_API_KEY) : { ok: false, status: 422, error: "not used." };
   if (jina.ok) return jina;
   if (mode === "manual" && opts.exaApiKey) {
     const exa = await fetchExa(url, f, opts.exaApiKey, false);

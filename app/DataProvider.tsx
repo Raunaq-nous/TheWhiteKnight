@@ -8,6 +8,8 @@ import { setCache, runMigration, fetchAuthedJson } from "../lib/data-cache";
 // Pages that must render without a session (middleware already allows these through).
 const PUBLIC_PAGES = ["/welcome", "/reset", "/login", "/register", "/onboard", "/admin/setup"];
 
+const OPEN_PAGES = new Set(["/plans", "/terms", "/privacy", "/refunds", "/contact"]);
+
 // Blocks rendering until the server data is loaded into the in-memory cache.
 // All lib/store.ts, lib/profile.ts, etc. functions read from the cache and
 // write-through to server. careeros-theme stays in localStorage (per-device).
@@ -29,7 +31,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
           // Not logged in. Public pages (login/register/onboard) render as-is;
           // anything else sends the user to the login form instead of crashing
           // on an HTML body.
-          if (!PUBLIC_PAGES.some(p => pathname?.startsWith(p))) {
+          if (!PUBLIC_PAGES.some(p => pathname?.startsWith(p)) && !OPEN_PAGES.has((pathname ?? "").replace(/\/$/, ""))) {
             router.replace("/login");
           }
           setReady(true);

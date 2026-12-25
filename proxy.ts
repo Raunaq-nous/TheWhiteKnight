@@ -3,11 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 // against the app's own SQLite database.
 import { verifySession, COOKIE_NAME } from "./lib/session";
 
-const PUBLIC_PATHS = ["/welcome", "/reset", "/api/auth/reset", "/api/waitlist", "/login", "/register", "/onboard", "/admin/setup", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/admin/setup"];
+const PUBLIC_PATHS = ["/welcome", "/reset", "/api/auth/reset", "/api/waitlist", "/api/billing", "/login", "/register", "/onboard", "/admin/setup", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/admin/setup"];
 
 // "Am I logged in?" checks — always run through to their route handler, even with
 // no session, so the client gets a real JSON response instead of a redirect.
 const AUTH_STATUS_PATHS = ["/api/auth/me"];
+
+// The plans and the pages every seller must show. Whole names only: /contact is public, /contacts is not.
+const OPEN_PAGES = new Set(["/plans", "/terms", "/privacy", "/refunds", "/contact"]);
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -16,6 +19,8 @@ export async function proxy(req: NextRequest) {
   if (PUBLIC_PATHS.some(p => pathname.startsWith(p)) || AUTH_STATUS_PATHS.some(p => pathname.startsWith(p))) {
     return NextResponse.next();
   }
+
+  if (OPEN_PAGES.has(pathname.replace(/\/$/, ""))) return NextResponse.next();
 
   // The scheduler has no login: these routes check CRON_SECRET themselves.
   if (pathname.startsWith("/api/cron/")) return NextResponse.next();

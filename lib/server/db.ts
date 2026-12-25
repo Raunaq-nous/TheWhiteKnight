@@ -166,6 +166,33 @@ function applySchema(db: Database.Database) {
       last_used_at TEXT
     );
 
+    -- Plans (lib/server/billing). A payment outlives the account it was for,
+    -- without the address: the books must stay complete.
+    CREATE TABLE IF NOT EXISTS payments (
+      order_id     TEXT PRIMARY KEY,
+      user_email   TEXT,
+      plan         TEXT NOT NULL,
+      amount       INTEGER NOT NULL,
+      status       TEXT NOT NULL DEFAULT 'created',
+      payment_id   TEXT UNIQUE,
+      created_at   TEXT NOT NULL,
+      paid_at      TEXT,
+      refunded_at  TEXT,
+      test         INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_payments_user ON payments (user_email, created_at DESC);
+    CREATE TABLE IF NOT EXISTS passes (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_email  TEXT NOT NULL,
+      plan        TEXT NOT NULL,
+      starts_at   TEXT NOT NULL,
+      ends_at     TEXT NOT NULL,
+      source      TEXT NOT NULL DEFAULT 'paid',
+      order_id    TEXT UNIQUE
+    );
+    CREATE INDEX IF NOT EXISTS idx_passes_user ON passes (user_email, ends_at);
+    CREATE INDEX IF NOT EXISTS idx_ai_calls_user ON ai_calls (user_email, at);
+
     -- People who asked for an invite on the front page. Gone once they join.
     CREATE TABLE IF NOT EXISTS waitlist (
       email       TEXT PRIMARY KEY,

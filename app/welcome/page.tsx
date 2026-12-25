@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Hold, Logo, Piece, Say, ThemeToggle, Thing, type PieceName } from "../components";
+import { Hold, Logo, Piece, Say, SellerLinks, ThemeToggle, Thing, type PieceName } from "../components";
 import { Then, Ways } from "../moment";
 import { FULL, LINE, NAME } from "../../lib/brand";
 import { useLook } from "../use-look";
@@ -43,7 +43,7 @@ const QUESTIONS = [
   ["Where does the writing come from?", "From an AI model. When you ask for a draft, a score or a chapter, the text it needs is sent to that model and the answer comes back to you."],
   ["Does it make things up?", "The moments you practise are invented, and they say so. Drafts are written from your facts only, and you read each one before it goes anywhere. Models still make mistakes, so read it. In the book, a line says whether its source was checked word for word or not."],
   ["What if I change computers?", "Sign in on the new one. Your jobs, book, wins and profile are in your account, so your phone and computer show the same things. The day or night setting and the look are chosen on each device."],
-  ["Does it cost anything?", "Not to you. There is a daily limit on how much the AI writes for each person, and it starts again every day."],
+  ["Does it cost anything?", "Finding jobs and keeping your own notes is free. Scores, resumes and drafts use an AI that costs money, so they are part of a paid plan. You pay for 30 days at a time and nothing renews by itself. See Plans at the foot of this page."],
 ];
 
 const SCENE = SCENES[0];
@@ -186,7 +186,7 @@ function Welcome() {
           <div><h2>{name ? `Your turn, ${name}` : "Your turn"}</h2><p>Keep at it and you have your wins written down, a book you still remember and people who know your name.</p>{code ? enter : <WaitForm />}</div>
         </section>
       </main>
-      <footer className="foot fine">{chess && <p className="word" aria-hidden="true">{FULL.toLowerCase()}</p>}{NAME}, {FULL}. By invitation.</footer>
+      <footer className="foot fine">{chess && <p className="word" aria-hidden="true">{FULL.toLowerCase()}</p>}{NAME}, {FULL}. By invitation. <SellerLinks /></footer>
     </div>
   );
 }

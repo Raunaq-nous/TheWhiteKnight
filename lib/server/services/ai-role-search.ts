@@ -27,6 +27,7 @@ import { isDuplicateJob } from "./automation-service";
 import { countriesIn } from "../../answer-sheet";
 import { extraBoards } from "../../early-boards";
 import { formRef } from "../../apply-kit";
+import { mayUse } from "../source-terms";
 import { EARLY_LISTS, readEarlyList } from "./collectors/early-lists";
 import { INSTITUTES, readAdvertPdf, readInstitute, type Institute } from "./collectors/institutes";
 import type { CollectorInput, CollectorResult } from "./collectors/types";
@@ -218,7 +219,9 @@ async function searchFor(userEmail: string): Promise<AiRoleSearch> {
   if (!profile) throw new Error("Add your profile first");
   const plan = planFor(userEmail, profile), own = settingsRepo.getCompanyTargets(userEmail);
   const more = plan ? extraBoards(own, { young: plan.stage === "student" || plan.stage === "early", india: plan.places.flatMap(countriesIn).includes("India") }) : [];
-  const { search, jobs } = await findAiRoles({ targets: [...own, ...more], profile, plan });
+  // Some sources do not allow use in a paid product (source-terms.ts).
+  const ok = (source: string) => mayUse(source, userEmail);
+  const { search, jobs } = await findAiRoles({ targets: [...own, ...more].filter(t => ok(t.ats)), profile, plan }, ATS_COLLECTORS, ok("hackernews") ? hackerNewsCollector : null, REMOTE_BOARD_COLLECTORS.filter(b => ok(b.name)), GOOGLE_JOBS_COLLECTORS, EARLY_LISTS.filter(l => ok(l.name)));
   const jd = Object.fromEntries([...jobs].map(([url, j]) => [url, j.descriptionHtml ? htmlToText(j.descriptionHtml).slice(0, JD_CHARS) : ""]));
   setUserSingleton(userEmail, KEY, { ...search, jd } satisfies Saved);
   return search;

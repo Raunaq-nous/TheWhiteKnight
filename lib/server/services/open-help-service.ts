@@ -16,7 +16,7 @@ import { STAGE_LABEL } from "../../career-plan";
 import { profileRepo, settingsRepo } from "../repositories";
 import { screenDraft } from "../draft-confidentiality";
 import { withStage } from "../personal";
-import { runAs } from "../usage";
+import { aiLeft, runAs } from "../usage";
 import { getUserSingleton, setUserSingleton } from "../user-singletons";
 import { addFacts, addPeople, addSignals, gather, paced, readUrl, type Queries, type Read } from "./open-help-sources";
 
@@ -143,6 +143,7 @@ export const helpRunning = (email: string) => running.has(email);
 export async function refreshHelp(email: string, now = new Date()): Promise<boolean> {
   const r = getUserSingleton<HelpRun>(email, RUN);
   if (!r?.finishedAt || r.error || now.getTime() - new Date(r.finishedAt).getTime() < 7 * 86_400_000 || running.has(email)) return false;
+  if (aiLeft(email) <= 0) return false;
   await runHelp(email); return true;
 }
 

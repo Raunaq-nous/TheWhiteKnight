@@ -76,7 +76,7 @@ export async function readStart(email: string, input: { texts: StartText[]; gith
       unsure = kept.unsure;
       // Adds what the profile lacks; nothing already there is changed.
       for (const item of diffExtractionAgainstProfile(kept.data, profile)) profile = applyMergeDiffItem(profile, item);
-    } else problems.push(`Your document could not be read: ${(facts.reason as Error).message}`);
+    } else problems.push((facts.reason as { status?: number }).status === 402 ? "On the free plan you fill this in yourself: the basics here, your work later under What you have done. With a paid plan your document is read for you." : `Your document could not be read: ${(facts.reason as Error).message}`);
     if (who.status === "fulfilled") id = who.value;
   }
 
@@ -133,7 +133,7 @@ export async function proposePlan(email: string, draft: Profile, a: StartAnswers
   try {
     const p = await chatJSON<PlanProposal>([{ role: "user", content: careerPlanPrompt(buildProfileContext(profile), a.stage, a) }], { temperature: 0.4, maxTokens: 5_000, task: "company_discovery" }, providerSettings, PlanProposalSchema as never);
     plan = planFromProposal(p, base);
-  } catch (e) { note = `The suggestions are from your profile only (${(e as Error).message.slice(0, 120)}). Edit them below.`; }
+  } catch (e) { note = (e as { status?: number }).status === 402 ? "These suggestions come from what you typed. Edit them until they are right." : `The suggestions are from your profile only (${(e as Error).message.slice(0, 120)}). Edit them below.`; }
   savePlan(email, plan);
   return { profile, plan, ...(note ? { note } : {}) };
 }

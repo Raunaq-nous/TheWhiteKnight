@@ -79,7 +79,8 @@ export const gatewayStore = {
     });
     // Whose call it was is known a moment later (the session read is async).
     void currentUser().then(who => { if (who) db.prepare("UPDATE ai_calls SET user_email = ? WHERE id = ?").run(who, row.lastInsertRowid); }).catch(() => {});
-    db.prepare(`DELETE FROM ai_calls WHERE id <= (SELECT MAX(id) FROM ai_calls) - ?`).run(MAX_CALLS_KEPT);
+    // Kept by date as well: what people used since their plan began, and the monthly caps, are counted from these.
+    db.prepare(`DELETE FROM ai_calls WHERE id <= (SELECT MAX(id) FROM ai_calls) - ? AND at < ?`).run(MAX_CALLS_KEPT, new Date(Date.now() - 70 * 86_400_000).toISOString());
   },
   monthlySpend(provider: GatewayProvider, now: Date = new Date()): number {
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();

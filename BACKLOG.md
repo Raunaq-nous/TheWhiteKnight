@@ -450,3 +450,14 @@ Status: DONE in code 2026-12-25. How long a list takes with the real AI is still
 - Measured on one processor: front page 380 to 620 a second; signed-in pages about 240 a second. Twelve lists asked for at once: everyone else's pages 7 ms in the middle, 485 ms at the slowest, 813 MB at most.
 - Corrected on the join page: it said profiles stay in the browser. They are on the server.
 - Next if it grows past one machine: PostgreSQL and a separate worker for lists. Not needed for the first few hundred people.
+
+## P25 Plans that pay for themselves
+Status: DONE in code 2026-12-25. Not tried against real Razorpay (the sandbox cannot reach it): test mode first.
+
+- Free: no AI, no paid search, so no cost. Setup, the job search, the wall, contacts and opportunities work without them (walked in a browser: zero AI calls). Plus 499 rupees, Pro 1,499, each 30 days, paid once, never renewed by itself. `lib/plans.ts` holds prices and limits; a test fails if a fully used plan would cost more than 85% of its price at 100 rupees to the dollar.
+- Plans are switched on by the owner under People, Invite someone. Before that nothing changes. The owner can give 30 days.
+- Money: `lib/server/billing`. A pass is given only when Razorpay itself says the full price was captured for our order; signatures checked; once per order; refunds end the pass; test keys work for the owner only; card details never reach the app.
+- Pages: Plans, Terms, Privacy, Refunds, Contact. They use the SELLER settings, and payments stay closed until those are set. A lawyer has not read them.
+- Sources that do not allow, or do not clearly allow, paid use are off for customers (docs/research/source-terms.md). The biggest loss is finding people (Exa, Apollo): get Exa's yes first.
+- Boards that ask for it are named and linked.
+- Open: hard rule 1 (user data only on the user's own machine) does not fit a paid shared service. The owner decides whether to change the rule.

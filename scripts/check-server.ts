@@ -32,7 +32,10 @@ const reach = (host: string, port: number) => new Promise<boolean>(r => { const 
   if (took.length) { const mid = took[took.length >> 1], { listsAtOnce } = await import("../lib/server/services/daily-list-service"); add("note", "Job lists", `${mid.toFixed(0)} minutes each here (${took.length} timed), ${listsAtOnce()} at a time: about ${Math.floor(8 * 60 / Math.max(mid, 0.5) * listsAtOnce())} people in an 8 hour night.`); }
   const day = db.prepare("SELECT COUNT(*) AS days, COALESCE(SUM(c), 0) AS usd FROM (SELECT user_email, substr(at, 1, 10) AS d, SUM(cost_usd) AS c FROM ai_calls WHERE user_email IS NOT NULL GROUP BY 1, 2)").get() as { days: number; usd: number };
   if (day.days) add("note", "Real AI cost", `$${(day.usd / day.days).toFixed(2)} for one person on one day, over ${day.days} such days.`);
-  add("note", "People", `${n} invited. Each may use up to $${dailyAiUsd().toFixed(2)} of AI a day, so at most $${(n * dailyAiUsd() * 30).toFixed(0)} a month for them.`);
+  const { plansOn } = await import("../lib/server/billing/passes"), { razorpayKeys, isTest } = await import("../lib/server/billing/razorpay"), { seller } = await import("../lib/server/billing/seller"), k = razorpayKeys();
+  add(plansOn() ? "ok" : "FIX", "Plans", plansOn() ? "on: people without a plan cost nothing" : "off: everyone invited uses AI at your cost. Turn them on under People, Invite someone.");
+  add(k && !isTest(k) && seller() ? "ok" : "note", "Payments", !seller() ? "closed: SELLER_NAME, SELLER_EMAIL, SELLER_ADDRESS and SELLER_PHONE are not all set" : !k ? "closed: the three RAZORPAY settings are not all set" : isTest(k) ? "test keys: only the owner can try it" : "live");
+  add("note", "People", plansOn() ? `${n} invited. What they may use follows their plan.` : `${n} invited. Each may use up to $${dailyAiUsd().toFixed(2)} of AI a day, so at most $${(n * dailyAiUsd() * 30).toFixed(0)} a month for them.`);
   add(/cron\/automation/.test(run("crontab", ["-l"])) ? "ok" : "note", "Daily run", "Looks for it in this user's crontab. If it is in root's, that is fine.");
   for (const [ok, what, detail] of rows) console.log(`${ok.padEnd(5)} ${what}: ${detail}`);
   const bad = rows.filter(r => r[0] === "FIX").length; console.log(bad ? `\n${bad} to fix before inviting more people.` : "\nReady for a first group.");

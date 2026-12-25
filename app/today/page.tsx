@@ -13,8 +13,8 @@ import { getProfile } from "../../lib/profile";
 import { DAILY_LIMITS, type DailyPick, type DailyRun, type DailySettings } from "../../lib/daily-list";
 import type { LimitState } from "../../lib/company-limits";
 
-type Pick = { id: string; slug: string; company: string; role: string; location: string; score: number; url: string; hasResume: boolean; pick: DailyPick; limit: LimitState };
-type View = { settings: DailySettings; run: DailyRun | null; running: boolean; ahead?: number | null; budget: { spent: number; limit: number }; appliedThisWeek: number; picks: Pick[] };
+type Pick = { via?: string | null; id: string; slug: string; company: string; role: string; location: string; score: number; url: string; hasResume: boolean; pick: DailyPick; limit: LimitState };
+type View = { settings: DailySettings; run: DailyRun | null; running: boolean; ahead?: number | null; needsPlan?: boolean; budget: { spent: number; limit: number }; appliedThisWeek: number; picks: Pick[] };
 const KIND: Record<string, string> = { "outreach-hm": "Email to", "linkedin-dm": "LinkedIn message to", "referral-dm": "Referral message to" };
 
 export default function TodayPage() {
@@ -44,15 +44,18 @@ export default function TodayPage() {
         {v && <section className="panel pad line apart">
           <div className="grow stack tight" style={{ minWidth: 240 }}>
             {v.running ? <p role="status"><b>{v.ahead ? `Waiting for a turn: ${v.ahead === 1 ? "one list goes" : `${v.ahead} lists go`} before yours.` : `Now ${r?.stage}.`}</b> This can take 10 to 20 minutes. You can leave this page and come back.</p>
+              : v.needsPlan && r && !r.error ? <p><b>{r.matching.toLocaleString()} jobs of your kind</b> were found in {r.read.toLocaleString()} postings.{r.matching > 0 && " They are waiting for you to look through."}</p>
               : r ? <p>{r.error ? `The last search failed: ${r.error}` : `${r.read.toLocaleString()} postings read, ${r.matching} your kind of work, ${r.local} looked at closely. ${r.scored} newly scored${r.alreadyScored ? ` (${r.alreadyScored} scored before)` : ""}, ${r.worth} worth applying to, ${r.picked} put on your list.`}{!r.finishedAt ? ` It ${r.stage}.` : ""}</p>
                 : <p>Nothing has run yet. It runs every morning, or you can start it now.</p>}
-            {r && <small>{new Date(r.startedAt).toLocaleString()}. AI today ${v.budget.spent.toFixed(2)} of ${v.budget.limit.toFixed(2)}. {v.appliedThisWeek} applied in the last 7 days.</small>}
-            {r?.notes.map(n => <small key={n}>{n}</small>)}
+            {r && !v.needsPlan && <small>{new Date(r.startedAt).toLocaleString()}. AI today ${v.budget.spent.toFixed(2)} of ${v.budget.limit.toFixed(2)}. {v.appliedThisWeek} applied in the last 7 days.</small>}
+            {!v.needsPlan && r?.notes.map(n => <small key={n}>{n}</small>)}
           </div>
           <button className="btn main big" onClick={() => post({ action: "run" })} disabled={v.running}>{v.running ? "Working..." : "Run it now"}</button>
         </section>}
 
-        {v && !v.picks.length && !v.running && r && <div className="wallpaper empty"><Thing name="mat" /><div><h3>{r.local ? "Nothing is waiting for you" : "No job in your places today"}</h3><p>{r.local ? "A day with no good match gives an empty list on purpose." : r.matching ? `${r.matching} jobs of your kind are open, all of them somewhere else.` : "None of the boards we read has one of your job titles today."}</p></div></div>}
+        {v?.needsPlan && r && !v.running && <section className="panel pad stack on"><div><h2>Let it choose the best few</h2><p style={{ marginTop: 8 }}>On the free plan you look through the jobs yourself. With Plus each one is scored against your own experience, and the best come here each morning with a resume.</p></div><div className="line"><Link className="btn main" href="/batch/">See the jobs</Link><Link className="btn" href="/plans/">See the plans</Link></div></section>}
+
+        {v && !v.needsPlan && !v.picks.length && !v.running && r && <div className="wallpaper empty"><Thing name="mat" /><div><h3>{r.local ? "Nothing is waiting for you" : "No job in your places today"}</h3><p>{r.local ? "A day with no good match gives an empty list on purpose." : r.matching ? `${r.matching} jobs of your kind are open, all of them somewhere else.` : "None of the boards we read has one of your job titles today."}</p></div></div>}
 
         {v && !v.running && r && !r.local && <section className="panel pad stack">
           <div><h2>Where to look instead</h2><p style={{ marginTop: 10 }}>These sites are more likely to have jobs near you. We cannot read them for you. When you find one you like, bring its link here and you get the same score, resume and messages.</p></div>
@@ -63,7 +66,7 @@ export default function TodayPage() {
         {v?.picks.map(p => (
           <article key={p.id} className="panel pad stack">
             <div className="line apart start turn" style={{ gap: 18 }}>
-              <div className="line start grow" style={{ gap: 18 }}><Hold paint="chalk" shape={shapeOf(p.id)} w={64} h={52} /><div className="grow"><h2>{p.role}</h2><p>{p.company}{p.location ? `, ${p.location}` : ""}</p><small>{p.pick.reach ? `${REACH_LABEL[p.pick.reach]}. ` : ""}On your list since {p.pick.date}{p.pick.closes ? `. Closes ${p.pick.closes}` : ""}</small></div></div>
+              <div className="line start grow" style={{ gap: 18 }}><Hold paint="chalk" shape={shapeOf(p.id)} w={64} h={52} /><div className="grow"><h2>{p.role}</h2><p>{p.company}{p.location ? `, ${p.location}` : ""}{p.via && <small> via <a href={p.url} target="_blank" rel="noopener">{p.via}</a></small>}</p><small>{p.pick.reach ? `${REACH_LABEL[p.pick.reach]}. ` : ""}On your list since {p.pick.date}{p.pick.closes ? `. Closes ${p.pick.closes}` : ""}</small></div></div>
               <ScoreBar score={p.score} />
             </div>
             <p>{p.pick.why}</p>

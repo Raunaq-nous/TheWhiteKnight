@@ -77,7 +77,8 @@ export function deleteAccount(email: string): void {
     for (const t of tables) {
       if (!(db.prepare(`PRAGMA table_info("${t}")`).all() as { name: string }[]).some(c => c.name === "user_email")) continue;
       // The AI call log keeps its costs for the monthly caps, without saying whose they were.
-      db.prepare(t === "ai_calls" ? "UPDATE ai_calls SET user_email = NULL WHERE user_email = ?" : `DELETE FROM "${t}" WHERE user_email = ?`).run(e);
+      // Payments stay in the books the same way.
+      db.prepare(t === "ai_calls" || t === "payments" ? `UPDATE ${t} SET user_email = NULL WHERE user_email = ?` : `DELETE FROM "${t}" WHERE user_email = ?`).run(e);
     }
     db.prepare("UPDATE invites SET used_by = NULL WHERE used_by = ?").run(e);
     db.prepare("DELETE FROM users WHERE email = ?").run(e);

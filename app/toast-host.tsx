@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { onToast, ToastKind } from "../lib/toast";
 
-type Item = { id: number; text: string; kind: ToastKind };
+type Item = { id: number; text: string; kind: ToastKind; plans?: boolean };
 
 let nextId = 1;
 
@@ -13,18 +13,30 @@ export default function ToastHost() {
   const [items, setItems] = useState<Item[]>([]);
 
   useEffect(() => {
-    return onToast(({ text, kind }) => {
+    // 402 means "this is part of a plan": whatever screen it happens on, show the way there.
+    const real = window.fetch;
+    window.fetch = async (...a) => {
+      const r = await real(...a);
+      if (r.status === 402) void r.clone().json().then(d => {
+        const id = nextId++, text = String(d?.error ?? "This is part of a paid plan.").replace(/ See Plans, under You[^.]*\./, "");
+        setItems(prev => [...prev.filter(i => !i.plans), { id, text, kind: "ok", plans: true }]);
+        setTimeout(() => setItems(prev => prev.filter(i => i.id !== id)), 12_000);
+      }).catch(() => {});
+      return r;
+    };
+    const off = onToast(({ text, kind }) => {
       const id = nextId++;
       setItems(prev => [...prev, { id, text, kind }]);
       setTimeout(() => setItems(prev => prev.filter(i => i.id !== id)), 5000);
     });
+    return () => { window.fetch = real; off?.(); };
   }, []);
 
   if (items.length === 0) return null;
 
   return (
     <div className="toasts" role="status">
-      {items.map(item => <div key={item.id} className={`toast${item.kind === "error" ? " bad" : ""}`}>{item.text}</div>)}
+      {items.map(item => <div key={item.id} className={`toast${item.kind === "error" ? " bad" : ""}`}>{item.text}{item.plans && <> <a href="/plans/"><b>See the plans</b></a></>}</div>)}
     </div>
   );
 }

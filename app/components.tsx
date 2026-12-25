@@ -165,6 +165,7 @@ const PLACES: Place[] = [
       { href: "/playbook/", tab: "Your rules", head: "How should it write for you?", about: "Rules it learned from your edits. None is used until you accept it.", thing: "brush" },
       { href: "/persona/", tab: "What it knows", head: "What does it know about you?", about: "The files your drafts are based on, and old versions of your resume.", thing: "chalkbag", who: "owner" },
       { href: "/config/", tab: "What you want", head: "What is it looking for?", about: "Kinds of job, job sites and who you are.", thing: "glasses" },
+      { href: "/plans/", tab: "Plans", head: "Which plan suits you?", about: "Thirty days at a time. You pay once, and nothing renews by itself.", thing: "clip", who: "invited" },
       { href: "/settings/", tab: "Settings", head: "What does it run on?", about: "Your data, the connected services and how the search runs.", thing: "drill" },
     ],
   },
@@ -234,11 +235,13 @@ export function Header() {
   );
 }
 
+export const SellerLinks = () => <span className="line" style={{ marginTop: 10, gap: 14 }}><Link href="/plans/">Plans</Link><Link href="/terms/">Terms</Link><Link href="/privacy/">Privacy</Link><Link href="/refunds/">Refunds</Link><Link href="/contact/">Contact</Link></span>;
+
 export function Footer() {
   return (
     <footer className="foot fine">
       {useLook() === "chess" && <p className="word" aria-hidden="true">{FULL.toLowerCase()}</p>}
-      {FULL}. Nothing is sent or submitted until you say so.
+      {FULL}. Nothing is sent or submitted until you say so. <SellerLinks />
     </footer>
   );
 }

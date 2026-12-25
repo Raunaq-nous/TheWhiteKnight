@@ -316,6 +316,7 @@ export async function runAutomation(
   let scanResult;
   try {
     scanResult = await scanJobs({
+      forUser: userEmail,
       query: query || "role",
       regions: regions.length > 0 ? regions : ["global"],
       companies: plan.companies,

@@ -14,6 +14,8 @@ export function errorResponse(e: unknown, route: string, fallback: string, statu
     console.error(`[CareerOS] ${route} failed (network): ${net.technical}`);
     return NextResponse.json({ error: net.plain, network: { host: net.host ?? null, code: net.code ?? null } }, { status: 502 });
   }
+  // A limit is not a fault: 402 tells the app to show the way to the plans.
+  if (e instanceof Error && e.name === "AllowanceError") return NextResponse.json({ error: e.message }, { status: (e as Error & { status?: number }).status ?? 429 });
   const message = plainErrorMessage(e, fallback);
   console.error(`[CareerOS] ${route} failed: ${message.slice(0, 300)}`);
   return NextResponse.json({ error: message || fallback }, { status });

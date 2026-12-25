@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
     const exa = providerKey("exa", saved);
     const input: JobScanInput = {
       ...body,
+      forUser: session.email,
       exaApiKey: exa.key ?? undefined,
       adzunaAppId: savedOrEnv(saved.adzunaAppId, "ADZUNA_APP_ID") ?? undefined,
       adzunaAppKey: savedOrEnv(saved.adzunaAppKey, "ADZUNA_APP_KEY") ?? undefined,

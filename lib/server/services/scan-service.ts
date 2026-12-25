@@ -1,3 +1,4 @@
+import { mayUse } from "../source-terms";
 import "server-only";
 import { CompanyTarget, Region } from "../../company-targets";
 import {
@@ -28,6 +29,8 @@ import { dbSourceHealth, memorySourceHealth, type SourceHealthStore } from "../s
 // runs on their combined output.
 
 export type JobScanInput = {
+  /** Whose scan it is: some sources are not for paying customers (source-terms.ts). */
+  forUser?: string;
   query: string;
   regions?: Region[];
   companies?: CompanyTarget[];
@@ -164,6 +167,7 @@ export async function scanJobs(input: JobScanInput): Promise<JobScanOutput> {
     sourceStats = [],
     preferredCategories = [],
   } = input;
+  const ok = (source: string) => mayUse(source, input.forUser ?? null);
   const budget = input.budget ?? dbSourceBudget();
   const health = input.sourceHealth ?? (process.env.VITEST ? memorySourceHealth() : dbSourceHealth());
   const paused: NonNullable<JobScanOutput["paused"]> = [];
@@ -198,6 +202,7 @@ export async function scanJobs(input: JobScanInput): Promise<JobScanOutput> {
   // careers URL ({tenant}.wd{N}.myworkdayjobs.com/{site}).
   const atsPromises: Promise<void>[] = [];
   for (const c of companies) {
+    if (!ok(c.ats)) continue;
     if (!c.enabled) continue;
     const collector = ATS_COLLECTORS[c.ats];
     if (!collector) continue;
@@ -238,7 +243,7 @@ export async function scanJobs(input: JobScanInput): Promise<JobScanOutput> {
 
   // 3. KEYLESS REMOTE BOARDS: one public call each.
   if (includeRemoteBoards) {
-    const boardResults = await Promise.all(REMOTE_BOARD_COLLECTORS.map(b => guarded(b.name, b.name, () => b.collect({ query })).then(r => {
+    const boardResults = await Promise.all(REMOTE_BOARD_COLLECTORS.filter(b => ok(b.name)).map(b => guarded(b.name, b.name, () => b.collect({ query })).then(r => {
       if (!r) return [];
       if (r.error) errors.push(`${b.name}: ${r.error}`);
       return r.jobs;
@@ -247,7 +252,7 @@ export async function scanJobs(input: JobScanInput): Promise<JobScanOutput> {
   }
 
   // 4. OTHER AGGREGATORS (keyed, budgeted).
-  if (adzunaAppId && adzunaAppKey && regions.length > 0) {
+  if (ok("adzuna") && adzunaAppId && adzunaAppKey && regions.length > 0) {
     await keyed("adzuna", () => adzunaCollector.collect({ appId: adzunaAppId, appKey: adzunaAppKey, query, regions }));
   }
   for (const a of KEYED_AGGREGATORS) {
