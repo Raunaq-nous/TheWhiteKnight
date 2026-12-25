@@ -17,9 +17,10 @@ function view(isAdmin: boolean) {
     defaults: DEFAULT_CHAINS,
     edited: settings.chains,
     resolved: resolveAllChains(),
-    caps: settings.caps,
-    spend: Object.fromEntries(PAID_PROVIDERS.map(p => [p, gatewayStore.monthlySpend(p)])),
-    recentCalls: gatewayStore.recentCalls(10),
+    // Everybody's spending and calls are the owner's to see, nobody else's.
+    caps: isAdmin ? settings.caps : {},
+    spend: isAdmin ? Object.fromEntries(PAID_PROVIDERS.map(p => [p, gatewayStore.monthlySpend(p)])) : {},
+    recentCalls: isAdmin ? gatewayStore.recentCalls(10) : {},
   };
 }
 

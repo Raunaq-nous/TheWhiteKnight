@@ -146,12 +146,6 @@ function ApplicationDetail() {
 
   if (loadingApp) return <main className="page">Loading...</main>;
   if (!app) {
-    let storedSlugs: string[] = [];
-    try {
-      const raw = typeof window !== "undefined" ? localStorage.getItem("careeros_apps") : null;
-      const parsed = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(parsed)) storedSlugs = parsed.map((a: any) => a.slug).filter(Boolean);
-    } catch {}
     return (
       <main className="page slim">
         <div className="wallpaper empty">
@@ -159,12 +153,7 @@ function ApplicationDetail() {
           <div className="stack tight">
             <h2>{slug ? "Application not found" : "No application selected"}</h2>
             {slug && <p>Looking for: {slug}</p>}
-            {storedSlugs.length > 0 ? (
-              <>
-                <p>Stored applications ({storedSlugs.length}):</p>
-                <ul>{storedSlugs.map(s => <li key={s}><a href={`/application/?slug=${s}`}>{s}</a></li>)}</ul>
-              </>
-            ) : <p>No applications are saved in this browser.</p>}
+            <p>It may have been deleted, or belong to another account.</p>
             <p><Link href="/jobs/" className="btn main">Back to the <Say climb="wall" chess="board" /></Link></p>
           </div>
         </div>

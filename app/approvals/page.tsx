@@ -31,7 +31,7 @@ function summaryFor(item: ApprovalItem): string | null {
     const score = typeof p.score === "number" ? p.score.toFixed(1) : p.score;
     return `A job prepared for you, fit ${score}`;
   }
-  if (item.action.kind === "recordSend" && p?.channel === "email") return `Email to ${p.to ?? "someone"}`;
+  if (item.action.kind === "recordSend" && (p?.channel === "email" || p?.channel === "gmail_send")) return `Email to ${p.to ?? "someone"}`;
   if (item.action.kind === "follow_up_draft" && p) {
     return `A follow-up to send${p.note ? `: ${p.note}` : ""}`;
   }
@@ -68,7 +68,7 @@ function ApprovalCard({
   const message = messageOf(item), job = getApplications().find(a => a.id === item.action.applicationId);
   const boss = job?.peopleSet?.hiringManager ?? undefined;
   const kind = item.action.kind, retry = item.status === "approved", open = (item.status === "pending" || retry) && !item.expired;
-  const byHand = kind === "follow_up_draft", email = kind === "recordSend" && item.action.payload?.channel === "email";
+  const byHand = kind === "follow_up_draft", email = kind === "recordSend" && (item.action.payload?.channel === "email" || item.action.payload?.channel === "gmail_send");
   const sent = () => { void noteSent(item.action.applicationId, byHand ? "follow-up" : "email", job?.company); void decide("approve"); };
 
   return (

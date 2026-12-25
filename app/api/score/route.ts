@@ -1,3 +1,4 @@
+import { whoIsAsking } from "../../../lib/server/who";
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "../../../lib/rate-limit";
 import { ProviderSettings } from "../../../lib/ai-client";
@@ -8,7 +9,7 @@ import { errorResponse } from "../../../lib/server/route-error";
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for") ?? "local";
+  const ip = await whoIsAsking(req);
   const rl = checkRateLimit(`score:${ip}`, 40, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Rate limit exceeded" }, {

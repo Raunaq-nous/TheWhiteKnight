@@ -1,4 +1,6 @@
+import { whoIsAsking } from "../../../../lib/server/who";
 import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "../../../../lib/session";
 import { checkRateLimit } from "../../../../lib/rate-limit";
 import { chatJSON, ProviderSettings } from "../../../../lib/ai-client";
 import { PortfolioBuildDraftSchema, PortfolioBuildDraft } from "../../../../lib/schemas";
@@ -20,7 +22,7 @@ function slugify(s: string): string {
 // commits to main directly (see lib/server/github-client.ts). The user
 // reviews and merges the PR themselves; nothing here touches the live site.
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for") ?? "local";
+  const ip = await whoIsAsking(req);
   const rl = checkRateLimit(`portfolio-push:${ip}`, 10, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Rate limit exceeded" }, {
@@ -29,6 +31,8 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  // It opens a change on the owner's own website.
+  if (!(await getSession())?.isAdmin) return NextResponse.json({ error: "Only the owner can do this." }, { status: 403 });
   try {
     const { githubToken, name, description, outcomes, stack, repoUrl, providerSettings } = await req.json() as {
       githubToken?: string;

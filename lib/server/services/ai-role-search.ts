@@ -10,7 +10,7 @@ import "server-only";
 
 import { randomUUID } from "crypto";
 import { AI_ROLE_FAMILY_LABEL, matchAiRole } from "../../ai-roles";
-import { matchPlanJob, planKinds, STAGE_LABEL, type CareerPlan } from "../../career-plan";
+import { matchPlanJob, mayMatch, planKinds, STAGE_LABEL, type CareerPlan } from "../../career-plan";
 import { reachOf, REACH_ORDER, yearsAsked, type Reach, type WorkKind } from "../../work-kinds";
 import { bucketsFor, planFor, withStage } from "../personal";
 import type { CompanyTarget } from "../../company-targets";
@@ -29,7 +29,7 @@ import { extraBoards } from "../../early-boards";
 import { formRef } from "../../apply-kit";
 import { EARLY_LISTS, readEarlyList } from "./collectors/early-lists";
 import { INSTITUTES, readAdvertPdf, readInstitute, type Institute } from "./collectors/institutes";
-import type { CollectorInput } from "./collectors/types";
+import type { CollectorInput, CollectorResult } from "./collectors/types";
 import { scoreJob } from "./scoring-service";
 import { annotateApplication } from "./track-service";
 import { fetchJdText } from "./jd-fetch-service";
@@ -77,6 +77,24 @@ export function isInPlace(location: string | undefined, profile: Pick<Profile, "
   return open.flatMap(names).some(o => new RegExp(`(^|[^a-z])${o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(loc));
 }
 
+// Several people use one server. A board read for one is used for the next within twenty minutes (its postings are public
+// and the same for all; what matches is worked out per person), and searches take turns, so the app stays quick for others.
+const FRESH_MS = 20 * 60_000, boardsRead = new Map<JobCollector, Map<string, { at: number; r: Promise<CollectorResult> }>>();
+let tidy: ReturnType<typeof setTimeout> | null = null;
+function shared(c: JobCollector, input: CollectorInput): Promise<CollectorResult> {
+  const mine = boardsRead.get(c) ?? new Map(), key = JSON.stringify(input), had = mine.get(key);
+  if (had && Date.now() - had.at < FRESH_MS) return had.r;
+  const r = c.collect(input);
+  mine.set(key, { at: Date.now(), r }); boardsRead.set(c, mine);
+  void r.then(x => { if (x.error) mine.delete(key); }, () => mine.delete(key));
+  // Nothing is held for longer than it is useful.
+  if (tidy) clearTimeout(tidy);
+  tidy = setTimeout(() => boardsRead.clear(), FRESH_MS); tidy.unref?.();
+  return r;
+}
+let turn: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(f: () => Promise<T>): Promise<T> { const r = turn.then(f, f); turn = r.then(() => {}, () => {}); return r; }
+
 const isAiCompany = (c: CompanyTarget) => c.sector === "ai-emerging";
 
 /** What to ask a remote board: the work itself, and for someone starting out the words those jobs use. */
@@ -99,7 +117,7 @@ export async function findAiRoles(
   const plan = input.plan ?? null;
   type Hit = { label: string; fit: number; kinds?: WorkKind[]; stretch?: boolean };
   const match = (job: JobResult, aiCompany: boolean): Hit | null => {
-    if (plan) { const text = job.descriptionHtml ? htmlToText(job.descriptionHtml).slice(0, 12_000) : job.snippet ?? ""; return matchPlanJob({ title: job.title, text, hint: job.kindHint, years: yearsAsked(text), needs: job.needs }, plan); }
+    if (plan) { if (!mayMatch(job.title, job.kindHint, plan)) return null; const text = job.descriptionHtml ? htmlToText(job.descriptionHtml).slice(0, 12_000) : job.snippet ?? ""; return matchPlanJob({ title: job.title, text, hint: job.kindHint, years: yearsAsked(text), needs: job.needs }, plan); }
     const m = matchAiRole(job.title, { aiCompany });
     return m && { label: AI_ROLE_FAMILY_LABEL[m.family], fit: m.fit };
   };
@@ -122,12 +140,12 @@ export async function findAiRoles(
     const careersUrl = c.ats === "workday" && /myworkdayjobs\.com/.test(c.careersUrl) ? c.careersUrl : undefined;
     if (!tenant && !careersUrl) return [];
     return [async () => {
-      const r = await collectors[c.ats]!.collect({ tenant, careersUrl, companyName: c.name, query: plan ? plan.paths[0]?.titles[0]?.replace(/\s+intern$/i, "") ?? "" : "AI" });
+      const r = await shared(collectors[c.ats]!, { tenant, careersUrl, companyName: c.name, query: plan ? plan.paths[0]?.titles[0]?.replace(/\s+intern$/i, "") ?? "" : "AI" });
       boards.push({ company: c.name, board: `${c.ats}${tenant ? `:${tenant}` : ""}`, postings: r.jobs.length, matched: take(r.jobs, c.name, isAiCompany(c)), ...(r.error ? { error: r.error } : {}) });
     }];
   });
   if (hn) queue.push(async () => {
-    const r = await hn.collect({});
+    const r = await shared(hn, {});
     // The thread is mostly startups, but not all AI: the title must say so itself.
     boards.push({ company: "Hacker News: Who is hiring", board: "hackernews", postings: r.jobs.length, matched: take(r.jobs, undefined, false), ...(r.error ? { error: r.error } : {}) });
   });
@@ -146,7 +164,7 @@ export async function findAiRoles(
     let error: string | undefined;
     // One that can filter by kind and country is asked for exactly that; the others by words.
     const home = plan.places.flatMap(countriesIn)[0], asks: CollectorInput[] = b.name === "himalayas" ? [...(young ? [{ kinds: ["Intern", "Part Time"], country: home }] : []), ...remoteQueries(plan).slice(0, 2).map(query => ({ query, country: home }))] : remoteQueries(plan).map(query => ({ query }));
-    for (const ask of asks) { const r = await b.collect(ask); seenHere.push(...r.jobs); error ??= r.error; }
+    for (const ask of asks) { const r = await shared(b, ask); seenHere.push(...r.jobs); error ??= r.error; }
     boards.push({ company: b.name, board: b.name, postings: seenHere.length, matched: take(seenHere, undefined, false), ...(error && !seenHere.length ? { error } : {}) });
   });
   // Google Jobs by the person's own titles and places (first configured key only, within its monthly budget): the
@@ -164,7 +182,7 @@ export async function findAiRoles(
     }
     boards.push({ company: "Google Jobs", board: g.source, postings: seenHere.length, matched: take(seenHere, undefined, false), ...(error && !seenHere.length ? { error } : {}) });
   });
-  await Promise.all(Array.from({ length: CONCURRENCY }, async () => { for (let f = queue.shift(); f; f = queue.shift()) await f(); }));
+  await Promise.all(Array.from({ length: CONCURRENCY }, async () => { for (let f = queue.shift(); f; f = queue.shift()) { await f(); await new Promise(r => setImmediate(r)); } }));
 
   // For a plan, a remote job counts when it is open to the person's country, whatever office it is listed under.
   const reach = new Map([...found.values()].map(f => [f.job.url, plan ? reachOf({ location: f.job.location, remote: f.job.remote, places: plan.places, wantsRemote: plan.remote, here: isInPlace(f.job.location, { location: "", locationsOpenTo: plan.places.join(", ") }) && !!f.job.location }) : undefined] as const));
@@ -194,7 +212,8 @@ export async function findAiRoles(
 }
 
 /** Runs the search for a person and remembers the result (with each posting's text) for saving. */
-export async function runAiRoleSearch(userEmail: string): Promise<AiRoleSearch> {
+export const runAiRoleSearch = (userEmail: string): Promise<AiRoleSearch> => oneAtATime(() => searchFor(userEmail));
+async function searchFor(userEmail: string): Promise<AiRoleSearch> {
   const profile = profileRepo.get(userEmail);
   if (!profile) throw new Error("Add your profile first");
   const plan = planFor(userEmail, profile), own = settingsRepo.getCompanyTargets(userEmail);

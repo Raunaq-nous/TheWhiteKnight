@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { exaKeyForRequest } from "../../../lib/server/services/contact-search-service";
+import { getSession } from "../../../lib/session";
+import { takeSearches } from "../../../lib/server/usage";
+import { settingsRepo } from "../../../lib/server/repositories";
+import { exaKeyForRequest, providerKey } from "../../../lib/server/services/contact-search-service";
 import { errorResponse } from "../../../lib/server/route-error";
 
 export const runtime = "nodejs";
@@ -22,6 +25,9 @@ export async function POST(req: NextRequest) {
     if (!exaApiKey) {
       return NextResponse.json({ research: "" });
     }
+
+    const who = await getSession();
+    if (who && !providerKey("exa", settingsRepo.getIntegrationSettings(who.email)).key) takeSearches(who.email, 2);
 
     const queries = [
       `${company} business strategy challenges 2024 2025`,

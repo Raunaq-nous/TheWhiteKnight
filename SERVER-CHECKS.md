@@ -290,3 +290,10 @@ Open The wall, How it is going. The number applied should match the jobs you rea
 2. Type a change in "What should change?", press Change it, then Undo.
 3. People, Projects to help, Find projects. Read three suggestions critically: is the quoted line yours, and would the help be real? Tell us which are off.
 4. Optional, faster: a GitHub token with no permissions, as GITHUB_TOKEN in the server's .env, then restart.
+
+## P22 and P23 Before inviting people
+1. As the app's user, in the app directory: `npm run backup && npm run check:server`. Fix every line that says FIX.
+2. Settings, Model gateway: set a monthly limit for OpenRouter.
+3. Turn on snapshots or backups at the hosting company: the app's own copies are on the same disk.
+4. Settings, Your Gmail: connect it, then send one email to yourself with Send now. It must be in your Gmail Sent folder.
+5. To go back to a backup: stop the app (`pm2 stop careeros`), keep the present file by renaming careeros.db, careeros.db-wal and careeros.db-shm, copy the chosen file from `backups/` to careeros.db, start the app. Everyone signs in again.

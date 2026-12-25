@@ -126,6 +126,11 @@ export function researchFits(title: string, text: string, field: string): boolea
   return about.some(r => r.test(title) || (text.match(new RegExp(r.source, "gi"))?.length ?? 0) >= 4);
 }
 
+/** Whether a posting can match at all, from its title alone: the full check needs its text, which is slow to prepare for the thousands that cannot. */
+export function mayMatch(title: string, hint: string | undefined, plan: Pick<CareerPlan, "stage" | "paths">): boolean {
+  return kindsOf(title, "", hint).includes("research") || !!matchPlanPaths(title, plan);
+}
+
 /**
  * A posting against the whole plan: its paths, and the kinds of work wanted.
  * `text` and `hint` are what the source says beyond the title; `years` is

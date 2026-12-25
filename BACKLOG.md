@@ -420,3 +420,22 @@ Status: DONE in code 2026-12-25. Matching has not run with the real AI yet.
 - Not used: the Digital Public Goods registry (robots rules). Thin: law, policy, strategy.
 - Optional keys: GITHUB_TOKEN (read-only, three times faster) and OPENALEX_API_KEY (free).
 - Institutes added: IISc, IISER Pune, Mohali and Kolkata, NIT Trichy (12 in all, 80 open on the day). Links only: IIIT Hyderabad and Delhi, TIFR, CSIR labs, NIT Warangal.
+
+## P22 Send now
+Status: DONE in code 2026-12-25. Not tried against real Gmail (the build sandbox cannot reach it).
+
+- With Gmail connected, one press sends the one message on the screen from the person's own Gmail. The press is recorded as an approval and used up by it (`gmail-send.ts` > `executeApproval` > `gmail-deliver.ts`). A test asserts nothing else can reach it: no MCP tool, no daily run, no extension.
+- The same message cannot be sent twice; 40 a day; a flagged message needs "I have checked these"; a failed one is never left waiting to go out later.
+- LinkedIn stays by hand.
+
+## P23 Ready for a first group
+Status: DONE in code 2026-12-25.
+
+- Separation checked on the running app: every route, two people against each other and the owner, 541 requests, nothing returned or changed. Fixed: an old version's data left in a browser was given to whoever signed in there next; everyone could see total AI spending; anyone could call the owner's website push and model checks.
+- Accounts: slowed password guessing, change password, one-time reset links from the owner (People, Invite someone), a list of who joined with their AI cost.
+- Limits count per person, not per internet address (a college shares one). Page reading and company research on the owner's search key count towards the day.
+- Job search: 5 people at once used 37 s of processor before, 15 s now; boards are shared for 20 minutes; searches take turns. Same matches (93,600 comparisons). Others wait 9 ms (typical) meanwhile.
+- Daily backup, checked, 14 kept, beside the database. Off-server copies are the host's snapshots.
+- `npm run check:server` says what to fix.
+- Measured: 120 MB idle, 820 to 840 MB at the busiest, 190 MB more while a PDF is made, 1 GB for a build.
+- Later, when there are many people: a queue for the daily run (it goes one person at a time), copies kept elsewhere, encryption of saved keys other than Gmail's.

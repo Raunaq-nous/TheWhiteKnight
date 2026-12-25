@@ -10,6 +10,7 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session.isAdmin) return NextResponse.json({ error: "Only the owner can check the models." }, { status: 403 });
   const report = await probeModels({ force: req.nextUrl.searchParams.get("refresh") === "1" });
   return NextResponse.json(report, { status: report.ok ? 200 : 500 });
 }

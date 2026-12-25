@@ -1,3 +1,4 @@
+import { whoIsAsking } from "../../../../lib/server/who";
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "../../../../lib/rate-limit";
 import { chatJSON, ProviderSettings } from "../../../../lib/ai-client";
@@ -15,7 +16,7 @@ export const maxDuration = 60;
 // /api/profile/questions, which scans the whole profile for generic weak
 // bullets regardless of any particular job.
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for") ?? "local";
+  const ip = await whoIsAsking(req);
   const rl = checkRateLimit(`resume-gap-questions:${ip}`, 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Rate limit exceeded" }, {

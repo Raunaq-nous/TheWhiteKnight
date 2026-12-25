@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { registerWithInvite, createSession, sessionCookieOptions, MIN_PASSWORD_LENGTH } from "../../../../lib/server/auth";
+import { addressOf, failedTry, tooManyTries } from "../../../../lib/server/who";
 import { COOKIE_NAME } from "../../../../lib/session";
 
 export const runtime = "nodejs";
@@ -21,8 +22,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` }, { status: 400 });
     }
 
+    const from = addressOf(req), wait = tooManyTries([[`join|${from}`, 15]]);
+    if (wait) return NextResponse.json({ error: `Too many tries. Wait ${Math.ceil(wait / 60)} minutes, then try again.` }, { status: 429 });
     const result = await registerWithInvite(email, password, inviteCode.trim());
     if (!result.ok) {
+      failedTry([`join|${from}`]);
       const r = REFUSALS[result.reason];
       return NextResponse.json({ error: r.error }, { status: r.status });
     }

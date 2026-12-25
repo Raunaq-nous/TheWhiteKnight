@@ -1,3 +1,4 @@
+import { whoIsAsking } from "../../../../lib/server/who";
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "../../../../lib/rate-limit";
 import { chatJSON, ProviderSettings } from "../../../../lib/ai-client";
@@ -17,7 +18,7 @@ export const maxDuration = 60;
 // draft exists, so the user sees what the JD asks for and what they have
 // against it before a single bullet is written.
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for") ?? "local";
+  const ip = await whoIsAsking(req);
   const rl = checkRateLimit(`requirement-map:${ip}`, 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Rate limit exceeded" }, {

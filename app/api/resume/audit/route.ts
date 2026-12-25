@@ -1,3 +1,4 @@
+import { whoIsAsking } from "../../../../lib/server/who";
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "../../../../lib/rate-limit";
 import { chatJSON, ProviderSettings } from "../../../../lib/ai-client";
@@ -23,7 +24,7 @@ export const maxDuration = 60;
 // lib/ai-client.ts's per-task model registry) since this is high-volume
 // structured scoring, not open-ended writing.
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for") ?? "local";
+  const ip = await whoIsAsking(req);
   const rl = checkRateLimit(`resume-audit:${ip}`, 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Rate limit exceeded" }, {

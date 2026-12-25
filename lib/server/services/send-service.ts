@@ -1,4 +1,5 @@
 import "server-only";
+import { deliverFromGmail } from "./gmail-deliver";
 import { buildEmailChannel } from "../channels/email-channel";
 import { settingsRepo } from "../repositories/settings-repo";
 import { gmailStatus, prepareMail } from "./gmail-service";
@@ -7,6 +8,7 @@ import { applicationRepo } from "../repositories/application-repo";
 export type SendResult =
   | { channel: "email"; messageId: string; sentAt: string }
   | { channel: "gmail_draft"; to: string; subject: string; savedAt: string }
+  | { channel: "gmail_send"; to: string; subject: string; sentAt: string }
   | { channel: "linkedin_manual"; draft: string; stagedAt: string };
 
 /**
@@ -26,6 +28,12 @@ export async function executeSend(
   channel: "email" | "linkedin_manual" | string,
   payload: Record<string, unknown>,
 ): Promise<SendResult> {
+  // One message from the person's own Gmail, which they pressed Send on (gmail-send.ts records that as an approval).
+  if (channel === "gmail_send") {
+    const to = String(payload.to ?? ""), subject = String(payload.subject ?? "");
+    await deliverFromGmail(userEmail, { to, subject, text: String(payload.text ?? ""), appId: applicationId || undefined, resume: payload.resume === true });
+    return { channel: "gmail_send", to, subject, sentAt: new Date().toISOString() };
+  }
   if (channel === "email") {
     const settings = settingsRepo.getIntegrationSettings(userEmail);
     // With no sending service but Gmail connected, an approved email becomes a draft there; the person sends it.

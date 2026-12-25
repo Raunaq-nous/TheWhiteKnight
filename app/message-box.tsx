@@ -15,7 +15,8 @@ const EMAILS: RefineKind[] = ["email", "ceo", "help"];
 /**
  * One message, the same everywhere: who it is from and to, its subject and
  * words, all editable; a box to say what should change; and one press that
- * opens it filled in, ready to send. The app never sends it.
+ * opens it filled in, ready to send. With Gmail connected, "Send now" sends
+ * it from here: one message, on one press, never by itself.
  */
 export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, hasResume, toCheck = [], onChange, onSent, channel, page, subjectIdea = "" }: {
   kind: RefineKind; draft: string; to?: string; name?: string; linkedinUrl?: string; appId?: string; about?: string; hasResume?: boolean; toCheck?: string[];
@@ -39,6 +40,7 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
   const [older, setOlder] = useState<string[]>([]);
   const [checks, setChecks] = useState(toCheck);
   const [resume, setResume] = useState(false);
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [sent, setSent] = useState(false);
@@ -57,7 +59,7 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
 
   const change = async (instruction: string) => {
     const before = whole(), r = await changeDraft({ kind, text: before, instruction, appId, about });
-    setOlder(o => [...o, before]); put(r.text); setChecks(r.toCheck); setNote(null);
+    setOlder(o => [...o, before]); put(r.text); setChecks(r.toCheck); setChecked(false); setNote(null);
     return r.note ? `Changed, but one part was left out: ${r.note}` : undefined;
   };
 
@@ -90,6 +92,15 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
     setBusy("save"); setNote(null);
     try { const d = await prepare("draft"); setGone(true); setNote({ ok: true, text: `${d.already ? "This one is already in your Gmail drafts." : `It is in your Gmail drafts${resume ? ", with your resume attached" : ""}.`} Open it there and press Send.${wrote(d)}` }); } catch (e) { setNote({ ok: false, text: (e as Error).message }); } finally { setBusy(""); }
   };
+  const sendIt = async () => {
+    setBusy("send"); setNote(null); keep(whole());
+    try {
+      const r = await fetch("/api/mail/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: toAddress.trim(), subject, text, appId, resume }) }), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error ?? "It is not certain that it was sent. Look in your Gmail Sent folder before trying again.");
+      setGone(false); setSent(true); onSent?.();
+      setNote({ ok: true, text: `Sent to ${toAddress.trim()} from ${me.from}${resume ? ", with your resume" : ""}. It is in your Gmail Sent folder.` });
+    } catch (e) { setNote({ ok: false, text: e instanceof TypeError ? "The connection dropped. Look in your Gmail Sent folder before trying again." : (e as Error).message }); } finally { setBusy(""); }
+  };
   const copy = async (thenOpen?: string) => {
     keep(whole());
     // The tab first: after waiting for the clipboard a phone may refuse to open it.
@@ -109,14 +120,15 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
       </div>}
       <textarea value={text} onChange={e => setText(e.target.value)} onBlur={() => keep(whole())} rows={Math.min(18, Math.max(6, Math.ceil(text.length / 38) + (text.match(/\n/g)?.length ?? 0)))} aria-label="The message" />
       {!email && !onPage && <small>{text.length} characters. A note sent with a connection request holds about 200, a message far more.</small>}
-      {checks.length > 0 && <div className="say bad" role="alert"><b>Fix before sending</b><ul className="dots">{checks.map(x => <li key={x}>{x}</li>)}</ul></div>}
+      {checks.length > 0 && <div className="say bad" role="alert"><b>Fix before sending</b><ul className="dots">{checks.map(x => <li key={x}>{x}</li>)}</ul>{email && me.connected && <label className="check"><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)} /><span>I have checked these</span></label>}</div>}
       <EditBox change={change} undo={older.length ? () => { const o = older[older.length - 1]; setOlder(older.slice(0, -1)); put(o); } : undefined} />
       <div className="line">
         {email ? <>
-          <button type="button" className="btn small main" onClick={open} disabled={!!busy || !ready}>{busy === "open" ? "Opening..." : "Open in Gmail, ready to send"}</button>
+          {me.connected && <button type="button" className="btn small main" onClick={sendIt} disabled={!!busy || !ready || !toAddress.trim() || sent || (checks.length > 0 && !checked)}>{busy === "send" ? "Sending..." : sent ? "Sent" : "Send now"}</button>}
+          <button type="button" className={me.connected ? "btn small" : "btn small main"} onClick={open} disabled={!!busy || !ready}>{busy === "open" ? "Opening..." : "Open in Gmail, ready to send"}</button>
           {me.connected && <button type="button" className="btn small" onClick={save} disabled={!!busy || !ready}>{busy === "save" ? "Saving..." : "Save to my drafts"}</button>}
           <button type="button" className="btn small" onClick={() => copy()} disabled={!text.trim()}>Copy</button>
-          {me.connected && hasResume && <label className="check"><input type="checkbox" checked={resume} onChange={e => setResume(e.target.checked)} /><span>Attach my resume to the saved draft</span></label>}
+          {me.connected && hasResume && <label className="check"><input type="checkbox" checked={resume} onChange={e => setResume(e.target.checked)} /><span>Attach my resume <small>(not with Open in Gmail)</small></span></label>}
         </> : onPage && page ? <>
           <button type="button" className="btn small main" onClick={() => copy(page.url)} disabled={!text.trim()}>{page.label}</button>
           <button type="button" className="btn small" onClick={() => copy()} disabled={!text.trim()}>Copy</button>
@@ -127,8 +139,8 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
       </div>
       {email && !toAddress.trim() && <p className="fine">No address was found for {name || "them"}. Type it in To if you know it, or add it in Gmail.</p>}
       {note && <p role={note.ok ? "status" : "alert"} className={note.ok ? "is-good" : "is-bad"}>{note.text}{note.ok && email && gone && <> <a href={mailtoLink({ to: toAddress.trim(), subject, text })}>Did not open? Use another mail app</a></>}</p>}
-      {gone && onSent && !sent && <p><button type="button" className="btn small" onClick={() => { setSent(true); onSent(); }}>I have sent it</button></p>}
-      {sent && <p className="is-good" role="status">Noted.</p>}
+      {gone && onSent && !sent && <p><button type="button" className="btn small" onClick={() => { setSent(true); setNote(null); onSent(); }}>I have sent it</button></p>}
+      {sent && !note && <p className="is-good" role="status">Noted.</p>}
     </div>
   );
 }

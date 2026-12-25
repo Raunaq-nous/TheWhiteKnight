@@ -27,6 +27,8 @@
     "check:models": "tsx scripts/check-models.ts",
     "capture:fixtures": "tsx scripts/capture-collector-fixtures.ts",
     "e2e": "tsx scripts/e2e.ts",
+    "backup": "tsx scripts/backup.ts",
+    "check:server": "tsx scripts/check-server.ts",
     "create-admin": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
@@ -40,6 +42,7 @@
     "jszip": "^3.10.1",
     "mailparser": "^3.11.0",
     "next": "^16.5.3",
+    "nodemailer": "^10.1.7",
     "pdf-parse": "^1.1.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

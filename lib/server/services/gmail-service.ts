@@ -1,7 +1,7 @@
 import "server-only";
 // THE PERSON'S OWN GMAIL. This file can do one thing to a mailbox: add a draft.
-// It cannot send, and it never reads a message. The person presses Send in
-// Gmail. The connection is an app password they make for this and can end at
+// It never reads a message. Sending is in gmail-send.ts, for one message the
+// person pressed Send on. The connection is an app password they make for this and can end at
 // any time in their Google account.
 //
 // Every message passes the confidentiality gate first, is written down, and
@@ -102,15 +102,17 @@ export function buildMessage(m: MailMessage & { from: string; file?: { name: str
 }
 
 // ── Writing it down ──
-export type MailEntry = { at: string; to: string; subject: string; how: "draft" | "opened"; appId?: string; digest: string };
+export type MailEntry = { at: string; to: string; subject: string; how: "draft" | "opened" | "sent"; appId?: string; digest: string };
 export const mailLog = (email: string): MailEntry[] => getUserSingleton<MailEntry[]>(email, LOG) ?? [];
 const digest = (m: MailMessage, resume: boolean) => createHash("sha256").update(JSON.stringify([m.to.toLowerCase(), m.subject, m.text, resume])).digest("hex").slice(0, 32);
 
-export type MailRequest = MailMessage & { appId?: string; resume?: boolean; how: "draft" | "opened" };
-export type MailResult = { how: "draft" | "opened"; link: string | null; /** As checked: what the message box must open. */ message: MailMessage; already?: boolean; lastWrote?: string | null };
+export type MailRequest = MailMessage & { appId?: string; resume?: boolean; how: "draft" | "opened" | "sent" };
+export type Deliver = (m: { from: string; to: string; password: string; raw: Buffer }) => Promise<void>;
+export const SENT_A_DAY = 40;
+export type MailResult = { how: "draft" | "opened" | "sent"; link: string | null; /** As checked: what the message box must open. */ message: MailMessage; already?: boolean; lastWrote?: string | null };
 
 /** One message, chosen by the person on a signed-in page: into their Drafts, or opened in Gmail. Nothing is sent. */
-export async function prepareMail(email: string, r: MailRequest, opts: { now?: Date; open?: OpenMailbox; exporter?: typeof runResumeExport } = {}): Promise<MailResult> {
+export async function prepareMail(email: string, r: MailRequest, opts: { now?: Date; open?: OpenMailbox; exporter?: typeof runResumeExport; deliver?: Deliver } = {}): Promise<MailResult> {
   const now = opts.now ?? new Date(), m = { to: r.to.trim(), subject: oneLine(r.subject).slice(0, 250), text: r.text.trim() };
   if (m.to && !validAddress(m.to)) throw new MailError("The address to write to is not right.");
   if (!m.text) throw new MailError("The message is empty.");
@@ -122,23 +124,31 @@ export async function prepareMail(email: string, r: MailRequest, opts: { now?: D
 
   const log = mailLog(email), id = digest(m, !!r.resume), to = m.to.toLowerCase(), earlier = to ? log.filter(x => x.to === to) : [];
   const account = getUserSingleton<Account>(email, ACCOUNT), link = gmailLink(m, mailFrom(email) || undefined);
+  if (r.how === "sent") {
+    if (!m.to) throw new MailError("Add the address to send to.");
+    if (log.some(x => x.digest === id && x.how === "sent")) throw new MailError("You already sent exactly this to them.", 409);
+    if (log.filter(x => x.how === "sent" && x.at.slice(0, 10) === now.toISOString().slice(0, 10)).length >= SENT_A_DAY) throw new MailError(`That is ${SENT_A_DAY} emails today. More than that can get your account limited by Google.`);
+  }
   if (log.some(x => x.digest === id && x.how === r.how)) return { how: r.how, link, message: m, already: true };
   const day = now.toISOString().slice(0, 10), firsts = new Map<string, string>();
   for (const x of log) if (x.to && !firsts.has(x.to)) firsts.set(x.to, x.at.slice(0, 10));
   if (to && !earlier.length && [...firsts.values()].filter(d => d === day).length >= NEW_PEOPLE_A_DAY) throw new MailError(`That is ${NEW_PEOPLE_A_DAY} new people today. More than that from a personal address starts to look like spam, so carry on tomorrow.`, 429);
 
-  if (r.how === "draft") {
+  if (r.how === "draft" || r.how === "sent") {
     if (!account) throw new MailError("Connect Gmail in Settings first.", 409);
     let password: string;
     try { password = unlock(account.secret); } catch { throw new MailError("The saved Gmail connection can no longer be opened. Connect it again in Settings.", 409); }
     const file = r.resume ? await resumeFile(email, r.appId, opts.exporter ?? runResumeExport) : undefined;
     const raw = buildMessage({ ...m, from: account.address, file }, now);
-    await withDrafts(account.address, password, opts.open ?? gmail, async (box, drafts) => { if (!await box.append(drafts, raw, ["\\Draft", "\\Seen"])) throw new MailError("Gmail did not take the draft. Try again.", 502); });
+    if (r.how === "sent") {
+      if (!opts.deliver) throw new MailError("Sending is not available here.", 500);
+      await opts.deliver({ from: account.address, to: m.to, password, raw });
+    } else await withDrafts(account.address, password, opts.open ?? gmail, async (box, drafts) => { if (!await box.append(drafts, raw, ["\\Draft", "\\Seen"])) throw new MailError("Gmail did not take the draft. Try again.", 502); });
   }
   const entry: MailEntry = { at: now.toISOString(), to, subject: m.subject, how: r.how, ...(r.appId ? { appId: r.appId } : {}), digest: id };
   setUserSingleton(email, LOG, [...mailLog(email), entry].slice(-LOG_KEPT));
   const app = r.appId ? applicationRepo.getById(email, r.appId) : undefined;
-  if (app) applicationRepo.update(email, app.id, { emailEvents: [...(app.emailEvents ?? []), { channel: "gmail", status: r.how === "draft" ? "draft" : "opened", to: m.to, subject: m.subject, at: entry.at }] });
+  if (app) applicationRepo.update(email, app.id, { emailEvents: [...(app.emailEvents ?? []), { channel: "gmail", status: r.how, to: m.to, subject: m.subject, at: entry.at }] });
   return { how: r.how, link, message: m, lastWrote: earlier.at(-1)?.at ?? null };
 }
 

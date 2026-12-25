@@ -9,6 +9,8 @@ export function checkRateLimit(
   windowMs: number
 ): { allowed: boolean; retryAfterSecs: number } {
   const now = Date.now();
+  // Old entries go, so the list cannot grow for ever.
+  if (store.size > 5_000) for (const [k, w] of store) if (!w.timestamps.length || w.timestamps[w.timestamps.length - 1] < now - 3_600_000) store.delete(k);
   const cutoff = now - windowMs;
   const entry = store.get(key) ?? { timestamps: [] };
   entry.timestamps = entry.timestamps.filter((t) => t > cutoff);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyCredentials, createSession, sessionCookieOptions } from "../../../../lib/server/auth";
+import { addressOf, failedTry, tooManyTries } from "../../../../lib/server/who";
 import { COOKIE_NAME } from "../../../../lib/session";
 
 export const runtime = "nodejs";
@@ -15,7 +16,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Enter your email and password" }, { status: 400 });
     }
 
+    // Guessing is slowed: per account from one place, per account from anywhere, and per place.
+    const from = addressOf(req), who = email.trim().toLowerCase().slice(0, 200), wait = tooManyTries([[`${who}|${from}`, 8], [who, 40], [from, 60]]);
+    if (wait) return NextResponse.json({ error: `Too many tries. Wait ${Math.ceil(wait / 60)} minutes, then try again.` }, { status: 429, headers: { "Retry-After": String(wait) } });
+
     const user = await verifyCredentials(email, password);
+    if (!user) { failedTry([`${who}|${from}`, who, from]); }
     if (!user) return NextResponse.json({ error: WRONG_LOGIN }, { status: 401 });
 
     const res = NextResponse.json({ ok: true, email: user.email, isAdmin: user.role === "admin" });

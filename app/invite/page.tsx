@@ -6,6 +6,7 @@ import { inviteLink } from "../../lib/invite";
 import { LOOKS, type Look } from "../../lib/look";
 import { getProfile } from "../../lib/profile";
 
+type PersonRow = { email: string; joined: string; lastSeen: string | null; ready: boolean; aiMonthUsd: number };
 type Invite = { code: string; used: boolean; usedBy: string | null; createdAt: string };
 
 export default function InvitePage() {
@@ -22,11 +23,16 @@ export default function InvitePage() {
   };
   const refresh = async () => { const d = await load(); if (d) setInvites(d.codes ?? []); };
   useEffect(() => { void refresh(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  const [people, setPeople] = useState<PersonRow[]>([]);
+  const [limit, setLimit] = useState(0);
+  const [reset, setReset] = useState<{ email: string; link: string } | null>(null);
+  useEffect(() => { void fetch("/api/admin/people").then(r => (r.ok ? r.json() : null)).then(d => { if (d) { setPeople(d.people); setLimit(d.dailyLimitUsd); } }).catch(() => {}); }, []);
+  const makeReset = async (email: string) => { const r = await fetch("/api/admin/people", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }).catch(() => null), d = await r?.json().catch(() => null); if (r?.ok) setReset({ email, link: `${window.location.origin}${d.path}` }); else setError("That did not work. Try again."); };
   const make = async () => { setBusy(true); if (await load({ method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })) await refresh(); setBusy(false); };
   const link = (code: string) => inviteLink(window.location.origin, code, to, getProfile()?.name.split(" ")[0] ?? "", look);
   const message = (code: string) => `This finds jobs that fit you and drafts your resume for each one. Setup takes about 10 minutes: have your resume, GitHub name and website ready, whichever you have.\n\n${link(code)}\n\nThe link works once and is only for you.`;
   const copy = async (id: string, t: string) => { await navigator.clipboard.writeText(t); setCopied(id); setTimeout(() => setCopied(""), 1500); };
-  const open = invites?.filter(i => !i.used) ?? [], used = invites?.filter(i => i.used) ?? [];
+  const open = invites?.filter(i => !i.used) ?? [];
 
   return (
     <>
@@ -41,7 +47,7 @@ export default function InvitePage() {
               <div className="line"><button className="btn small main" onClick={() => copy(i.code, link(i.code))}>{copied === i.code ? "Copied" : "Copy the link"}</button><button className="btn small" onClick={() => copy(`${i.code}m`, message(i.code))}>{copied === `${i.code}m` ? "Copied" : "Copy a message with it"}</button><small>Not used yet. Made {new Date(i.createdAt).toLocaleDateString()}</small></div></div></li>))}</ul>
             : <p className="fine">No link is waiting to be used.</p>}
         </section>}
-        {used.length > 0 && <section className="panel pad"><h2>Who has joined</h2><ul className="rows" style={{ marginTop: 18 }}>{used.map(i => <li key={i.code}><b className="grow" style={{ overflowWrap: "anywhere" }}>{i.usedBy ?? "Someone who has since left"}</b><small>{i.code}</small></li>)}</ul></section>}
+        {people.length > 0 && <section className="panel pad"><h2>Who has joined</h2><p style={{ marginTop: 8 }}>Each may use ${limit.toFixed(2)} of AI a day. This page never shows what they write.</p><ul className="rows" style={{ marginTop: 18 }}>{people.map(p => <li key={p.email}><div className="grow"><b style={{ overflowWrap: "anywhere" }}>{p.email}</b><br /><small>Joined {p.joined}. {p.ready ? "Setup done" : "Setup not finished"}. {p.lastSeen ? `Last signed in ${p.lastSeen}` : "Not signed in now"}. AI this month ${p.aiMonthUsd.toFixed(2)}</small>{reset?.email === p.email && <p style={{ overflowWrap: "anywhere", marginTop: 8 }}><code>{reset.link}</code><br /><small>Send it to them yourself. It works once, for two days.</small></p>}</div>{reset?.email === p.email ? <button className="btn small main" onClick={() => copy("reset", reset.link)}>{copied === "reset" ? "Copied" : "Copy the link"}</button> : <button className="btn small" onClick={() => void makeReset(p.email)}>New password link</button>}</li>)}</ul></section>}
       </main>
       <Footer />
     </>

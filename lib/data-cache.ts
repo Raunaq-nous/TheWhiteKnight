@@ -341,6 +341,10 @@ export async function runMigration() {
     return;
   }
 
+  // What an old version left in this browser is the owner's. Someone else signing in here must not be given it.
+  const me = await fetch("/api/auth/me").then(r => (r.ok ? r.json() : null)).catch(() => null);
+  if (!me?.user?.isAdmin) return;
+
   const legacyKeys: Record<string, string> = {
     careeros_apps:               "applications",
     careeros_profile:            "profile",

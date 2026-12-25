@@ -5,6 +5,7 @@ import "server-only";
 // adds what job alerts and other sources bring. One person's
 // failure never stops the next.
 
+import { makeBackup } from "../backup";
 import { listUsers } from "../auth";
 import { notificationRepo, profileRepo } from "../repositories";
 import { savedPlan } from "../personal";
@@ -39,6 +40,7 @@ export type DailyResult = { email: string; roles: { ran: boolean; fresh: number 
 
 export async function runDaily(now = new Date(), deps = { roles: dailyRoles, list: runDailyList as (email: string, opts: { now?: Date }) => Promise<DailyRun | null>, automation: runAutomation }): Promise<DailyResult[]> {
   const out: DailyResult[] = [];
+  if (!process.env.VITEST) await makeBackup(now).catch(e => console.error("[CareerOS] no backup was made today:", (e as Error).message));
   for (const email of listUsers()) {
     const r: DailyResult = { email, roles: null, list: null, run: null };
     await runAs(email, async () => {

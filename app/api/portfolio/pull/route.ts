@@ -1,3 +1,4 @@
+import { whoIsAsking } from "../../../../lib/server/who";
 import { NextRequest, NextResponse } from "next/server";
 import type { ProviderSettings } from "../../../../lib/ai-client";
 import { attachBulletCategories } from "../../../../lib/server/bullet-classifier";
@@ -23,7 +24,7 @@ export const maxDuration = 30;
 // 1/3 already use. The client reviews the result with the existing
 // ProfileMergeReview UI — nothing here applies anything.
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for") ?? "local";
+  const ip = await whoIsAsking(req);
   const rl = checkRateLimit(`portfolio-pull:${ip}`, 10, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Rate limit exceeded" }, {

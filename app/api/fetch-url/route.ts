@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { exaKeyForRequest } from "../../../lib/server/services/contact-search-service";
+import { getSession } from "../../../lib/session";
+import { takeSearches } from "../../../lib/server/usage";
+import { settingsRepo } from "../../../lib/server/repositories";
+import { exaKeyForRequest, providerKey } from "../../../lib/server/services/contact-search-service";
 import { fetchJdText } from "../../../lib/server/services/jd-fetch-service";
 import { errorResponse } from "../../../lib/server/route-error";
 
@@ -16,6 +19,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing url" }, { status: 400 });
     }
 
+    const who = await getSession(), own = who ? providerKey("exa", settingsRepo.getIntegrationSettings(who.email)).key : null;
+    // Reading a page may use the owner's paid search: it counts towards the day like any other.
+    if (who && !own && exaApiKey) takeSearches(who.email, 1);
     const result = await fetchJdText(url, exaApiKey);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });

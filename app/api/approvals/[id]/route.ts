@@ -71,7 +71,7 @@ export async function POST(
   }
 
   const how = (execResult.detail as { channel?: string }).channel;
-  const note = how === "gmail_draft" ? "It is in your Gmail drafts. Read it there and press Send." : how === "kept" ? "Kept. The job is now under Looked at, with the letter in its notes." : how === "by_hand" ? "Done. Nothing was sent from here." : how === "email" ? "Sent." : "Written down. Nothing was sent from here: send it yourself, by hand.";
+  const note = how === "gmail_draft" ? "It is in your Gmail drafts. Read it there and press Send." : how === "kept" ? "Kept. The job is now under Looked at, with the letter in its notes." : how === "by_hand" ? "Done. Nothing was sent from here." : how === "email" || how === "gmail_send" ? "Sent." : "Written down. Nothing was sent from here: send it yourself, by hand.";
   return NextResponse.json({ ok: true, status: "consumed", executed: true, note });
 }
 

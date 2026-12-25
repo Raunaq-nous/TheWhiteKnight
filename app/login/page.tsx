@@ -47,6 +47,7 @@ export default function LoginPage() {
             <button type="submit" disabled={loading} className="btn main big full">{loading ? "Signing in..." : "Sign in"}</button>
           </form>
           <p>Have an invite code? <Link href="/register">Create an account</Link>. Or <Link href="/welcome">see what this is</Link>.</p>
+          <p className="fine">Forgot your password? Ask the person who invited you for a link to set a new one.</p>
         </div>
       </div>
       <DoorArt />

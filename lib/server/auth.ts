@@ -106,6 +106,47 @@ export async function verifyCredentials(email: string, password: string): Promis
   return user && ok ? { email: user.email, role: user.role, createdAt: user.createdAt } : null;
 }
 
+/** Changes the person's own password and signs out their other devices. */
+export async function changePassword(email: string, next: string, keepToken?: string | null): Promise<void> {
+  if (next.length < MIN_PASSWORD_LENGTH) throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  const e = normaliseEmail(email), hash = await hashPassword(next), db = getDb();
+  db.prepare("UPDATE users SET password_hash = ? WHERE email = ?").run(hash, e);
+  db.prepare("DELETE FROM sessions WHERE user_email = ? AND token_hash <> ?").run(e, keepToken ? sha256(keepToken) : "");
+}
+
+const RESET_HOURS = 48;
+/** A link for someone who forgot their password: works once, for two days. Only its hash is kept. Never for an admin account. */
+export function createReset(email: string, now = new Date()): string | null {
+  const u = getUserRecord(email);
+  if (!u || u.role !== "user") return null;
+  const token = randomBytes(32).toString("base64url"), db = getDb();
+  db.prepare("INSERT INTO singletons (user_email, key, data, updated_at) VALUES (?, 'password_reset', ?, ?) ON CONFLICT (user_email, key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at")
+    .run(u.email, JSON.stringify({ hash: sha256(token), until: new Date(now.getTime() + RESET_HOURS * 3_600_000).toISOString() }), now.toISOString());
+  return token;
+}
+/** Sets a new password from such a link and signs out every device. The email, or null when the link is wrong, used or old. */
+export async function useReset(token: string, next: string, now = new Date()): Promise<string | null> {
+  if (next.length < MIN_PASSWORD_LENGTH) throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  if (!token || token.length < 20 || token.length > 200) return null;
+  const db = getDb(), want = sha256(token);
+  const row = (db.prepare("SELECT user_email, data FROM singletons WHERE key = 'password_reset'").all() as { user_email: string; data: string }[]).find(r => { try { const d = JSON.parse(r.data) as { hash: string; until: string }; return d.hash === want && d.until > now.toISOString(); } catch { return false; } });
+  if (!row) return null;
+  // Used up first, so the same link cannot be used twice at once.
+  if (db.prepare("DELETE FROM singletons WHERE user_email = ? AND key = 'password_reset' AND data = ?").run(row.user_email, row.data).changes !== 1) return null;
+  await changePassword(row.user_email, next);
+  return row.user_email;
+}
+
+export type PersonRow = { email: string; joined: string; lastSeen: string | null; ready: boolean; aiMonthUsd: number };
+/** For the owner: who joined, when they were last signed in, whether setup is done, and what their AI use cost. Nothing they wrote. */
+export function peopleOverview(now = new Date()): PersonRow[] {
+  const month = now.toISOString().slice(0, 7);
+  return getDb().prepare(`SELECT u.email AS email, u.created_at AS joined, (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_email = u.email) AS lastSeen,
+    EXISTS (SELECT 1 FROM singletons p WHERE p.user_email = u.email AND p.key = 'career_plan' AND json_extract(p.data, '$.confirmed') = 1) AS ready,
+    (SELECT COALESCE(SUM(a.cost_usd), 0) FROM ai_calls a WHERE a.user_email = u.email AND a.at >= ?) AS aiMonthUsd FROM users u WHERE u.role = 'user' ORDER BY u.created_at`).all(month)
+    .map(r => { const x = r as PersonRow & { ready: number | boolean }; return { ...x, ready: !!x.ready, joined: x.joined.slice(0, 10), lastSeen: x.lastSeen?.slice(0, 10) ?? null }; });
+}
+
 // ─── Sessions ───────────────────────────────────────────────────────────────
 
 /** A new session for the user: returns the token (for the cookie); only its hash is stored. */
