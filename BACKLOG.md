@@ -439,3 +439,14 @@ Status: DONE in code 2026-12-25.
 - `npm run check:server` says what to fix.
 - Measured: 120 MB idle, 820 to 840 MB at the busiest, 190 MB more while a PDF is made, 1 GB for a build.
 - Later, when there are many people: a queue for the daily run (it goes one person at a time), copies kept elsewhere, encryption of saved keys other than Gmail's.
+
+## P24 Launching with marketing
+Status: DONE in code 2026-12-25. How long a list takes with the real AI is still to be read from the server.
+
+- The front page has a waiting list for people without an invite. The owner lets in the next 1, 5 or 10 (People, Invite someone) and sends each invite; the app sends nothing by itself. Addresses are used for that only, and go when the person joins or is removed.
+- Passwords are worked out beside the app's thread (same bcrypt form, old ones still work). Before, 15 sign-ups in one second stopped the app for 5 seconds.
+- Job lists take turns, LISTS_AT_ONCE (default 3); a person waiting goes before the nightly run, which now also serves three people at a time. Today says how many are ahead.
+- `check:server` now says how long real lists took, how many people a night can serve, and the real AI cost of a person per day.
+- Measured on one processor: front page 380 to 620 a second; signed-in pages about 240 a second. Twelve lists asked for at once: everyone else's pages 7 ms in the middle, 485 ms at the slowest, 813 MB at most.
+- Corrected on the join page: it said profiles stay in the browser. They are on the server.
+- Next if it grows past one machine: PostgreSQL and a separate worker for lists. Not needed for the first few hundred people.

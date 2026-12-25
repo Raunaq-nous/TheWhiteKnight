@@ -4,7 +4,7 @@ import { checkRateLimit } from "../../../lib/rate-limit";
 import { limitFor } from "../../../lib/company-limits";
 import type { DailySettings } from "../../../lib/daily-list";
 import { applicationRepo } from "../../../lib/server/repositories";
-import { dailyBudget, getDailySettings, isRunning, lastRun, runDailyList, saveDailySettings } from "../../../lib/server/services/daily-list-service";
+import { dailyBudget, getDailySettings, isRunning, lastRun, listsAhead, runDailyList, saveDailySettings } from "../../../lib/server/services/daily-list-service";
 import { aiSpentToday, runAs } from "../../../lib/server/usage";
 import { errorResponse } from "../../../lib/server/route-error";
 
@@ -16,7 +16,7 @@ function view(email: string) {
     .sort((a, b) => b.dailyPick!.date.localeCompare(a.dailyPick!.date) || a.dailyPick!.rank - b.dailyPick!.rank);
   const weekAgo = Date.now() - 7 * 86_400_000;
   return {
-    settings: getDailySettings(email), run: lastRun(email), running: isRunning(email),
+    settings: getDailySettings(email), run: lastRun(email), running: isRunning(email), ahead: listsAhead(email),
     budget: { spent: aiSpentToday(email), limit: dailyBudget(email) },
     appliedThisWeek: apps.filter(a => a.appliedAt && new Date(a.appliedAt).getTime() > weekAgo).length,
     picks: waiting.map(a => ({ id: a.id, slug: a.slug, company: a.company, role: a.role, location: a.location, score: a.score, url: a.sourceUrl, hasResume: !!a.resumeContent, pick: a.dailyPick, limit: limitFor(a.company, apps) })),

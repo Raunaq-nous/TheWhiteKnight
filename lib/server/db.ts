@@ -166,6 +166,15 @@ function applySchema(db: Database.Database) {
       last_used_at TEXT
     );
 
+    -- People who asked for an invite on the front page. Gone once they join.
+    CREATE TABLE IF NOT EXISTS waitlist (
+      email       TEXT PRIMARY KEY,
+      wants       TEXT NOT NULL DEFAULT '',
+      created_at  TEXT NOT NULL,
+      code        TEXT,
+      invited_at  TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS invites (
       code        TEXT PRIMARY KEY,
       used        INTEGER NOT NULL DEFAULT 0,

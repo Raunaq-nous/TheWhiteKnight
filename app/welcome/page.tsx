@@ -8,6 +8,7 @@ import { FULL, LINE, NAME } from "../../lib/brand";
 import { useLook } from "../use-look";
 import { Range } from "../range";
 import { KINDS, SCENES } from "../../lib/scenes";
+import { WaitForm } from "../wait-form";
 import { codeFrom, nameFrom } from "../../lib/invite";
 
 /* The page an invited person sees first. Everything on it can be tried. The people and numbers in the examples are made up, and the page says so. */
@@ -38,7 +39,7 @@ const JOBS = [
 
 const QUESTIONS = [
   ["Is this only for finding a job?", "No. The jobs part is one of six. You can practise moments, use the learning book, keep your wins and look after your people without ever applying for anything."],
-  ["Who can see what I put in?", "Everything is in your own account on this app's server. Nobody else who uses the app can see it there, and that includes the person who invited you: they only see that your email address used the invite. Whoever runs the server does look after the machine it is stored on. You can take a copy or delete it all in Settings."],
+  ["Who can see what I put in?", "Everything is in your own account on this app's server. Nobody else who uses the app can see it there, and that includes the person who invited you: they only see that you joined, when you last signed in and what your AI use cost. Whoever runs the server does look after the machine it is stored on. You can take a copy or delete it all in Settings."],
   ["Where does the writing come from?", "From an AI model. When you ask for a draft, a score or a chapter, the text it needs is sent to that model and the answer comes back to you."],
   ["Does it make things up?", "The moments you practise are invented, and they say so. Drafts are written from your facts only, and you read each one before it goes anywhere. Models still make mistakes, so read it. In the book, a line says whether its source was checked word for word or not."],
   ["What if I change computers?", "Sign in on the new one. Your jobs, book, wins and profile are in your account, so your phone and computer show the same things. The day or night setting and the look are chosen on each device."],
@@ -69,10 +70,10 @@ function Welcome() {
   const chess = useLook() === "chess";
   const ticket = (
       <div className="ticket">
-        <div><small>{code ? "An invitation" : "By invitation"}</small><h2>{name ? `For ${name}` : code ? "For you" : "Each person brings the next"}</h2>
-          <p>{from ? `${from} thinks you should have this.` : code ? "Someone thinks you should have this." : "Ask someone who uses it for an invite."}{code ? " It works once, for one person." : ""}</p></div>
+        <div><small>{code ? "An invitation" : "By invitation"}</small><h2>{name ? `For ${name}` : code ? "For you" : "Ask for a place"}</h2>
+          <p>{from ? `${from} thinks you should have this.` : code ? "Someone thinks you should have this." : "We let people in a few at a time. Leave your address and we will send you an invite."}{code ? " It works once, for one person." : ""}</p></div>
         {code && <b className="code" aria-label={`Invite code ${code}`}>{code}</b>}
-        {enter}
+        {code ? enter : <><WaitForm /><p className="fine"><Link href={come}>I have an invite code</Link></p></>}
       </div>
   );
   return (
@@ -157,7 +158,7 @@ function Welcome() {
         </section>
 
         <section className="hi-row flip">
-          <div className="say-it"><h2>Nothing leaves without your yes</h2><p>It can find a person, write the note and remind you to follow up. It cannot press send. You do that, every time.</p></div>
+          <div className="say-it"><h2>Nothing leaves without your yes</h2><p>It can find a person, write the note and remind you to follow up. It never sends or applies by itself. You press the button, every time.</p></div>
           <div className="try stack tight">
             <small>A draft, waiting for you</small>
             <p className="draft">Hi Priya, I spent six years fixing late trucks and wrong orders. Your posting describes both. Could we talk for 20 minutes next week?</p>
@@ -182,7 +183,7 @@ function Welcome() {
 
         <section className="hi-end">
           {chess && <Piece name="pawn" />}
-          <div><h2>{name ? `Your turn, ${name}` : "Your turn"}</h2><p>Keep at it and you have your wins written down, a book you still remember and people who know your name.</p>{enter}</div>
+          <div><h2>{name ? `Your turn, ${name}` : "Your turn"}</h2><p>Keep at it and you have your wins written down, a book you still remember and people who know your name.</p>{code ? enter : <WaitForm />}</div>
         </section>
       </main>
       <footer className="foot fine">{chess && <p className="word" aria-hidden="true">{FULL.toLowerCase()}</p>}{NAME}, {FULL}. By invitation.</footer>

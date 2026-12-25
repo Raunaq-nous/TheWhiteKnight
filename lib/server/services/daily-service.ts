@@ -13,7 +13,7 @@ import { isOwner, runAs } from "../usage";
 import { lastAiRoleSearch, runAiRoleSearch, withPipeline } from "./ai-role-search";
 import { refreshHelp } from "./open-help-service";
 import { remindDeadlines } from "./opportunities-service";
-import { getDailySettings, runDailyList } from "./daily-list-service";
+import { getDailySettings, listsAtOnce, runDailyList } from "./daily-list-service";
 import type { DailyRun } from "../../daily-list";
 import { runAutomation } from "./automation-service";
 import type { AutomationRunLog } from "../../automation-settings";
@@ -41,7 +41,10 @@ export type DailyResult = { email: string; roles: { ran: boolean; fresh: number 
 export async function runDaily(now = new Date(), deps = { roles: dailyRoles, list: runDailyList as (email: string, opts: { now?: Date }) => Promise<DailyRun | null>, automation: runAutomation }): Promise<DailyResult[]> {
   const out: DailyResult[] = [];
   if (!process.env.VITEST) await makeBackup(now).catch(e => console.error("[CareerOS] no backup was made today:", (e as Error).message));
-  for (const email of listUsers()) {
+  // A few people at a time: one after another, a night would not be long enough for a crowd.
+  const people = listUsers(), queue = people.map((email, i) => ({ email, i }));
+  await Promise.all(Array.from({ length: listsAtOnce() }, async () => { for (let next = queue.shift(); next; next = queue.shift()) {
+    const { email, i } = next;
     const r: DailyResult = { email, roles: null, list: null, run: null };
     await runAs(email, async () => {
       try { r.roles = await deps.roles(email, now); } catch (e) { r.error = `roles: ${(e as Error).message}`; }
@@ -51,7 +54,7 @@ export async function runDaily(now = new Date(), deps = { roles: dailyRoles, lis
       try { r.run = await deps.automation(email, now, { scheduled: true }); } catch (e) { r.error = [r.error, `automation: ${(e as Error).message}`].filter(Boolean).join("; "); }
     });
     if (r.error) console.error(`[CareerOS] daily run for ${isOwner(email) ? "the owner" : "an invited person"} had a problem: ${r.error}`);
-    out.push(r);
-  }
+    out[i] = r;
+  } }));
   return out;
 }

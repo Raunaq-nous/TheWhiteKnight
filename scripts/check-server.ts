@@ -27,6 +27,11 @@ const reach = (host: string, port: number) => new Promise<boolean>(r => { const 
   const b = listBackups()[0], old = b ? (Date.now() - b.at.getTime()) / 86_400_000 : 99; add(old < 2 ? "ok" : "FIX", "Backup", b ? `last one ${old.toFixed(1)} days ago` : "none yet. Run: npm run backup");
   const n = (db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'user'").get() as { n: number }).n, cap = gatewayStore.getSettings().caps.openrouter, spent = gatewayStore.monthlySpend("openrouter");
   add(cap != null ? "ok" : "FIX", "Monthly AI limit", cap != null ? `$${cap}, $${spent.toFixed(2)} used this month` : "none set. Settings, Model gateway: set one before inviting people.");
+  // How long real lists took here, with the real AI: what decides how many people one night can serve.
+  const took = (db.prepare("SELECT data FROM singletons WHERE key = 'daily_run'").all() as { data: string }[]).map(r => JSON.parse(r.data) as { startedAt: string; finishedAt: string | null; scored?: number; error?: string }).filter(r => r.finishedAt && !r.error && r.scored).map(r => (new Date(r.finishedAt!).getTime() - new Date(r.startedAt).getTime()) / 60_000).sort((x, y) => x - y);
+  if (took.length) { const mid = took[took.length >> 1], { listsAtOnce } = await import("../lib/server/services/daily-list-service"); add("note", "Job lists", `${mid.toFixed(0)} minutes each here (${took.length} timed), ${listsAtOnce()} at a time: about ${Math.floor(8 * 60 / Math.max(mid, 0.5) * listsAtOnce())} people in an 8 hour night.`); }
+  const day = db.prepare("SELECT COUNT(*) AS days, COALESCE(SUM(c), 0) AS usd FROM (SELECT user_email, substr(at, 1, 10) AS d, SUM(cost_usd) AS c FROM ai_calls WHERE user_email IS NOT NULL GROUP BY 1, 2)").get() as { days: number; usd: number };
+  if (day.days) add("note", "Real AI cost", `$${(day.usd / day.days).toFixed(2)} for one person on one day, over ${day.days} such days.`);
   add("note", "People", `${n} invited. Each may use up to $${dailyAiUsd().toFixed(2)} of AI a day, so at most $${(n * dailyAiUsd() * 30).toFixed(0)} a month for them.`);
   add(/cron\/automation/.test(run("crontab", ["-l"])) ? "ok" : "note", "Daily run", "Looks for it in this user's crontab. If it is in root's, that is fine.");
   for (const [ok, what, detail] of rows) console.log(`${ok.padEnd(5)} ${what}: ${detail}`);

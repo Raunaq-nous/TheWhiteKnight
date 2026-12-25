@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Header, Footer } from "../components";
+import { Waiting } from "./waiting";
 import { inviteLink } from "../../lib/invite";
 import { LOOKS, type Look } from "../../lib/look";
 import { getProfile } from "../../lib/profile";
@@ -47,7 +48,8 @@ export default function InvitePage() {
               <div className="line"><button className="btn small main" onClick={() => copy(i.code, link(i.code))}>{copied === i.code ? "Copied" : "Copy the link"}</button><button className="btn small" onClick={() => copy(`${i.code}m`, message(i.code))}>{copied === `${i.code}m` ? "Copied" : "Copy a message with it"}</button><small>Not used yet. Made {new Date(i.createdAt).toLocaleDateString()}</small></div></div></li>))}</ul>
             : <p className="fine">No link is waiting to be used.</p>}
         </section>}
-        {people.length > 0 && <section className="panel pad"><h2>Who has joined</h2><p style={{ marginTop: 8 }}>Each may use ${limit.toFixed(2)} of AI a day. This page never shows what they write.</p><ul className="rows" style={{ marginTop: 18 }}>{people.map(p => <li key={p.email}><div className="grow"><b style={{ overflowWrap: "anywhere" }}>{p.email}</b><br /><small>Joined {p.joined}. {p.ready ? "Setup done" : "Setup not finished"}. {p.lastSeen ? `Last signed in ${p.lastSeen}` : "Not signed in now"}. AI this month ${p.aiMonthUsd.toFixed(2)}</small>{reset?.email === p.email && <p style={{ overflowWrap: "anywhere", marginTop: 8 }}><code>{reset.link}</code><br /><small>Send it to them yourself. It works once, for two days.</small></p>}</div>{reset?.email === p.email ? <button className="btn small main" onClick={() => copy("reset", reset.link)}>{copied === "reset" ? "Copied" : "Copy the link"}</button> : <button className="btn small" onClick={() => void makeReset(p.email)}>New password link</button>}</li>)}</ul></section>}
+        {invites && <Waiting from={getProfile()?.name.split(" ")[0] ?? ""} />}
+        {people.length > 0 && <section className="panel pad"><h2>Who has joined</h2><p style={{ marginTop: 8 }}>Each may use ${limit.toFixed(2)} of AI a day. This page never shows what they write.</p><ul className="rows" style={{ marginTop: 18 }}>{people.map(p => <li key={p.email} style={{ flexWrap: "wrap" }}><div style={{ flex: "1 1 220px", minWidth: 0 }}><b style={{ overflowWrap: "anywhere" }}>{p.email}</b><br /><small>Joined {p.joined}. {p.ready ? "Setup done" : "Setup not finished"}. {p.lastSeen ? `Last signed in ${p.lastSeen}` : "Not signed in now"}. AI this month ${p.aiMonthUsd.toFixed(2)}</small>{reset?.email === p.email && <p style={{ overflowWrap: "anywhere", marginTop: 8 }}><code>{reset.link}</code><br /><small>Send it to them yourself. It works once, for two days.</small></p>}</div>{reset?.email === p.email ? <button className="btn small main" onClick={() => copy("reset", reset.link)}>{copied === "reset" ? "Copied" : "Copy the link"}</button> : <button className="btn small" onClick={() => void makeReset(p.email)}>New password link</button>}</li>)}</ul></section>}
       </main>
       <Footer />
     </>

@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
+    "@node-rs/bcrypt": "^1.10.7",
     "@types/pdf-parse": "^1.1.5",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.10.0",

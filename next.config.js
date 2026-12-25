@@ -11,7 +11,7 @@ const nextConfig = {
   },
   // pdf-parse and pdfjs-dist use workers and canvas which can't be bundled by webpack.
   // Load them as native Node.js modules at runtime instead.
-  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "better-sqlite3"],
+  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "better-sqlite3", "@node-rs/bcrypt"],
 };
 module.exports = nextConfig;
 

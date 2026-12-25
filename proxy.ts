@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 // against the app's own SQLite database.
 import { verifySession, COOKIE_NAME } from "./lib/session";
 
-const PUBLIC_PATHS = ["/welcome", "/reset", "/api/auth/reset", "/login", "/register", "/onboard", "/admin/setup", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/admin/setup"];
+const PUBLIC_PATHS = ["/welcome", "/reset", "/api/auth/reset", "/api/waitlist", "/login", "/register", "/onboard", "/admin/setup", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/admin/setup"];
 
 // "Am I logged in?" checks — always run through to their route handler, even with
 // no session, so the client gets a real JSON response instead of a redirect.

@@ -14,7 +14,7 @@ import { DAILY_LIMITS, type DailyPick, type DailyRun, type DailySettings } from 
 import type { LimitState } from "../../lib/company-limits";
 
 type Pick = { id: string; slug: string; company: string; role: string; location: string; score: number; url: string; hasResume: boolean; pick: DailyPick; limit: LimitState };
-type View = { settings: DailySettings; run: DailyRun | null; running: boolean; budget: { spent: number; limit: number }; appliedThisWeek: number; picks: Pick[] };
+type View = { settings: DailySettings; run: DailyRun | null; running: boolean; ahead?: number | null; budget: { spent: number; limit: number }; appliedThisWeek: number; picks: Pick[] };
 const KIND: Record<string, string> = { "outreach-hm": "Email to", "linkedin-dm": "LinkedIn message to", "referral-dm": "Referral message to" };
 
 export default function TodayPage() {
@@ -43,7 +43,7 @@ export default function TodayPage() {
         {error && <p className="say bad" role="alert">{error}</p>}
         {v && <section className="panel pad line apart">
           <div className="grow stack tight" style={{ minWidth: 240 }}>
-            {v.running ? <p role="status"><b>Now {r?.stage}.</b> This can take 10 to 20 minutes. You can leave this page and come back.</p>
+            {v.running ? <p role="status"><b>{v.ahead ? `Waiting for a turn: ${v.ahead === 1 ? "one list goes" : `${v.ahead} lists go`} before yours.` : `Now ${r?.stage}.`}</b> This can take 10 to 20 minutes. You can leave this page and come back.</p>
               : r ? <p>{r.error ? `The last search failed: ${r.error}` : `${r.read.toLocaleString()} postings read, ${r.matching} your kind of work, ${r.local} looked at closely. ${r.scored} newly scored${r.alreadyScored ? ` (${r.alreadyScored} scored before)` : ""}, ${r.worth} worth applying to, ${r.picked} put on your list.`}{!r.finishedAt ? ` It ${r.stage}.` : ""}</p>
                 : <p>Nothing has run yet. It runs every morning, or you can start it now.</p>}
             {r && <small>{new Date(r.startedAt).toLocaleString()}. AI today ${v.budget.spent.toFixed(2)} of ${v.budget.limit.toFixed(2)}. {v.appliedThisWeek} applied in the last 7 days.</small>}

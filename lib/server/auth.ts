@@ -1,12 +1,14 @@
 // AUTHENTICATION, in the app's own SQLite database. Nothing here makes a
 // network call: users, sessions and invites are rows in careeros.db.
-//   - Passwords: bcrypt (cost 12), as before.
+//   - Passwords: bcrypt (cost 12), worked out beside the app's own thread, so
+//     many people signing in or joining at once do not stop it for the others.
 //   - Sessions: a random 256-bit token lives only in the httpOnly cookie; the
 //     database keeps its SHA-256, the user and an expiry (30 days). A stolen
 //     database therefore cannot be replayed as cookies.
 //   - Roles: "admin" or "user". ADMIN_EMAIL names the admin account.
 import { createHash, randomBytes } from "crypto";
-import bcrypt from "bcryptjs";
+import { availableParallelism } from "os";
+import { hash as bcryptHash, verify as bcryptVerify } from "@node-rs/bcrypt";
 import { getDb } from "./db";
 
 export const SESSION_DAYS = 30;
@@ -21,12 +23,20 @@ const sha256 = (s: string): string => createHash("sha256").update(s).digest("hex
 // ─── Passwords ──────────────────────────────────────────────────────────────
 
 const BCRYPT_COST = 12;
-export const hashPassword = (password: string): Promise<string> => bcrypt.hash(password, BCRYPT_COST);
+// One processor is always left for the app itself; on a small server one password is worked out at a time.
+const AT_ONCE = Math.max(1, Math.min(4, availableParallelism() - 1));
+let busy = 0;
+const line: (() => void)[] = [];
+async function inTurn<T>(f: () => Promise<T>): Promise<T> {
+  if (busy < AT_ONCE) busy++; else await new Promise<void>(go => line.push(go));
+  try { return await f(); } finally { const next = line.shift(); if (next) next(); else busy--; }
+}
+export const hashPassword = (password: string): Promise<string> => inTurn(() => bcryptHash(password, BCRYPT_COST));
 
 // Compared against when the email is unknown, so "no such user" and "wrong
 // password" take the same time and cannot be told apart from outside.
 let dummyHash: Promise<string> | null = null;
-const dummy = () => (dummyHash ??= bcrypt.hash("not-a-real-password", BCRYPT_COST));
+const dummy = () => (dummyHash ??= bcryptHash("not-a-real-password", BCRYPT_COST));
 
 // ─── Users ──────────────────────────────────────────────────────────────────
 
@@ -102,7 +112,7 @@ export async function createOrResetAdmin(email: string, password: string): Promi
 /** The user when the email and password match; null otherwise (same work either way). */
 export async function verifyCredentials(email: string, password: string): Promise<AuthUser | null> {
   const user = getUserRecord(email);
-  const ok = await bcrypt.compare(String(password ?? ""), user?.passwordHash ?? await dummy());
+  const known = user?.passwordHash ?? await dummy(), ok = await inTurn(() => bcryptVerify(String(password ?? ""), known)).catch(() => false);
   return user && ok ? { email: user.email, role: user.role, createdAt: user.createdAt } : null;
 }
 
@@ -228,6 +238,10 @@ export async function registerWithInvite(email: string, password: string, code: 
   const e = normaliseEmail(email);
   if (!e || !e.includes("@")) throw new Error("A valid email is required");
   if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  // A made-up code costs nothing: it is refused before the slow work, and checked again below.
+  const early = getInvite(code);
+  if (!early) return { ok: false, reason: "invalid_invite" };
+  if (early.used) return { ok: false, reason: "invite_used" };
   const hash = await hashPassword(password); // slow work stays outside the transaction
   const db = getDb();
   return db.transaction((): RegisterResult => {
@@ -238,6 +252,7 @@ export async function registerWithInvite(email: string, password: string, code: 
     const createdAt = new Date().toISOString();
     db.prepare("INSERT INTO users (email, password_hash, role, created_at) VALUES (?, ?, 'user', ?)").run(e, hash, createdAt);
     useInvite(code, e);
+    db.prepare("DELETE FROM waitlist WHERE email = ? OR code = ?").run(e, code);
     return { ok: true, user: { email: e, role: "user", createdAt } };
   })();
 }

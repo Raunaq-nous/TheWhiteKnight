@@ -57,6 +57,19 @@ export type DailyDeps = {
 };
 const REAL: DailyDeps = { search: runAiRoleSearch, score: scoreRole, text: roleText, resume: generateEvaluatedResume, brief: makeOutreachBrief, people: buildPeopleSet, draft: generateEvaluatedDraft };
 
+// Lists take turns: a few at a time, so a day when many people join does not start hundreds of AI calls at
+// once. Someone waiting on their screen goes ahead of the nightly run.
+export const listsAtOnce = () => { const n = Math.floor(Number(process.env.LISTS_AT_ONCE)); return n >= 1 && n <= 10 ? n : 3; };
+type Turn = { email: string; person: boolean; go: () => void };
+const turns = ((globalThis as { __careeros_turns?: { going: number; waiting: Turn[] } }).__careeros_turns ??= { going: 0, waiting: [] });
+async function myTurn(email: string, person: boolean): Promise<void> {
+  if (turns.going < listsAtOnce()) { turns.going++; return; }
+  await new Promise<void>(go => { const t = { email, person, go }, at = person ? turns.waiting.findIndex(w => !w.person) : -1; if (at < 0) turns.waiting.push(t); else turns.waiting.splice(at, 0, t); });
+}
+function turnOver(): void { const next = turns.waiting.shift(); if (next) next.go(); else turns.going--; }
+/** How many lists go before this person's; null when theirs is not waiting. */
+export function listsAhead(email: string): number | null { const i = turns.waiting.findIndex(w => w.email === email); return i < 0 ? null : i + 1; }
+
 export async function runDailyList(email: string, opts: { force?: boolean; now?: Date } = {}, deps: DailyDeps = REAL): Promise<DailyRun | null> {
   const now = opts.now ?? new Date(), date = now.toISOString().slice(0, 10);
   const settings = getDailySettings(email);
@@ -66,6 +79,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
   if (!isOwner(email) && !savedPlan(email)?.confirmed) return null;
 
   running.add(email);
+  await myTurn(email, !!opts.force);
   const run: DailyRun = { date, startedAt: now.toISOString(), finishedAt: null, stage: "reading the job boards", read: 0, matching: 0, local: 0, scored: 0, alreadyScored: 0, left: 0, worth: 0, picked: 0, held: [], notes: [] };
   const step = (stage: string) => { run.stage = stage; setUserSingleton(email, RUN, run); };
   try {
@@ -181,7 +195,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
     run.error = (e as Error).message; run.finishedAt = new Date().toISOString();
     step("failed");
     return run;
-  } finally { running.delete(email); }
+  } finally { running.delete(email); turnOver(); }
 }
 
 async function outreachFor(email: string, app: Application, profile: Parameters<DailyDeps["people"]>[1], provider: ProviderSettings | undefined, playbook: ReturnType<typeof playbookForGeneration>, deps: DailyDeps): Promise<{ drafts: DailyDraft[]; note?: string; changes: Partial<Application> }> {

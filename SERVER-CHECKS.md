@@ -297,3 +297,7 @@ Open The wall, How it is going. The number applied should match the jobs you rea
 3. Turn on snapshots or backups at the hosting company: the app's own copies are on the same disk.
 4. Settings, Your Gmail: connect it, then send one email to yourself with Send now. It must be in your Gmail Sent folder.
 5. To go back to a backup: stop the app (`pm2 stop careeros`), keep the present file by renaming careeros.db, careeros.db-wal and careeros.db-shm, copy the chosen file from `backups/` to careeros.db, start the app. Everyone signs in again.
+
+## P24 Before a public post
+1. Open the site in a private window: the front page asks for an email. Leave one, then find it under People, Invite someone, and press Let in 1.
+2. After two or three nights: `npm run check:server`. The Job lists line says how many people one night serves; let in no more than half of that.
