@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Header, Footer, Hold } from "../components";
+import { Header, Footer, Dot } from "../components";
 import { getProfile } from "../../lib/profile";
 import { DEFAULT_BUCKETS } from "../../lib/buckets";
 import { runBatch, loadBatchState, clearBatchState, BatchState, BatchInput } from "../../lib/batch-runner";
@@ -216,7 +216,7 @@ export default function BatchPage() {
             <ul className="rows">
               {batchState.items.map((it, i) => (
                 <li key={it.id} style={{ alignItems: "center" }}>
-                  <Hold paint={it.status === "done" ? "chalk" : it.status === "error" ? "stone" : "yellow"} shape={i % 8 + 1} w={44} h={36} className={it.status === "queued" ? "none" : ""} />
+                  <Dot paint={it.status === "done" ? "grey" : it.status === "error" ? "none" : "yellow"} className={it.status === "queued" ? "none" : ""} />
                   <div className="grow"><b>{it.role}</b><br />{it.company}{it.location && `, ${it.location}`}{it.error && <p className="is-bad">{it.error}</p>}</div>
                   {it.status === "done" && it.score !== undefined && <h3 className={it.score >= 4 ? "is-good" : it.score >= 3.5 ? "is-mid" : ""}>{it.score.toFixed(1)}</h3>}
                   <span className={`tag ${it.status === "done" ? "is-good" : it.status === "error" ? "is-bad" : ""}`}>{it.status}</span>

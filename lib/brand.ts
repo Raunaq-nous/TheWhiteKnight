@@ -1,3 +1,3 @@
-/** The name, in one place. public/manifest.json holds it too. */
-export const NAME = "Yearless";
-export const LINE = "Experience is not years.";
+/** The name, in one place. public/manifest.json has it too. */
+export const NAME = "Career Operating System";
+export const LINE = "Play the long game.";

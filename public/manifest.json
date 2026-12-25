@@ -1,7 +1,7 @@
 {
-  "name": "Yearless",
-  "short_name": "Yearless",
-  "description": "Experience is not years. Practise, learn and play the long game.",
+  "name": "Career Operating System",
+  "short_name": "Career OS",
+  "description": "Practise, learn and play the long game.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

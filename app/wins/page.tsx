@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Header, Footer, Hold, Thing, shapeOf } from "../components";
+import { Header, Footer, Dot, Piece } from "../components";
 import { KINDS, kindOf, type Kind } from "../../lib/scenes";
 import { addWin, getWins, removeWin, winToProfile, type Win } from "../../lib/wins-store";
 
@@ -36,7 +36,7 @@ export default function WinsPage() {
             <div className="line apart"><h2>{wins.length} {wins.length === 1 ? "win" : "wins"} so far</h2><button className="btn" onClick={copy}>Copy for a review</button></div>
             <ul className="rows">{wins.map(w => (
               <li key={w.id}>
-                <Hold paint="orange" shape={shapeOf(w.id)} w={44} h={36} />
+                <Dot paint="orange" />
                 <div className="grow stack tight"><p>{w.text}<br /><small>{day(w.at)}{w.kind && `, ${kindOf(w.kind).name.toLowerCase()}`}</small></p>
                   <div className="line">
                     {w.inProfile ? <span className="tag is-good">In your profile</span> : <button className="btn small" onClick={() => setNote(winToProfile(w.id) ? "Added to your current role. Your next drafts can use it." : "Add a role to your profile first.")}>Add to my profile</button>}
@@ -47,7 +47,7 @@ export default function WinsPage() {
             ))}</ul>
           </section>
         ) : (
-          <div className="wallpaper empty"><Thing name="clip" /><div className="stack tight"><h2>Clip in as you go</h2><p>A climber clips the rope every few metres, so a fall is never far. Write one line each week and you will never face an empty review form.</p></div></div>
+          <div className="wallpaper empty"><Piece name="king" /><div className="stack tight"><h2>Write down every move</h2><p>Chess players write down each move, so they can learn from the game later. Write one line each week and you will never face an empty review form.</p></div></div>
         )}
       </main>
       <Footer />

@@ -3,13 +3,13 @@
 
 export const KINDS = [
   { id: "ask", name: "Asking for more", paint: "yellow", shape: 1 },
-  { id: "conflict", name: "Conflict", paint: "pink", shape: 2 },
+  { id: "conflict", name: "Conflict", paint: "red", shape: 2 },
   { id: "lead", name: "Leading people", paint: "blue", shape: 3 },
   { id: "fail", name: "Getting it wrong", paint: "orange", shape: 4 },
-  { id: "dark", name: "Deciding without knowing", paint: "mint", shape: 5 },
+  { id: "dark", name: "Deciding without knowing", paint: "green", shape: 5 },
   { id: "sell", name: "Winning people over", paint: "yellow", shape: 6 },
   { id: "start", name: "Starting from zero", paint: "blue", shape: 7 },
-  { id: "no", name: "Saying no", paint: "pink", shape: 8 },
+  { id: "no", name: "Saying no", paint: "red", shape: 8 },
 ] as const;
 export type Kind = (typeof KINDS)[number]["id"];
 export const kindOf = (id: string) => KINDS.find(k => k.id === id) ?? KINDS[4];

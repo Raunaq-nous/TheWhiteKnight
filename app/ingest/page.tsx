@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Header, Footer, Hold } from "../components";
+import { Header, Footer, Dot } from "../components";
 import { saveApplication, generateSlug, generateId, TargetBucket } from "../../lib/store";
 import { scoreJobWithAI } from "../../lib/scoring";
 import { getProfile } from "../../lib/profile";
@@ -456,14 +456,14 @@ export default function IngestPage() {
                 <h2 style={{ marginTop: 14 }}>{scoreResult.recommendationLabel}</h2>
                 <p>Kind of job (archetype): {scoreResult.archetype?.primary}{scoreResult.archetype?.secondary && ` + ${scoreResult.archetype.secondary}`}</p>
               </div>
-              <button className="btn main big" onClick={handleSave}>Put it on the wall</button>
+              <button className="btn main big" onClick={handleSave}>Put it on the board</button>
               <div>
                 {parts.map(({ key, label, old }, i) => {
                   const block = scoreResult.scores?.[key];
                   if (!block) return null;
                   return (
                     <div key={key} className="grip">
-                      <Hold paint={block.score >= 4 ? "mint" : block.score >= 3 ? "yellow" : "stone"} shape={i + 1} className={block.score < 3 ? "none" : ""} />
+                      <Dot paint={block.score >= 4 ? "green" : block.score >= 3 ? "yellow" : "none"} className={block.score < 3 ? "none" : ""} />
                       <div><h3>{label}</h3><small>{old}</small></div>
                       <b className={block.score >= 4 ? "is-good" : block.score >= 3 ? "is-mid" : "is-bad"}>{block.score}/5</b>
                       <p className="span">{block.reasoning}</p>
@@ -485,9 +485,9 @@ export default function IngestPage() {
             <aside className="panel pad">
               <h2>What it will tell you</h2>
               <ul style={{ marginTop: 12 }}>
-                {parts.map(({ key, label }, i) => <li key={key} className="grip"><Hold paint={["yellow", "blue", "mint", "pink", "chalk"][i]} shape={i + 1} /><h3>{label}</h3></li>)}
+                {parts.map(({ key, label }, i) => <li key={key} className="grip"><Dot paint={["yellow", "blue", "green", "red", "grey"][i]} /><h3>{label}</h3></li>)}
               </ul>
-              <p className="fine" style={{ marginTop: 14 }}>Each one gets a mark out of 5 and a reason, and it checks whether the posting looks real. The job goes on the wall only when you say so.</p>
+              <p className="fine" style={{ marginTop: 14 }}>Each one gets a mark out of 5 and a reason, and it checks whether the posting looks real. The job goes on the board only when you say so.</p>
             </aside>
           )}
         </div>

@@ -8,29 +8,26 @@ import { NAME } from "../lib/brand";
 export type Status = "sourced" | "reviewed" | "applied" | "interview" | "offer" | "rejected";
 export const STATUSES: Status[] = ["sourced", "reviewed", "applied", "interview", "offer", "rejected"];
 
-/** Every stage has one colour and one name, on every screen. Higher on the wall is nearer to an offer. */
-export const STAGE: Record<Status, { name: string; paint: string; up: string }> = {
-  sourced: { name: "Found", paint: "chalk", up: "I have read it" },
-  reviewed: { name: "Looked at", paint: "yellow", up: "I have applied" },
-  applied: { name: "Applied", paint: "blue", up: "They want to talk" },
-  interview: { name: "Interview", paint: "pink", up: "They made an offer" },
-  offer: { name: "Offer", paint: "mint", up: "" },
-  rejected: { name: "They said no", paint: "stone", up: "" },
+/** Six pieces, one for each place in the app. The pawn is you: the only piece that can become another. */
+export type PieceName = "pawn" | "knight" | "bishop" | "rook" | "queen" | "king" | "stone";
+const TALL: Record<PieceName, number> = { pawn: 0.7, stone: 0.7, knight: 0.86, rook: 0.84, bishop: 0.92, queen: 0.97, king: 1 };
+
+export function Piece({ name, className = "" }: { name: PieceName; className?: string }) {
+  return <img src={`/pieces/${name}.webp`} alt="" className={`piece ${className}`} style={{ "--t": TALL[name] } as React.CSSProperties} draggable={false} />;
+}
+
+/** Every stage has one name, one colour and one piece, on every screen. */
+export const STAGE: Record<Status, { name: string; paint: string; piece: PieceName; up: string }> = {
+  sourced: { name: "Found", paint: "grey", piece: "stone", up: "I have read it" },
+  reviewed: { name: "Looked at", paint: "orange", piece: "pawn", up: "I have applied" },
+  applied: { name: "Applied", paint: "blue", piece: "knight", up: "They want to talk" },
+  interview: { name: "Interview", paint: "red", piece: "rook", up: "They made an offer" },
+  offer: { name: "Offer", paint: "yellow", piece: "queen", up: "" },
+  rejected: { name: "They said no", paint: "none", piece: "stone", up: "" },
 };
 
-/** The same thing always gets the same shape of hold. */
-export function shapeOf(id: string) {
-  let n = 7;
-  for (const c of id) n = (n * 31 + c.charCodeAt(0)) % 9973;
-  return (n % 8) + 1;
-}
-
-export function Hold({ paint, shape, w = 24, h, className = "" }: { paint: string; shape: number; w?: number; h?: number; className?: string }) {
-  return <img src={`/wall/${paint}-${shape}.webp`} alt="" width={w} height={h ?? w} className={`hold ${className}`} draggable={false} />;
-}
-
-export function Thing({ name, className }: { name: string; className?: string }) {
-  return <img src={`/wall/${name}.webp`} alt="" className={className} draggable={false} />;
+export function Dot({ paint, className = "" }: { paint: string; className?: string }) {
+  return <i className={`dot d-${paint} ${className}`} aria-hidden="true" />;
 }
 
 export function ThemeToggle() {
@@ -67,60 +64,55 @@ export function StatusPill({ status, days }: { status: string; days?: number }) 
   const s = STAGE[status as Status] ?? STAGE.sourced;
   return (
     <span className={`stage st-${status}`}>
-      <Hold paint={s.paint} shape={1} w={22} />{s.name}
+      <Dot paint={s.paint} />{s.name}
       {days !== undefined && <small>{ageOf(days)}</small>}
     </span>
   );
 }
 
-/** A Y, and a fork in the road. The lit arm is the way you choose. */
+/** A pawn, which is also a person. */
 export function Mark() {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M5 6H22L32 21.5 40 34V60H24V35Z" fill="currentColor" />
-      <path d="M59 6H42L34.5 17.7 43 31Z" fill="var(--signal)" />
-    </svg>
-  );
+  return <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M32 3a13 13 0 0 1 9.300 22.100H45a3.500 3.500 0 0 1 0 7H42C43 41 46.500 45 51 48.500 53.500 50.500 55 53 55 56v1.500A3.500 3.500 0 0 1 51.500 61h-39A3.500 3.500 0 0 1 9 57.500V56c0-3 1.500-5.500 4-7.500C17.500 45 21 41 22 32.100H19a3.500 3.500 0 0 1 0-7h3.700A13 13 0 0 1 32 3Z" /></svg>;
 }
 
 export function Logo() {
   return <><Mark /><span>{NAME}</span></>;
 }
 
-type Page = { href: string; tab: string; head: string; about: string; thing?: string; owner?: boolean };
+type Page = { href: string; tab: string; head: string; about: string; piece?: PieceName; owner?: boolean };
 type Place = { name: string; pages: Page[] };
 
-/** Six places. Each page asks one question and shows one object. */
+/** Six places, six pieces. Each page asks one question. */
 const PLACES: Place[] = [
   { name: "Today", pages: [{ href: "/", tab: "Today", head: "", about: "" }] },
-  { name: "Play", pages: [{ href: "/play/", tab: "Play", head: "Play the long game", about: "Hard moments, before they happen to you. Choose, then see this week and three years on.", thing: "sign" }] },
+  { name: "Play", pages: [{ href: "/play/", tab: "Play", head: "Play the long game", about: "Hard moments, before they happen to you. Choose, then see this week and three years on.", piece: "knight" }] },
   {
     name: "Learn", pages: [
-      { href: "/learn/", tab: "Your book", head: "Your own guidebook", about: "Written for you, with examples from your own day. It knows what you are about to forget.", thing: "guide" },
-      { href: "/skills/", tab: "What to learn", head: "What should you learn next?", about: "The gaps your saved jobs have in common, hardest first.", thing: "brush" },
+      { href: "/learn/", tab: "Your book", head: "Your own book", about: "Written for you, with examples from your own day. It knows what you are about to forget.", piece: "bishop" },
+      { href: "/skills/", tab: "What to learn", head: "What should you learn next?", about: "The gaps your saved jobs have in common, hardest first.", piece: "bishop" },
     ],
   },
   {
     name: "Jobs", pages: [
-      { href: "/jobs/", tab: "The wall", head: "", about: "" },
-      { href: "/applications/", tab: "As a list", head: "Every job, best fit first", about: "All the jobs you have saved, in one list.", thing: "climber" },
-      { href: "/ingest/", tab: "Add one job", head: "Seen a job? Bring it in", about: "Give it the link, the text or a photo. It tells you how well you fit, and why.", thing: "shoes" },
-      { href: "/batch/", tab: "Search for many", head: "What is new today?", about: "It reads the job sites, or a list you paste, and scores every job for you.", thing: "lamp" },
-      { href: "/companies/", tab: "Companies", head: "Where would you like to work?", about: "The search reads the careers pages of these companies.", thing: "glasses" },
+      { href: "/jobs/", tab: "The board", head: "", about: "" },
+      { href: "/applications/", tab: "As a list", head: "Every job, best fit first", about: "All the jobs you have saved, in one list.", piece: "rook" },
+      { href: "/ingest/", tab: "Add one job", head: "Seen a job? Bring it in", about: "Give it the link, the text or a photo. It tells you how well you fit, and why.", piece: "rook" },
+      { href: "/batch/", tab: "Search for many", head: "What is new today?", about: "It reads the job sites, or a list you paste, and scores every job for you.", piece: "rook" },
+      { href: "/companies/", tab: "Companies", head: "Where would you like to work?", about: "The search reads the careers pages of these companies.", piece: "rook" },
     ],
   },
   {
     name: "People", pages: [
-      { href: "/contacts/", tab: "People", head: "Who can hold the rope?", about: "People at the places you want to be. One introduction can beat fifty forms.", thing: "rope" },
+      { href: "/contacts/", tab: "People", head: "Who is on your side?", about: "People at the places you want to be. One introduction can beat fifty forms.", piece: "queen" },
     ],
   },
   {
     name: "You", pages: [
-      { href: "/profile/", tab: "What you have done", head: "What have you done?", about: "Every page and letter is written from these facts, and only these.", thing: "chalkbag" },
-      { href: "/wins/", tab: "Your wins", head: "What went well?", about: "Write it down while you remember the number. Your next review, raise and resume are made of these.", thing: "clip" },
-      { href: "/persona/", tab: "What it knows", head: "What does it know about you?", about: "The files your drafts are based on, and old versions of your resume.", thing: "chalkbag", owner: true },
-      { href: "/config/", tab: "What you want", head: "What is it looking for?", about: "Kinds of job, job sites and who you are.", thing: "glasses" },
-      { href: "/settings/", tab: "Settings", head: "What does it run on?", about: "The model, the connected services and your invites.", thing: "drill" },
+      { href: "/profile/", tab: "What you have done", head: "What have you done?", about: "Every page and letter is written from these facts, and only these.", piece: "king" },
+      { href: "/wins/", tab: "Your wins", head: "What went well?", about: "Write it down while you remember the number. Your next review, raise and resume are made of these.", piece: "king" },
+      { href: "/persona/", tab: "What it knows", head: "What does it know about you?", about: "The files your drafts are based on, and old versions of your resume.", piece: "king", owner: true },
+      { href: "/config/", tab: "What you want", head: "What is it looking for?", about: "Kinds of job, job sites and who you are.", piece: "king" },
+      { href: "/settings/", tab: "Settings", head: "What does it run on?", about: "The model, the connected services and your invites.", piece: "king" },
     ],
   },
 ];
@@ -163,14 +155,14 @@ export function Header() {
             <svg viewBox="0 0 20 20" width="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 3H4.5v14H8M12 6.5 15.5 10 12 13.5M15 10H8" /></svg>
           </button>
         )}
-        <Link href="/ingest/" className="btn main">Add a job</Link>
+        <Link href="/ingest/" className="btn key">Add a job</Link>
       </header>
       {here && !here.head && place && place.pages.length > 1 && (
         <div className="tabsrow"><nav className="sub" aria-label={place.name}>{place.pages.map(x => <Link key={x.href} href={x.href} aria-current={x === here ? "page" : undefined}>{x.tab}</Link>)}</nav></div>
       )}
       {here?.head && place && (
         <div className="head">
-          <div className={`head-in${here.thing ? " has-img" : ""}`}>
+          <div className={`head-in${here.piece ? " has-img" : ""}`}>
             <h1>{here.head}</h1>
             <p>{here.about}</p>
             {place.pages.length > 1 && (
@@ -179,7 +171,7 @@ export function Header() {
               </nav>
             )}
           </div>
-          {here.thing && <Thing name={here.thing} className="head-img" />}
+          {here.piece && <Piece name={here.piece} className="head-img" />}
         </div>
       )}
     </>
@@ -189,7 +181,8 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="foot fine">
-      {NAME} v0.3.0. Your jobs, book and profile stay in this browser.
+      <p className="word" aria-hidden="true">{NAME.toLowerCase()}</p>
+      Version 0.4.0. Your jobs, book and profile stay in this browser.
     </footer>
   );
 }

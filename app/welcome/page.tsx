@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Hold, Logo, ThemeToggle, Thing } from "../components";
+import { Logo, Piece, ThemeToggle, type PieceName } from "../components";
+import { Range } from "../range";
 import { Then, Ways } from "../moment";
 import { LINE, NAME } from "../../lib/brand";
 import { KINDS, SCENES } from "../../lib/scenes";
@@ -44,6 +45,9 @@ const QUESTIONS = [
 ];
 
 const SCENE = SCENES[0];
+const EVENING: [PieceName, string, string][] = [["pawn", "Accept the invite", "An email address and a password."], ["rook", "Answer six short questions", "Or load a photo of your resume and let it read."], ["knight", "Play one moment", "Pick the kind you have been avoiding."], ["bishop", "Read your first page", "On one skill you want, told through your own work."]];
+const LINEUP: PieceName[] = ["bishop", "knight", "pawn", "queen", "rook"];
+const EXAMPLE = KINDS.map((k, i) => ({ ...k, lived: [1, 0, 1, 0, 0, 1, 0, 0][i], played: [0, 1, 0, 0, 0, 0, 1, 0][i] }));
 const INK = (days: number) => (1 + (19 / 81) * (days / 6)) ** -0.5;
 
 function Welcome() {
@@ -59,7 +63,7 @@ function Welcome() {
   const [sent, setSent] = useState<"" | "yes" | "no">("");
   const come = `/register/?${new URLSearchParams({ ...(code && { invite: code }), ...(name && { for: name }) })}`;
   const know = INK(days), fading = know < 0.9;
-  const enter = <Link className="btn main big" href={come}>{code ? "Accept the invite" : "I have an invite code"}</Link>;
+  const enter = <Link className="btn key big" href={come}>{code ? "Accept the invite" : "I have an invite code"}</Link>;
 
   return (
     <div className="hi">
@@ -70,9 +74,9 @@ function Welcome() {
 
       <main>
         <section className="hi-top">
-          <div>
-            <h1>{LINE}</h1>
-            <p>It is what you have faced, and what you still know because of it. {name ? `${name}, practise` : "Practise"} the hard moments, learn what is missing, and play the long game.</p>
+          <div className="line-up" aria-hidden="true">{LINEUP.map(p => <Piece key={p} name={p} />)}</div>
+          <div className="hi-say">
+            <div><h1>{LINE}</h1><p>{name ? `${name}, this is a` : "A"} place to practise hard moments before they are real, learn what you are missing, and find work that is worth it.</p></div>
             <div className="ticket">
               <div><small>{code ? "An invitation" : "By invitation"}</small><h2>{name ? `For ${name}` : code ? "For you" : "Each person brings the next"}</h2>
                 <p>{from ? `${from} thinks you should have this.` : code ? "Someone thinks you should have this." : "Ask someone who uses it for an invite."}{code ? " It works once, for one person." : ""}</p></div>
@@ -90,16 +94,16 @@ function Welcome() {
           </div>
         </section>
 
-        <section className="hi-row">
-          <div className="say-it"><h2>Count what you met, not how long you sat</h2><p>Ten years of the same week is one week of experience. Your range shows the kinds of moment you have lived, the ones you have practised, and the ones still ahead.</p></div>
-          <div className="try"><div className="range four" role="img" aria-label="An example. Of eight kinds of moment, three are lived, two are practised and three are still ahead.">{KINDS.map((k, i) => <span key={k.id} className={["", "tried", "", "never", "never", "", "tried", "never"][i]}><Hold paint={k.paint} shape={k.shape} />{k.name}</span>)}</div></div>
+        <section className="hi-long">
+          <div className="hi-long-in"><h2>Experience should not be measured in years</h2><p>Ten years of the same week is one week of experience. What counts is how many kinds of moment you have met. A pawn that crosses eight squares becomes a queen. Here is an example.</p></div>
+          <Range map={EXAMPLE} label="An example. Of eight kinds of moment, three are lived, two are practised and three are still ahead." />
         </section>
 
         <section className="hi-row wide">
           <h2>What do you want next?</h2>
           <div className="chips big" role="group" aria-label="What do you want next?">{WANTS.map((w, i) => <button key={w.want} className="chip" aria-pressed={i === want} onClick={() => setWant(i)}>{w.want}</button>)}</div>
           <ol className="week" aria-live="polite">{WANTS[want].steps.map(([a, b], i) => (
-            <li key={a}><Hold paint={["yellow", "orange", "mint"][i]} shape={[2, 5, 1][i]} w={92} h={74} /><small>{["This evening", "This week", "By Sunday"][i]}</small><h3>{a}</h3><p>{b}</p></li>
+            <li key={a}><Piece name={(["pawn", "knight", "rook"] as const)[i]} /><small>{["This evening", "This week", "By Sunday"][i]}</small><h3>{a}</h3><p>{b}</p></li>
           ))}</ol>
         </section>
 
@@ -127,10 +131,10 @@ function Welcome() {
         </section>
 
         <section className="hi-row">
-          <div className="say-it"><h2>Fewer applications. Better ones.</h2><p>Every job becomes a hold on your wall. The bigger it is, the better you fit. You see why before you spend an evening on it.</p></div>
+          <div className="say-it"><h2>Fewer applications. Better ones.</h2><p>Every job becomes a piece on your board. The bigger it is, the better you fit. You see why before you spend an evening on it.</p></div>
           <div className="try">
-            <div className="holds">{JOBS.map((j, i) => (
-              <button key={j.job} aria-pressed={i === job} onClick={() => setJob(i)}><Hold paint={j.paint} shape={j.shape} w={Math.round(j.fit * 15)} h={Math.round(j.fit * 12)} /><span>{j.at}</span></button>
+            <div className="picks">{JOBS.map((j, i) => (
+              <button key={j.job} aria-pressed={i === job} onClick={() => setJob(i)}><Piece name={(["queen", "knight", "pawn"] as const)[i]} /><span>{j.at}</span></button>
             ))}</div>
             <div className="well" aria-live="polite"><div className="line apart"><h3>{JOBS[job].job}</h3><h3>{JOBS[job].fit.toFixed(1)}</h3></div><p style={{ marginTop: 6 }}>{JOBS[job].why}</p></div>
           </div>
@@ -151,7 +155,7 @@ function Welcome() {
         <section className="hi-row wide">
           <h2>Your first evening</h2>
           <ol className="week four">
-            {[["shoes", "Accept the invite", "An email address and a password."], ["chalkbag", "Answer six short questions", "Or load a photo of your resume and let it read."], ["sign", "Play one moment", "Pick the kind you have been avoiding."], ["guide", "Read your first page", "On one skill you want, told through your own work."]].map(([t, a, b]) => <li key={a}><Thing name={t} /><h3>{a}</h3><p>{b}</p></li>)}
+            {EVENING.map(([t, a, b]) => <li key={a}><Piece name={t} /><h3>{a}</h3><p>{b}</p></li>)}
           </ol>
         </section>
 
@@ -161,10 +165,11 @@ function Welcome() {
         </section>
 
         <section className="hi-end">
+          <Piece name="pawn" />
           <div><h2>{name ? `Your turn, ${name}` : "Your turn"}</h2><p>Keep at it and you have your wins written down, a book you still remember and people who know your name.</p>{enter}</div>
         </section>
       </main>
-      <footer className="foot fine">{NAME}. By invitation.</footer>
+      <footer className="foot fine"><p className="word" aria-hidden="true">{NAME.toLowerCase()}</p>By invitation.</footer>
     </div>
   );
 }

@@ -4,7 +4,6 @@ import localFont from "next/font/local";
 import "./globals.css";
 
 const geist = localFont({ src: "./fonts/Geist-Variable.woff2", variable: "--geist", weight: "100 900" });
-const gabarito = localFont({ src: "./fonts/Gabarito-Variable.woff2", variable: "--gabarito", weight: "400 900" });
 
 export const metadata: Metadata = {
   title: NAME,
@@ -23,7 +22,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fdfdfc" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
   width: "device-width",
@@ -36,7 +35,7 @@ const setInitialTheme = `(function(){try{var t=localStorage.getItem('careeros-th
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" className={`${geist.variable} ${gabarito.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={`${geist.variable} `} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: setInitialTheme }} />
       </head>

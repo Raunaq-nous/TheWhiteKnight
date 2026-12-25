@@ -2,17 +2,13 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Logo, Hold } from "../components";
+import { Logo, Piece, type PieceName } from "../components";
 import { saveProfile, blankProfile, readProfile, Profile, RoleType, ROLE_TYPES } from "../../lib/profile";
 
-/** The setup is a climb too: six holds, from the floor to the top. x and y are places on the wall. */
-const STEPS = [
-  { name: "Role", paint: "chalk", shape: 1, x: 32, y: 88 },
-  { name: "Identity", paint: "yellow", shape: 5, x: 66, y: 74 },
-  { name: "Targets", paint: "blue", shape: 3, x: 34, y: 59 },
-  { name: "Narrative", paint: "pink", shape: 7, x: 68, y: 44 },
-  { name: "Compensation", paint: "mint", shape: 6, x: 34, y: 29 },
-  { name: "CV & Skills", paint: "orange", shape: 8, x: 64, y: 13 },
+/** Six steps, six pieces. */
+const STEPS: { name: string; piece: PieceName }[] = [
+  { name: "Role", piece: "pawn" }, { name: "Identity", piece: "knight" }, { name: "Targets", piece: "bishop" },
+  { name: "Narrative", piece: "rook" }, { name: "Compensation", piece: "queen" }, { name: "CV & Skills", piece: "king" },
 ];
 
 type RoleConfig = {
@@ -293,12 +289,12 @@ export default function OnboardPage() {
 
   return (
     <main className="setup">
-      <div className="setup-wall">
+      <div className="setup-side">
         <span className="brand"><Logo /></span>
         <ol>
           {STEPS.map((s, i) => (
-            <li key={s.name} style={{ left: `${s.x}%`, top: `${s.y}%` }} className={i > step ? "todo" : ""} aria-current={i === step ? "step" : undefined}>
-              <Hold paint={s.paint} shape={s.shape} /><span>{s.name}</span>
+            <li key={s.name} className={i > step ? "todo" : ""} aria-current={i === step ? "step" : undefined}>
+              <Piece name={s.piece} /><span>{s.name}</span>
             </li>
           ))}
         </ol>

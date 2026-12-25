@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Header, Footer, Hold } from "../components";
+import { Header, Footer, Dot } from "../components";
+import { Range } from "../range";
 import { Then, Ways } from "../moment";
 import { getProfile } from "../../lib/profile";
 import { getModelSettings } from "../../lib/model-settings";
@@ -83,7 +84,7 @@ function PlayIt() {
   return (
     <main className="page stack wide">
       <section className="moment" id="moment">
-        <div className="line"><Hold paint={kind.paint} shape={kind.shape} w={40} h={32} /><small>{kind.name}{scene.mine && ", from your own week"}</small></div>
+        <div className="line"><Dot paint={kind.paint} /><small>{kind.name}{scene.mine && ", from your own week"}</small></div>
         <h2>{scene.title}</h2>
         <p className="story">{scene.story}</p>
         {error && <p className="say bad" role="alert">{error}</p>}
@@ -109,14 +110,8 @@ function PlayIt() {
       </section>
 
       <section className="stack">
-        <div><h2>Your range: {met} of {map.length}</h2><p style={{ marginTop: 8, maxWidth: "44em" }}>Ten years of one kind of moment is one kind of experience. This counts how many kinds you have met. Faint ones you have practised, full ones you have lived. Lived ones come from <Link href="/wins/">your wins</Link>.</p></div>
-        <div className="range">
-          {map.map(k => (
-            <button key={k.id} className={k.lived ? "" : k.played ? "tried" : "never"} aria-pressed={k.id === scene.kind} onClick={() => { open(all.find(s => s.kind === k.id)!); show(); }}>
-              <Hold paint={k.paint} shape={k.shape} />{k.name}<small>{k.lived ? `${k.lived} lived` : k.played ? `${k.played} practised` : "not yet"}</small>
-            </button>
-          ))}
-        </div>
+        <div><h2>Your range: {met} of {map.length}</h2><p style={{ marginTop: 8, maxWidth: "44em" }}>Ten years of one kind of moment is one kind of experience. A pawn that crosses eight squares becomes a queen, and each square here is a kind of moment you have met. Bright ones you lived, pale ones you practised. Lived ones come from <Link href="/wins/">your wins</Link>.</p></div>
+        <Range map={map} current={scene.kind} onPick={k => { open(all.find(s => s.kind === k)!); show(); }} />
       </section>
 
       <section className="cols">
@@ -126,7 +121,7 @@ function PlayIt() {
           {own.length > 0 && <ul className="rows" style={{ marginTop: 14 }}>{own.map(s => <li key={s.id} style={{ alignItems: "center" }}><button className="btn plain grow" style={{ justifyContent: "flex-start", textAlign: "left" }} onClick={() => { open(s); show(); }}>{s.title}</button><button className="btn small plain" aria-label={`Delete ${s.title}`} onClick={() => { if (confirm("Delete this moment?")) { removeOwnScene(s.id); if (s.id === id) open(SCENES[0]); } }}>Delete</button></li>)}</ul>}
         </form>
         <div className="panel pad stack tight"><h2>What you chose</h2>
-          {plays.length ? <ul className="rows">{plays.slice(0, 5).map(p => <li key={p.at}><Hold paint={kindOf(p.kind).paint} shape={kindOf(p.kind).shape} w={36} h={30} /><span className="grow"><b>{p.title}</b><br /><small>{p.chose}</small></span></li>)}</ul> : <p>Nothing yet. Your first choice in each moment is kept here, so you can see your habits.</p>}
+          {plays.length ? <ul className="rows">{plays.slice(0, 5).map(p => <li key={p.at}><Dot paint={kindOf(p.kind).paint} /><span className="grow"><b>{p.title}</b><br /><small>{p.chose}</small></span></li>)}</ul> : <p>Nothing yet. Your first choice in each moment is kept here, so you can see your habits.</p>}
         </div>
       </section>
     </main>

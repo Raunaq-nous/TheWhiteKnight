@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Logo } from "../../components";
+import { Logo, Piece } from "../../components";
 
 export default function AdminSetupPage() {
   const [password, setPassword] = useState("");
@@ -44,7 +44,7 @@ export default function AdminSetupPage() {
 
         </div>
       </div>
-      <div className="door-art" role="img" aria-label="A person sits on a blue mat and looks up at a climbing wall" />
+      <div className="door-art"><Piece name="pawn" /></div>
     </main>
   );
 }
