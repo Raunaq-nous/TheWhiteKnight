@@ -1,11 +1,13 @@
 "use client";
 
+import { MessageBox } from "./message-box";
+import { noteSent } from "../lib/results-client";
 import { useState } from "react";
 import { Application } from "../lib/store";
 import { Profile } from "../lib/profile";
 import { addContact, Contact } from "../lib/contacts-store";
 import { generateHMOutreach, generateLinkedInDM, generateReferralDM, generateCEOColdEmail, ContactProfile } from "../lib/generate";
-import { queueDM, queueOutreach, queueReferralDM, queueCEOEmail } from "../lib/notifications";
+import { queueDM, queueOutreach, queueReferralDM, queueCEOEmail, changeWaitingDraft, scheduleFollowUp, waitingDraftSent } from "../lib/notifications";
 import { updateApplication } from "../lib/store";
 import { OutreachStudio } from "./outreach-studio";
 import { EvaluationPanel } from "./evaluation-panel";
@@ -116,6 +118,7 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
       setLastEvaluation(evaluation);
       const kind: Record<string, EvaluatedKind> = { dm: "linkedin-dm", referral: "referral-dm", outreach: "outreach-hm", "ceo-email": "ceo-cold-email" };
       if (evaluation && kind[action]) updateApplication(app.id, { evaluations: { ...(app.evaluations ?? {}), [kind[action]]: evaluation } });
+      setWritten(w => ({ ...w, [`${cardKey}-${action}`]: { text: content, toCheck: toCheck ?? [] } }));
       return { text: content, toCheck: toCheck ?? [] };
     } catch (e: any) {
       setError(`Draft failed: ${e.message}`);
@@ -125,6 +128,7 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
     }
   };
 
+  const [written, setWritten] = useState<Record<string, { text: string; toCheck: string[] }>>({});
   const draft = (c: ContactCard, key: string, action: "dm" | "referral" | "outreach" | "ceo-email", label: string) => (
     <button className="btn small" onClick={() => saveAndDraft(c, action)} disabled={!!drafting}>{drafting === `${key}-${action}` ? "Writing..." : label}</button>
   );
@@ -164,12 +168,16 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
                       {searchType === "referral_candidate" && draft(c, key, "referral", "Draft referral DM")}
                       {searchType === "ceo" && draft(c, key, "ceo-email", "Draft CEO cold email")}
                     </div>
+                    {(["outreach", "dm", "referral", "ceo-email"] as const).map(a => { const k = `${key}-${a}`, w = written[k]; return w && (
+                      <MessageBox key={a} kind={({ outreach: "email", dm: "linkedin", referral: "referral", "ceo-email": "ceo" } as const)[a]} draft={w.text} toCheck={w.toCheck} to={c.email} name={c.name} linkedinUrl={c.linkedinUrl} appId={app.id} hasResume={!!app.resumeContent} subjectIdea={a === "ceo-email" ? `An idea for ${app.company}` : `${app.role} at ${app.company}`}
+                        onChange={text => { changeWaitingDraft(app.slug, w.text, text); setWritten(x => ({ ...x, [k]: { ...x[k], text } })); }}
+                        onSent={() => { waitingDraftSent(app.slug, w.text); void noteSent(app.id, ({ outreach: "email", dm: "linkedin", referral: "referral", "ceo-email": "ceo" } as const)[a], c.name, c.title); scheduleFollowUp(app.slug, app.company, app.role, 5); }} />); })}
                   </div>
                 </li>
               );
             })}
           </ul>
-          <p className="fine">Drafts wait in your inbox, top right. Read them and send them from there.</p>
+          <p className="fine">Each message is also in your inbox, top right.</p>
         </>
       )}
     </section>

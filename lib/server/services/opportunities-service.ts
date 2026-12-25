@@ -93,6 +93,12 @@ export async function setState(email: string, id: string, state: OppState | "non
   else all[id] = { ...(all[id] ?? { opp: await find(email, id, now, live) }), state, at: now.toISOString(), ...(x.result !== undefined ? { result: x.result.trim().slice(0, 500) } : {}) };
   keep(email, all);
 }
+export function saveDraft(email: string, id: string, text: string): void {
+  const all = mine(email), s = all[id]?.starter;
+  if (!s?.draft) throw new OppError("There is no draft there.", 404);
+  const d = screenDraft(text.trim().slice(0, 8000));
+  s.draft.text = d.text; s.toCheck = d.labels.map(l => `It names something confidential: ${l}`); keep(email, all);
+}
 export function tick(email: string, id: string, step: number, done: boolean): void {
   const all = mine(email), s = all[id]?.starter?.steps[step];
   if (!s) throw new OppError("That step is not there.", 404);

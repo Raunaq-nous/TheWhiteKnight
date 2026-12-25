@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EditBox } from "./edit-box";
 import { createPortal } from "react-dom";
 import type { ResumeContent } from "../lib/resume-schema";
 import { buildResumePlan } from "../lib/resume-structure";
@@ -153,6 +154,7 @@ export function ResumeExportView({
   app,
   onClose,
   onExported,
+  onChange, onUndo, ideas,
 }: {
   content: ResumeContent;
   archetype?: ResumeArchetype | null;
@@ -161,6 +163,8 @@ export function ResumeExportView({
   // export falls back to the archetype's own base maxPages server-side.
   app?: Application | null;
   onClose: () => void;
+  /** Changes the resume as asked, in the person's own words. */
+  onChange?: (instruction: string) => Promise<string | void>; onUndo?: () => void; ideas?: string[];
   // Called after a successful export with what the extraction gate measured.
   // `content` is what was actually exported (measure-and-fill may have added
   // or dropped bullets), so the caller can persist exactly that.
@@ -179,6 +183,9 @@ export function ResumeExportView({
   const [submittingKey, setSubmittingKey] = useState<string | null>(null);
 
   useEffect(() => { setMounted(true); }, []);
+  const [changing, setChanging] = useState(false);
+  // After a change the measured file is no longer this resume.
+  const askChange = onChange && (async (t: string) => { setChanging(true); try { const said = await onChange(t); setExportState("idle"); setWarnings([]); setOutcomeWarnings([]); return said; } finally { setChanging(false); } });
 
   const handleExport = async () => {
     setExportState("exporting");
@@ -247,7 +254,7 @@ export function ResumeExportView({
   return createPortal(
     <div className="resume-export-root cover" role="dialog" aria-modal="true" aria-label="Your resume">
       <div className="resume-export-toolbar cover-bar">
-        <button onClick={handleExport} className="btn btn-primary" disabled={exportState === "exporting"}>
+        <button onClick={handleExport} className="btn btn-primary" disabled={exportState === "exporting" || changing}>
           {exportState === "exporting" ? "Making the files..." : "Export DOCX + PDF"}
         </button>
         <button onClick={onClose} className="btn">Close</button>
@@ -325,6 +332,8 @@ export function ResumeExportView({
           )}
         </div>
       )}
+
+      {askChange && <div style={{ maxWidth: 828, margin: "16px auto 0", padding: "0 16px" }}><EditBox change={askChange} undo={onUndo} ideas={ideas} busy={exportState === "exporting"} /></div>}
 
       <div className="resume-export-scroll">
         <div className="resume-page-frame" style={{ zoom }}>

@@ -22,7 +22,7 @@ import { runResumeExport } from "../resume-export-pipeline";
 import { getUserSingleton, setUserSingleton } from "../user-singletons";
 
 export const NEW_PEOPLE_A_DAY = 10;
-const ACCOUNT = "gmail_account", LOG = "mail_log", LOG_KEPT = 1000;
+const ACCOUNT = "gmail_account", FROM = "mail_from", LOG = "mail_log", LOG_KEPT = 1000;
 export class MailError extends Error { constructor(message: string, readonly status = 400) { super(message); } }
 
 // ── The app password, locked with a key kept in a file beside the database ──
@@ -74,6 +74,15 @@ export async function connectGmail(email: string, address: string, appPassword: 
 }
 export function disconnectGmail(email: string): void { getDb().prepare("DELETE FROM singletons WHERE user_email = ? AND key = ?").run(email, ACCOUNT); }
 /** Never includes the password, in any form. */
+/** The address messages are opened from: the connected one, else the one they chose, else the one in their profile. */
+export function mailFrom(email: string): string {
+  const a = getUserSingleton<Account>(email, ACCOUNT)?.address ?? getUserSingleton<string>(email, FROM) ?? profileRepo.get(email)?.email ?? email;
+  return validAddress(a.trim()) ? a.trim() : "";
+}
+export function setMailFrom(email: string, address: string): void {
+  if (!validAddress(address.trim())) throw new MailError("That is not an email address.");
+  setUserSingleton(email, FROM, address.trim().toLowerCase());
+}
 export function gmailStatus(email: string): { connected: boolean; address: string | null } {
   const a = getUserSingleton<Account>(email, ACCOUNT);
   return { connected: !!a, address: a?.address ?? null };
@@ -98,7 +107,7 @@ export const mailLog = (email: string): MailEntry[] => getUserSingleton<MailEntr
 const digest = (m: MailMessage, resume: boolean) => createHash("sha256").update(JSON.stringify([m.to.toLowerCase(), m.subject, m.text, resume])).digest("hex").slice(0, 32);
 
 export type MailRequest = MailMessage & { appId?: string; resume?: boolean; how: "draft" | "opened" };
-export type MailResult = { how: "draft" | "opened"; link: string | null; already?: boolean; lastWrote?: string | null };
+export type MailResult = { how: "draft" | "opened"; link: string | null; /** As checked: what the message box must open. */ message: MailMessage; already?: boolean; lastWrote?: string | null };
 
 /** One message, chosen by the person on a signed-in page: into their Drafts, or opened in Gmail. Nothing is sent. */
 export async function prepareMail(email: string, r: MailRequest, opts: { now?: Date; open?: OpenMailbox; exporter?: typeof runResumeExport } = {}): Promise<MailResult> {
@@ -112,13 +121,12 @@ export async function prepareMail(email: string, r: MailRequest, opts: { now?: D
   const cut = s.text.indexOf("\n"); m.subject = s.text.slice(0, cut); m.text = s.text.slice(cut + 1);
 
   const log = mailLog(email), id = digest(m, !!r.resume), to = m.to.toLowerCase(), earlier = to ? log.filter(x => x.to === to) : [];
-  const account = getUserSingleton<Account>(email, ACCOUNT), link = gmailLink(m, account?.address);
-  if (log.some(x => x.digest === id && x.how === r.how)) return { how: r.how, link, already: true };
+  const account = getUserSingleton<Account>(email, ACCOUNT), link = gmailLink(m, mailFrom(email) || undefined);
+  if (log.some(x => x.digest === id && x.how === r.how)) return { how: r.how, link, message: m, already: true };
   const day = now.toISOString().slice(0, 10), firsts = new Map<string, string>();
   for (const x of log) if (x.to && !firsts.has(x.to)) firsts.set(x.to, x.at.slice(0, 10));
   if (to && !earlier.length && [...firsts.values()].filter(d => d === day).length >= NEW_PEOPLE_A_DAY) throw new MailError(`That is ${NEW_PEOPLE_A_DAY} new people today. More than that from a personal address starts to look like spam, so carry on tomorrow.`, 429);
 
-  if (r.how === "opened" && !link) throw new MailError("This message is too long to open that way. Copy it instead, or connect Gmail in Settings to save it as a draft.");
   if (r.how === "draft") {
     if (!account) throw new MailError("Connect Gmail in Settings first.", 409);
     let password: string;
@@ -131,7 +139,7 @@ export async function prepareMail(email: string, r: MailRequest, opts: { now?: D
   setUserSingleton(email, LOG, [...mailLog(email), entry].slice(-LOG_KEPT));
   const app = r.appId ? applicationRepo.getById(email, r.appId) : undefined;
   if (app) applicationRepo.update(email, app.id, { emailEvents: [...(app.emailEvents ?? []), { channel: "gmail", status: r.how === "draft" ? "draft" : "opened", to: m.to, subject: m.subject, at: entry.at }] });
-  return { how: r.how, link, lastWrote: earlier.at(-1)?.at ?? null };
+  return { how: r.how, link, message: m, lastWrote: earlier.at(-1)?.at ?? null };
 }
 
 async function resumeFile(email: string, appId: string | undefined, exporter: typeof runResumeExport): Promise<{ name: string; pdf: Buffer }> {

@@ -398,3 +398,25 @@ Status: DONE in code 2026-12-25, from the owner's screenshot (resume builder see
 - Tested as the owner, a student and a senior designer, and as two new people from invite to first list: 28 pages with every tab and fold open, in both looks, day and night, 360 to 1280 wide; then about 50 actions each, with real DOCX and PDF files. AI replies were stand-ins.
 - Also found and fixed: the resume scorer marked our own headings as major faults on every resume and never looked at the experience section; approving a follow-up or a prepared job always failed; an approved email that could not be sent vanished from the list; the resume preview was cut off on phones; messages from the writing buttons appeared off screen on phones; a message that could not start still used up 13 of the day's searches; the kinds-of-work buttons broke words in setup.
 - Rule kept: nothing is sent without a yes. An approval that was not carried out can now be taken back; one that was cannot.
+
+## P19 One message box, filled in and ready to send
+Status: DONE in code 2026-12-25, from the owner's test on a phone.
+
+- `app/message-box.tsx` replaces every place a message was shown: Reach a person, contact search, Today, inbox, approvals, Projects to help. From, To, Subject and the words are shown and can be edited; one press opens it filled in.
+- Cause of the empty mail on phones: Gmail's web address ignores the message there. `openerFor` uses the mail app on Android, the Gmail app on an iPhone, Gmail's page on a computer. A phone's mail app chooses its own From, so the box says which to check.
+- No address known: To stays empty and says so. LinkedIn cannot be filled in by an app: the message is copied and their profile opens.
+- The app still sends nothing.
+
+## P20 "What should change?" everywhere
+Status: DONE in code 2026-12-25.
+
+- `app/edit-box.tsx` and `POST /api/refine` for messages, letters, starter drafts; the resume keeps its own path and now has the box in its preview too. Undo everywhere. A fact typed in the request may be used; any other new number, a confidential name or the current employer is flagged.
+
+## P21 Projects to help, and more institutes
+Status: DONE in code 2026-12-25. Matching has not run with the real AI yet.
+
+- /help (People, Projects to help): `open-help-sources.ts` reads OpenAlex papers that link to open code, the Research Software Directory, JOSS, GitHub search and Open Source Design. Rules check a project is alive, licensed and takes work from outside; the model matches it to the person and must quote the person's own words. It never says a project asked for help unless a published request is linked.
+- Only general words leave the server. No email address is kept; a contact person's published one is looked up for one message at a time.
+- Not used: the Digital Public Goods registry (robots rules). Thin: law, policy, strategy.
+- Optional keys: GITHUB_TOKEN (read-only, three times faster) and OPENALEX_API_KEY (free).
+- Institutes added: IISc, IISER Pune, Mohali and Kolkata, NIT Trichy (12 in all, 80 open on the day). Links only: IIIT Hyderabad and Delhi, TIFR, CSIR labs, NIT Warangal.

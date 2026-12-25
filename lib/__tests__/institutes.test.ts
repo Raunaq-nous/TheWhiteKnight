@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { indianDate, needsOf, parseDelhi, parseGuwahati, parseHyderabad, parseIiserTvm, parseKanpur, parseKharagpur, parseMadras } from "../server/services/collectors/institutes";
+import { indianDate, needsOf, parseIisc, parseIiserKolkata, parseIiserMohali, parseIiserPune, parseNitTrichy, readInstitute, parseDelhi, parseGuwahati, parseHyderabad, parseIiserTvm, parseKanpur, parseKharagpur, parseMadras } from "../server/services/collectors/institutes";
 import { findAiRoles } from "../server/services/ai-role-search";
 import { matchPlanJob, planFromProfile } from "../career-plan";
 import { designer, student } from "./people-personas";
 
 const NOW = new Date("2026-12-25T10:00:00Z"); afterEach(() => vi.unstubAllGlobals());
 describe("what the institutes' lists say", () => {
-  it.each([["31-12-2026", "2026-12-31"], ["15.12.2026", "2026-12-15"], ["04/01/2027", "2027-01-04"], ["01-Jan-2027", "2027-01-01"], ["06 January, 2027", "2027-01-06"], ["2026-12-31T00:00:00.000Z", "2026-12-31"], ["31-02-2027", null], ["Rolling", null], [null, null]])("%s", (a, b) => expect(indianDate(a)).toBe(b));
+  it.each([["31-12-2026", "2026-12-31"], ["15.12.2026", "2026-12-15"], ["04/01/2027", "2027-01-04"], ["01-Jan-2027", "2027-01-01"], ["06 January, 2027", "2027-01-06"], ["2026-12-31T00:00:00.000Z", "2026-12-31"], ["31-02-2027", null], ["Jan 05, 2027", "2027-01-05"], ["December 31 2026", "2026-12-31"], ["Rolling", null], [null, null]])("%s", (a, b) => expect(indianDate(a)).toBe(b));
   it("the degree each kind of post needs", () => { expect(needsOf("Junior Research Fellow")).toBe("degree"); expect(needsOf("Senior Research Fellow (SRF)")).toBe("postgrad"); expect(needsOf("Research Associate-I")).toBe("phd"); expect(needsOf("Project Scientist II")).toBe("phd"); expect(needsOf("Summer Research Intern")).toBeUndefined(); });
   it("reads each shape, drops closed ones, office posts and staff phone numbers", () => {
     const d = parseDelhi(JSON.stringify([{ AdvtNo: "A1", ProjectTitle: "AI for <b>rivers</b>", DeptCentre: "Computer Science", LastDate: "2027-01-04T00:00:00.000Z", WalkIn: "Yes", FilePath: "uploadsProjectPositions/f.pdf" }, { ProjectTitle: "Old", LastDate: "2025-03-26", FilePath: "x.pdf" }, { ProjectTitle: "Bad", LastDate: "2027-01-04", FilePath: "https://evil.com/x.pdf" }]), NOW);
@@ -17,6 +17,18 @@ describe("what the institutes' lists say", () => {
     expect(parseKanpur(`<tr><th>Post</th></tr><tr><td>JRF</td><td>Physics</td><td>Dr. X</td><td>24 December, 2026</td><td>06 January, 2027</td><td><a href="/dord/p.html">Details</a></td></tr>`, NOW)[0]).toMatchObject({ title: "JRF: Physics", url: "https://www.iitk.ac.in/dord/p.html", closes: "2027-01-06" });
     expect(parseHyderabad(`<tr><td>01-12-2026</td><td><a href="/a.pdf">Applications are invited for the position of Junior Research Fellow in AI</a></td><td>31-12-2026</td></tr>`, NOW)[0].title).toBe("Junior Research Fellow in AI");
     const t = (x: string) => parseIiserTvm(`<tr><td><a href="https://www.iisertvm.ac.in/openings/read/a">${x}</a></td><td>Project</td><td>2026-12-22</td><td>2026-12-31</td></tr>`, NOW); expect(t("Recruitment for the post of JRF on search")[0].title).toBe("JRF on search"); expect(t("List of shortlisted candidates for JRF")).toEqual([]);
+  });
+});
+describe("the second set", () => {
+  it("IISc, IISER Kolkata, IISER Pune and NIT Trichy, open posts only", () => {
+    expect(parseIisc(`<tr><td>Project Associate</td><td>CSA</td><td><a href="/a.pdf">Click here</a></td><td>15.01.2027</td><td>Open</td></tr><tr><td>Research Associate</td><td>EE</td><td><a href="/b.pdf">x</a></td><td>15.01.2027</td><td>Closed</td></tr>`, NOW).map(j => [j.title, j.url])).toEqual([["Project Associate: CSA", "https://www.iisc.ac.in/a.pdf"]]);
+    expect(parseIiserKolkata(`<tr><td>Walk-in interview for the position of Project Associate in Dept. of Biological Sciences</td><td>Prof. X</td><td>Biology</td><td>Walk-in-interview on 04.01.2027</td><td><a href="https://www.iiserkol.ac.in/a.pdf">x</a></td></tr>`, NOW)[0]).toMatchObject({ title: "Project Associate: Biology", closes: "2027-01-04" });
+    const pune = (c: string) => `<div class="reference-id">1</div><a href="/opportunities/opening?id=1"> &quot;&#x92A;&#x930; / Project Associate-II&quot; </a>${c}<strong>Last Date</strong> Jan 05, 2027 </div>`; expect(parseIiserPune(pune(""), NOW)[0]).toMatchObject({ title: "Project Associate-II", closes: "2027-01-05" }); expect(parseIiserPune(pune('<div class="applications-closed">'), NOW)).toEqual([]);
+    expect(parseNitTrichy(`<div data-due-date="01.01.2027"><h3 class="t"><a href="/home/other/jobs/A.pdf">Advertisement for the post of Junior Research Fellow (JRF) in the Department of Electrical Engineering, January 01, 2027</a></h3>`, NOW)[0]).toMatchObject({ title: "Junior Research Fellow (JRF): Electrical Engineering", closes: "2027-01-01" });
+  });
+  it("IISER Mohali: the date comes from each advert, and one without a date is left out", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => new Response(u.endsWith("list") ? `<tr><th><a href="/noticeportal/iiserm-project-openings/a">Walk-in interview for a JRF position in physics</a></th></tr><tr><th><a href="/noticeportal/iiserm-project-openings/b">Application for the position of Project Associate</a></th></tr>` : u.endsWith("/a") ? `<p>${"words ".repeat(90)} The last date for receiving applications is 5 January 2027.</p>` : `<p>${"words ".repeat(90)}</p>`)));
+    const r = await readInstitute({ name: "Mohali test", url: "https://web.iisermohali.ac.in/list", parse: parseIiserMohali, pages: true, dates: true }, NOW); expect(r.jobs.map(j => [j.title, j.closes])).toEqual([["JRF position in physics", "2027-01-05"]]); expect(r.jobs[0].descriptionHtml).not.toContain("2999");
   });
 });
 describe("who sees them", () => {

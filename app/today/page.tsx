@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Header, Footer, Hold, ScoreBar, shapeOf, Thing } from "../components";
-import { MailButtons } from "../mail-buttons";
+import { MessageBox } from "../message-box";
 import { noteSent } from "../../lib/results-client";
 import { scheduleFollowUp } from "../../lib/notifications";
 import { updateApplication } from "../../lib/store";
@@ -20,8 +20,6 @@ const KIND: Record<string, string> = { "outreach-hm": "Email to", "linkedin-dm":
 export default function TodayPage() {
   const [v, setV] = useState<View | null>(null);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState("");
-  const [sentIds, setSentIds] = useState<Set<string>>(new Set());
   const [set, setSet] = useState<DailySettings | null>(null);
 
   const load = useCallback(async (init?: RequestInit) => {
@@ -36,7 +34,6 @@ export default function TodayPage() {
   useEffect(() => { if (!v?.running) return; const t = setInterval(() => void load(), 5000); return () => clearInterval(t); }, [v?.running, load]);
   const post = (body: object) => load({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const done = async (p: Pick, changes: Parameters<typeof updateApplication>[1]) => { if (await updateApplication(p.id, changes)) void load(); };
-  const copy = async (key: string, t: string) => { await navigator.clipboard.writeText(t); setCopied(key); setTimeout(() => setCopied(""), 1500); };
 
   const r = v?.run;
   return (
@@ -84,12 +81,9 @@ export default function TodayPage() {
             {p.pick.drafts.map((d, i) => (
               <details key={i} className="well"><summary>{KIND[d.kind]} {d.to.name}{d.to.title ? `, ${d.to.title}` : ""}</summary>
                 <div className="stack tight" style={{ marginTop: 14 }}>
-                  <pre>{d.text}</pre>
-                  {d.toCheck.length > 0 && <div className="say bad"><b>Fix before sending</b><ul className="dots">{d.toCheck.map(x => <li key={x}>{x}</li>)}</ul></div>}
-                  <div className="line"><button className="btn small main" onClick={() => copy(`${p.id}${i}`, d.text)}>{copied === `${p.id}${i}` ? "Copied" : "Copy"}</button>
-                    {d.to.linkedinUrl && <a className="btn small" href={d.to.linkedinUrl} target="_blank" rel="noopener noreferrer">Their profile</a>}{d.to.email && <small>{d.to.email}</small>}</div>
-                  {d.kind === "outreach-hm" && <MailButtons to={d.to.email} draft={d.text} appId={p.id} hasResume={p.hasResume} onSent={() => { void noteSent(p.id, "email", d.to.name, d.to.title); scheduleFollowUp(p.slug, p.company, p.role, 5); }} />}
-                  {d.kind !== "outreach-hm" && <p><button className="btn small" disabled={sentIds.has(`${p.id}${i}`)} onClick={async () => { if (await noteSent(p.id, d.kind === "referral-dm" ? "referral" : "linkedin", d.to.name, d.to.title)) setSentIds(s => new Set(s).add(`${p.id}${i}`)); }}>{sentIds.has(`${p.id}${i}`) ? "Noted" : "I have sent it"}</button></p>}
+                  <MessageBox kind={d.kind === "outreach-hm" ? "email" : d.kind === "referral-dm" ? "referral" : "linkedin"} draft={d.text} toCheck={d.toCheck} to={d.to.email} name={d.to.name} linkedinUrl={d.to.linkedinUrl} appId={p.id} hasResume={p.hasResume} subjectIdea={`${p.role} at ${p.company}`}
+                    onChange={text => { const drafts = p.pick.drafts.map((x, k) => (k === i ? { ...x, text } : x)); setV(w => w && { ...w, picks: w.picks.map(q => (q.id === p.id ? { ...q, pick: { ...q.pick, drafts } } : q)) }); updateApplication(p.id, { dailyPick: { ...p.pick, drafts } }); }}
+                    onSent={() => { void noteSent(p.id, d.kind === "outreach-hm" ? "email" : d.kind === "referral-dm" ? "referral" : "linkedin", d.to.name, d.to.title); scheduleFollowUp(p.slug, p.company, p.role, 5); }} />
                 </div>
               </details>
             ))}

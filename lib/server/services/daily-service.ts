@@ -10,6 +10,7 @@ import { notificationRepo, profileRepo } from "../repositories";
 import { savedPlan } from "../personal";
 import { isOwner, runAs } from "../usage";
 import { lastAiRoleSearch, runAiRoleSearch, withPipeline } from "./ai-role-search";
+import { refreshHelp } from "./open-help-service";
 import { remindDeadlines } from "./opportunities-service";
 import { getDailySettings, runDailyList } from "./daily-list-service";
 import type { DailyRun } from "../../daily-list";
@@ -44,6 +45,7 @@ export async function runDaily(now = new Date(), deps = { roles: dailyRoles, lis
       try { r.roles = await deps.roles(email, now); } catch (e) { r.error = `roles: ${(e as Error).message}`; }
       try { remindDeadlines(email, now); } catch { /* a reminder must not stop the day */ }
       try { r.list = await deps.list(email, { now }); if (r.list?.error) r.error = [r.error, `list: ${r.list.error}`].filter(Boolean).join("; "); } catch (e) { r.error = [r.error, `list: ${(e as Error).message}`].filter(Boolean).join("; "); }
+      try { await refreshHelp(email, now); } catch { /* the weekly look for projects must not stop the day */ }
       try { r.run = await deps.automation(email, now, { scheduled: true }); } catch (e) { r.error = [r.error, `automation: ${(e as Error).message}`].filter(Boolean).join("; "); }
     });
     if (r.error) console.error(`[CareerOS] daily run for ${isOwner(email) ? "the owner" : "an invited person"} had a problem: ${r.error}`);

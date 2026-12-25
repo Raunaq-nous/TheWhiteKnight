@@ -71,6 +71,11 @@ export async function updateNotification(id: string, changes: Partial<Notificati
   }
 }
 
+const waiting = (slug: string | undefined, text: string) => getCache().notifications.find(n => !n.dismissed && !n.sent && n.applicationSlug === slug && n.generatedContent === text);
+/** A draft changed on another screen: its copy in the inbox changes too, so the two never differ. */
+export function changeWaitingDraft(slug: string | undefined, before: string, after: string): void { const n = waiting(slug, before); if (n) void updateNotification(n.id, { generatedContent: after }); }
+export function waitingDraftSent(slug: string | undefined, text: string): void { const n = waiting(slug, text); if (n) void updateNotification(n.id, { sent: true, sentAt: new Date().toISOString(), dismissed: true }); }
+
 export function markSent(id: string): Promise<boolean> {
   return updateNotification(id, { sent: true, sentAt: new Date().toISOString() });
 }

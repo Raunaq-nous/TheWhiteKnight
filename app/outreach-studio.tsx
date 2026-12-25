@@ -7,9 +7,14 @@ import { fetchOutreachBrief, fetchPeopleSet, type ManualSearch } from "../lib/ou
 import { bestVideoLink } from "../lib/portfolio-catalog";
 import { briefIsCurrent, type OutreachBrief } from "../lib/outreach-brief";
 import type { PeopleSet, RankedPerson } from "../lib/people-set";
+import { MessageBox } from "./message-box";
+import { changeWaitingDraft, scheduleFollowUp, waitingDraftSent } from "../lib/notifications";
+import { noteSent } from "../lib/results-client";
 
 type Action = "dm" | "referral" | "outreach" | "ceo-email";
 type As = "hiring_manager" | "referral_candidate" | "ceo";
+const KIND = { dm: "linkedin", referral: "referral", outreach: "email", "ceo-email": "ceo" } as const;
+const NOTE = { dm: "linkedin", referral: "referral", outreach: "email", "ceo-email": "ceo" } as const;
 type Draft = { text: string; toCheck: string[] };
 const mono = { fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text-tertiary)" } as const;
 const card = { border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: 12, background: "var(--bg-primary)" } as const;
@@ -72,9 +77,9 @@ export function OutreachStudio({ app, profile, onDraft }: {
       </div>
       {(["outreach", "dm", "ceo-email", "referral"] as Action[]).map(a => drafts[key(p, a)] ? (
         <div key={a} style={{ marginTop: 10, borderTop: "1px solid var(--border-light)", paddingTop: 10 }}>
-          <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: "1rem", lineHeight: 1.55 }}>{drafts[key(p, a)].text}</div>
-          {drafts[key(p, a)].toCheck.length > 0 && <div role="alert" style={{ ...mono, color: "var(--error)", marginTop: 8 }}>Fix before sending:<ul style={{ margin: "4px 0", paddingLeft: 16 }}>{drafts[key(p, a)].toCheck.map(x => <li key={x}>{x}</li>)}</ul></div>}
-          <button className="btn" style={{ ...small, marginTop: 8 }} onClick={() => navigator.clipboard.writeText(drafts[key(p, a)].text)}>Copy</button>
+          <MessageBox kind={KIND[a]} draft={drafts[key(p, a)].text} toCheck={drafts[key(p, a)].toCheck} to={p.email} name={p.name} linkedinUrl={p.linkedinUrl} channel={a === "referral" && !p.linkedinUrl && p.email ? "email" : undefined} appId={app.id} hasResume={!!app.resumeContent} subjectIdea={a === "ceo-email" ? `An idea for ${app.company}` : `${app.role} at ${app.company}`}
+            onChange={text => { changeWaitingDraft(app.slug, drafts[key(p, a)].text, text); setDrafts(d => ({ ...d, [key(p, a)]: { ...d[key(p, a)], text } })); }}
+            onSent={() => { waitingDraftSent(app.slug, drafts[key(p, a)].text); void noteSent(app.id, NOTE[a], p.name, p.title); scheduleFollowUp(app.slug, app.company, app.role, 5); }} />
         </div>
       ) : null)}
     </div>
@@ -115,20 +120,20 @@ export function OutreachStudio({ app, profile, onDraft }: {
       <div className="label" style={{ margin: "18px 0 6px" }}>2. Hiring managers, a founder, then referrals</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
         <button className="btn btn-primary" onClick={findPeople} disabled={!!busy}>{busy === "people" ? "Searching..." : people ? "Search again" : "Find the people"}</button>
-        {everyone.length > 0 && <button className="btn" onClick={draftAll} disabled={!!busy || !ready}>{busy === "all" ? "Writing..." : `Write all ${everyone.length} MESSAGES`}</button>}
+        {everyone.length > 0 && <button className="btn" onClick={draftAll} disabled={!!busy || !ready}>{busy === "all" ? "Writing..." : `Write all ${everyone.length} messages`}</button>}
       </div>
       {people && (
         <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" }}>
           {people.hiringManager && person(people.hiringManager, "hiring_manager", "Likely hiring manager")}
           {people.otherManagers.map((m, i) => person(m, "hiring_manager", `Hiring manager ${i + 2}`))}
-          {people.recruiter && person(people.recruiter, "hiring_manager", "RECRUITER")}
-          {(people.founders ?? []).slice(0, 1).map(f => person(f, "ceo", "FOUNDER"))}
-          {people.referrals.map((r, i) => person(r, "referral_candidate", `REFERRAL ${i + 1}`))}
+          {people.recruiter && person(people.recruiter, "hiring_manager", "Recruiter")}
+          {(people.founders ?? []).slice(0, 1).map(f => person(f, "ceo", "Founder"))}
+          {people.referrals.map((r, i) => person(r, "referral_candidate", `Referral ${i + 1}`))}
         </div>
       )}
       {people?.notes.map(n => <div key={n} style={{ ...mono, marginTop: 6 }}>{n}</div>)}
       {manual.length > 0 && <div style={{ ...mono, marginTop: 8 }}>Look yourself on LinkedIn: {manual.map(m => <a key={m.url} href={m.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)", marginRight: 12 }}>{m.label}</a>)}</div>}
-      <div style={{ ...mono, marginTop: 8 }}>Messages are drafts in your inbox. You send each one yourself{profile.name ? `, ${profile.name.split(" ")[0]}` : ""}.</div>
+      <div style={{ ...mono, marginTop: 8 }}>Each message is also in your inbox. You send each one yourself{profile.name ? `, ${profile.name.split(" ")[0]}` : ""}.</div>
     </div>
   );
 }

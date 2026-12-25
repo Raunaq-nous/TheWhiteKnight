@@ -284,3 +284,9 @@ Open The wall, How it is going. The number applied should match the jobs you rea
 ## P18 Panels and approvals
 1. Phone: a job, Build it step by step. The panel is solid and the page behind does not move. Then Read it and download: the whole page fits.
 2. Jobs, To approve: older items that failed before may appear again as "You approved this, but it did not go out". Try again, or press Reject.
+
+## P19 to P21
+1. Phone: Today, an email draft, Open in Gmail, ready to send. The mail app opens with To, Subject and the words. If another app opens, choose Gmail and "Always".
+2. Type a change in "What should change?", press Change it, then Undo.
+3. People, Projects to help, Find projects. Read three suggestions critically: is the quoted line yours, and would the help be real? Tell us which are off.
+4. Optional, faster: a GitHub token with no permissions, as GITHUB_TOKEN in the server's .env, then restart.

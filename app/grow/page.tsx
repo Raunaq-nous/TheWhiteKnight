@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Header, Footer, Hold, shapeOf } from "../components";
+import { changeDraft, EditBox } from "../edit-box";
 import { OPP_KIND_LABEL, type Mine, type OppKind, type Opportunity } from "../../lib/opportunities";
 
 type Pick = Opportunity & { fit: { score: number; reasons: string[] }; why?: string; poor?: boolean };
@@ -14,7 +15,6 @@ export default function GrowPage() {
   const [kind, setKind] = useState<OppKind | "all">("all");
   const [busy, setBusy] = useState("load");
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState("");
   const [more, setMore] = useState(false);
 
   const call = async (what: string, body?: object) => {
@@ -43,7 +43,7 @@ export default function GrowPage() {
           {m.starter ? <>
             <div><h3>An idea to start from</h3><p>{m.starter.idea}</p><p className="fine" style={{ marginTop: 6 }}>{m.starter.whyYou}</p></div>
             <div><h3>Your first week</h3>{m.starter.steps.map((s, i) => <label key={i} className="check"><input type="checkbox" checked={s.done} onChange={e => { const on = e.target.checked; setV(x => x && { ...x, mine: x.mine.map(y => (y.opp.id === m.opp.id && y.starter ? { ...y, starter: { ...y.starter, steps: y.starter.steps.map((z, k) => (k === i ? { ...z, done: on } : z)) } } : y)) }); void call(`tick-${i}`, { action: "tick", id: m.opp.id, step: i, done: on }); }} /><span style={s.done ? { textDecoration: "line-through" } : undefined}>{s.text}</span></label>)}</div>
-            {m.starter.draft && <details className="well"><summary>{m.starter.draft.title}</summary><div className="stack tight" style={{ marginTop: 12 }}><pre>{m.starter.draft.text}</pre>{m.starter.toCheck.map(x => <p key={x} className="is-bad">{x}</p>)}<p className="fine">A first draft to rewrite in your own words. Check whether the rules allow AI help.</p><p><button className="btn small" onClick={async () => { await navigator.clipboard.writeText(m.starter!.draft!.text); setCopied(m.opp.id); setTimeout(() => setCopied(""), 1500); }}>{copied === m.opp.id ? "Copied" : "Copy"}</button></p></div></details>}
+            {m.starter.draft && <details className="well"><summary>{m.starter.draft.title}</summary><div style={{ marginTop: 12 }}><StarterDraft m={m} save={text => call("draft", { action: "draft", id: m.opp.id, text })} /></div></details>}
           </> : <p><button className="btn main" disabled={!!busy} onClick={() => call(`start-${m.opp.id}`, { action: "start", id: m.opp.id })}>{busy === `start-${m.opp.id}` ? "Making your plan..." : "Help me start"}</button></p>}
           <div className="line"><button className="btn small" disabled={!!busy} onClick={() => act(m.opp.id, "done")}>I finished it</button><button className="btn small plain" disabled={!!busy} onClick={() => act(m.opp.id, "none")}>Stop</button></div>
         </article>)}
@@ -73,4 +73,18 @@ function Finished({ m, save }: { m: Mine; save: (r: string) => void }) {
   const [text, setText] = useState(m.result ?? "");
   return <li><div className="grow stack tight"><b>{m.opp.name}</b><label className="field"><span>How did it go? <small>One line, as you would put it on your resume. For example: {m.opp.proof}</small></span><input value={text} onChange={e => setText(e.target.value)} /></label>
     <div className="line"><button className="btn small main" disabled={!text.trim() || text === m.result} onClick={() => save(text)}>Save</button>{m.result && <Link className="btn small" href="/profile/edit/?tab=Projects">Add it to your profile</Link>}</div></div></li>;
+}
+
+function StarterDraft({ m, save }: { m: Mine; save: (t: string) => void }) {
+  const [text, setText] = useState(m.starter!.draft!.text);
+  const [older, setOlder] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
+  const put = (t: string) => { setText(t); save(t); };
+  return <div className="stack tight">
+    <textarea rows={Math.min(18, 4 + Math.ceil(text.length / 60))} value={text} onChange={e => setText(e.target.value)} onBlur={() => { if (text !== m.starter!.draft!.text) save(text); }} aria-label="The draft" />
+    {m.starter!.toCheck.map(x => <p key={x} className="is-bad">{x}</p>)}
+    <EditBox change={async instruction => { const r = await changeDraft({ kind: "document", text, instruction, about: `${m.opp.name}, ${m.opp.org}. ${m.opp.who}` }); setOlder(o => [...o, text]); put(r.text); return r.note ? `Changed, but one part was left out: ${r.note}` : r.toCheck.length ? `Changed. Check: ${r.toCheck.join("; ")}` : undefined; }} undo={older.length ? () => { put(older[older.length - 1]); setOlder(older.slice(0, -1)); } : undefined} ideas={["Make it shorter", "Less formal", "More about what I built"]} />
+    <p className="fine">A first draft. Check whether the rules allow AI help.</p>
+    <p><button className="btn small" onClick={async () => { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : "Copy"}</button></p>
+  </div>;
 }

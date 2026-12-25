@@ -20,6 +20,7 @@ export function indianDate(v: unknown): string | null {
   if ((x = s.match(/\b(20\d\d)-(\d\d)-(\d\d)/))) [y, m, d] = [+x[1], +x[2], +x[3]];
   else if ((x = s.match(/\b(\d{1,2})[-./](\d{1,2})[-./](20\d\d)\b/))) [d, m, y] = [+x[1], +x[2], +x[3]];
   else if ((x = s.match(/\b(\d{1,2})(?:st|nd|rd|th)?[-\s]+([a-z]{3})[a-z]*[-,\s]+(20\d\d)\b/i))) [d, m, y] = [+x[1], MONTHS.indexOf(x[2].toLowerCase()) + 1, +x[3]];
+  else if ((x = s.match(/\b([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)\b/i)) && MONTHS.includes(x[1].toLowerCase())) [d, m, y] = [+x[2], MONTHS.indexOf(x[1].toLowerCase()) + 1, +x[3]];
   else return null;
   const t = new Date(Date.UTC(y, m - 1, d));
   return m >= 1 && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null;
@@ -78,6 +79,32 @@ export function parseIiserTvm(html: string, now: Date): JobResult[] {
   return rows(html).filter(r => r.cells.length === 4 && r.href).flatMap(({ cells: [title, , posted, closes], href }) => (/shortlist|result|selected|corrigendum/i.test(title) ? [] : post({ title: title.replace(/^recruitment (for|to) the posts? of (a |an |the )?/i, ""), at: "IISER Thiruvananthapuram", city: "Thiruvananthapuram", url: link("https://www.iisertvm.ac.in/", href), posted: indianDate(posted), closes: indianDate(closes) }, now)));
 }
 
+export function parseIisc(html: string, now: Date): JobResult[] {
+  return rows(html).filter(r => r.cells.length === 5 && r.href && !/closed/i.test(r.cells[4])).flatMap(({ cells: [title, dept, , closes], href }) => post({ title, dept, at: "IISc Bangalore", city: "Bangalore", url: link("https://www.iisc.ac.in/", href), closes: indianDate(closes) }, now));
+}
+export function parseIiserKolkata(html: string, now: Date): JobResult[] {
+  return rows(html).filter(r => r.cells.length === 5 && r.href).flatMap(({ cells: [title, , dept, closes], href }) => post({ title: title.replace(/^(walk-?\s?in[- ]interview|advertisement|applications?)\s+(for|of)\s+(the\s+)?((position|post)s?\s+of\s+)?/i, "").replace(/\s+in (the )?Dept\..*$/i, ""), dept, at: "IISER Kolkata", city: "Kolkata", url: link("https://www.iiserkol.ac.in/", href), closes: indianDate(closes), body: /walk/i.test(closes) ? "Walk-in interview on that date: go in person." : "" }, now));
+}
+export function parseIiserPune(html: string, now: Date): JobResult[] {
+  // Each advert is a block that starts with its number; the title is in Hindi and English.
+  const plain = html.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+  return plain.split(/class="reference-id"/).slice(1).flatMap(b => {
+    if (/applications-closed/.test(b)) return [];
+    const m = b.match(/<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/), title = text(m?.[2]).replace(/^["\s]*[^/]*\/\s*(?=[A-Za-z])/, "").replace(/"/g, "").trim();
+    return post({ title, at: "IISER Pune", city: "Pune", url: link("https://www.iiserpune.ac.in/", m?.[1]), posted: indianDate(b.match(/Published Date<\/strong>([^<]+)/)?.[1]), closes: indianDate(b.match(/Last Date<\/strong>([^<]+)/)?.[1]) }, now);
+  });
+}
+export function parseNitTrichy(html: string, now: Date): JobResult[] {
+  return html.split(/data-due-date="/).slice(1).flatMap(b => {
+    const m = b.match(/<h3[^>]*>\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/), t = text(m?.[2]);
+    return post({ title: t.replace(/^.*?\bposts? of (a |an |the )?/i, "").replace(/,\s*[A-Z][a-z]+ \d{1,2}, 20\d\d$/, "").replace(/\s+in the Department of .*$/i, ""), dept: t.match(/Department of ([^,]+)/i)?.[1], at: "NIT Trichy", city: "Tiruchirappalli", url: link("https://www.nitt.edu/home/other/jobs/", m?.[1]), closes: indianDate(b.slice(0, 40)) }, now);
+  });
+}
+/** Its list has only titles: the date is on each advert's page (Institute.dates). */
+export function parseIiserMohali(html: string, now: Date): JobResult[] {
+  return rows(html).filter(r => r.href && /project-openings\//.test(r.href)).slice(0, 15).flatMap(r => post({ title: r.cells[0].replace(/^(walk-?\s?in interview|application|advertisement)s? for (the |a )?((position|post)s? of )?/i, ""), at: "IISER Mohali", city: "Mohali", url: link("https://web.iisermohali.ac.in/", r.href), closes: "2999-12-31" }, now));
+}
+
 /** The words of an advert that is a PDF. Empty when it is a scan or cannot be read. */
 export async function readAdvertPdf(url: string): Promise<string> {
   const res = await fetch(url, { cache: "no-store", headers: UA, signal: AbortSignal.timeout(30_000) });
@@ -90,7 +117,7 @@ export async function readAdvertPdf(url: string): Promise<string> {
   return (t.match(/\b(the|and|for|of|in|to)\b/gi)?.length ?? 0) >= 12 ? t.slice(0, 12_000) : "";
 }
 
-export type Institute = { name: string; url: string; body?: string; parse: (raw: string, now: Date) => JobResult[]; /** Its list says little, so each open advert's own page is read too. */ pages?: boolean };
+export type Institute = { name: string; url: string; body?: string; parse: (raw: string, now: Date) => JobResult[]; /** Its list says little, so each open advert's own page is read too. */ pages?: boolean; /** The last date is only on that page; a post without one is left out. */ dates?: boolean };
 export const INSTITUTES: Institute[] = [
   { name: "IIT Delhi", url: "https://ird.iitd.ac.in/api/project-positions", parse: parseDelhi },
   { name: "IIT Madras", url: "https://icandsr.iitm.ac.in/careers_api/getPublicAnnounceList", body: '{"page":1,"limit":100}', parse: parseMadras },
@@ -98,6 +125,11 @@ export const INSTITUTES: Institute[] = [
   { name: "IIT Kharagpur", url: "https://erp.iitkgp.ac.in/SricWeb/viewTemporaryJobDetails.htm", parse: parseKharagpur },
   { name: "IIT Hyderabad", url: "https://iith.ac.in/careers/", parse: parseHyderabad },
   { name: "IIT Guwahati", url: "https://iitg.ac.in/rndproj/recruitment/api/v1/api/jobs/recruitment-data-both", parse: parseGuwahati },
+  { name: "IISc Bangalore", url: "https://www.iisc.ac.in/careers/contract-project-staff/", parse: parseIisc },
+  { name: "IISER Pune", url: "https://www.iiserpune.ac.in/opportunities/openings", parse: parseIiserPune, pages: true },
+  { name: "IISER Mohali", url: "https://web.iisermohali.ac.in/tenders/tenderinvite/index.php/iiserm-project-openings", parse: parseIiserMohali, pages: true, dates: true },
+  { name: "IISER Kolkata", url: "https://www.iiserkol.ac.in/web/advertisements", parse: parseIiserKolkata },
+  { name: "NIT Trichy", url: "https://www.nitt.edu/home/other/jobs/", parse: parseNitTrichy },
   { name: "IISER Thiruvananthapuram", url: "https://www.iisertvm.ac.in/openings", parse: parseIiserTvm },
 ];
 
@@ -115,7 +147,12 @@ export function readInstitute(i: Institute, now = new Date()): Promise<Collector
     try {
       const jobs = i.parse(await get(i.url, i.body), now);
       if (i.pages) for (const j of jobs.slice(0, 25)) { const page = await get(j.url).catch(() => ""); if (page.length > 400) j.descriptionHtml = `${j.descriptionHtml}\n${page.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").slice(0, 20_000)}`; }
-      return { jobs };
+      if (!i.dates) return { jobs };
+      const today = now.toISOString().slice(0, 10);
+      return { jobs: jobs.flatMap(j => {
+        const words = text(j.descriptionHtml, 20_000), said = words.match(/(?:last date|deadline|closing date|on or before|latest by|interview (?:on|date)|by)\b[^.]{0,90}?((?:\d{1,2}(?:st|nd|rd|th)?[-./\s]+(?:\d{1,2}|[A-Za-z]{3,9})[-.,/\s]+20\d\d)|(?:[A-Za-z]{3,9}\s+\d{1,2},?\s+20\d\d))/i)?.[1], closes = indianDate(said);
+        return closes && closes >= today ? [{ ...j, closes, descriptionHtml: j.descriptionHtml!.replace("Last date to apply: 2999-12-31.", `Last date to apply: ${closes}.`) }] : [];
+      }) };
     } catch (e) { return { jobs: [], error: (e as Error).message.slice(0, 160) }; }
   })();
   kept.set(i.name, { at: now.getTime(), r });

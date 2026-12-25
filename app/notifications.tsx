@@ -16,10 +16,10 @@ import { getIntegrationSettings } from "../lib/integration-settings";
 import { markContacted } from "../lib/contacts-store";
 import { getApplication } from "../lib/store";
 import { showToast } from "../lib/toast";
-import { splitDraft } from "../lib/mail-message";
+import { joinDraft, splitDraft } from "../lib/mail-message";
 import { noteSent } from "../lib/results-client";
 import type { MessageKind } from "../lib/results";
-import { MailButtons } from "./mail-buttons";
+import { MessageBox } from "./message-box";
 
 const TYPE_LABELS: Record<string, string> = {
   pending_dm: "DM",
@@ -33,7 +33,6 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const EMAIL_TYPES = new Set(["pending_outreach", "pending_ceo_email"]);
-const LINKEDIN_TYPES = new Set(["pending_dm", "pending_referral_dm"]);
 
 function textToHtml(text: string): string {
   const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -50,8 +49,6 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [notifs, setNotifs] = useState<Notification[]>([]);
   const [count, setCount] = useState(0);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editText, setEditText] = useState("");
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<{ id: string; text: string; kind: "ok" | "err" } | null>(null);
 
@@ -92,36 +89,6 @@ export function NotificationBell() {
     refresh();
   };
 
-  const startEdit = (n: Notification) => {
-    setEditingId(n.id);
-    setEditText(n.generatedContent ?? "");
-  };
-
-  const saveEdit = (id: string) => {
-    updateNotification(id, { generatedContent: editText });
-    setEditingId(null);
-    refresh();
-  };
-
-  const copyAndOpenLinkedIn = async (n: Notification) => {
-    if (!n.generatedContent) return;
-    try {
-      await navigator.clipboard.writeText(n.generatedContent);
-      setStatusMsg({ id: n.id, text: "Copied. Opening LinkedIn...", kind: "ok" });
-      if (n.contactLinkedIn) {
-        window.open(n.contactLinkedIn, "_blank", "noopener,noreferrer");
-      } else {
-        window.open("https://www.linkedin.com/feed/", "_blank");
-      }
-      markSent(n.id);
-      note(n);
-      if (n.contactId) markContacted(n.contactId);
-      setTimeout(() => { setStatusMsg(null); refresh(); }, 1500);
-    } catch (e: any) {
-      setStatusMsg({ id: n.id, text: `Copy failed: ${e.message}`, kind: "err" });
-    }
-  };
-
   // Stages the outreach email as a "recordSend" approval instead of sending it
   // directly. Nothing goes out until a human approves it on /approvals — same
   // gated path the MCP tools and follow-up service use.
@@ -138,7 +105,7 @@ export function NotificationBell() {
     }
     const mail = splitDraft(n.generatedContent, n.generatedSubject);
     if (!mail.subject) {
-      setStatusMsg({ id: n.id, text: "Give it a subject first: press Edit and start with \"Subject: ...\".", kind: "err" });
+      setStatusMsg({ id: n.id, text: "Give it a subject first: fill in Subject.", kind: "err" });
       return;
     }
     setSendingId(n.id);
@@ -192,35 +159,20 @@ export function NotificationBell() {
             {notifs.length === 0 ? (
                <div className="wallpaper empty"><Thing name="rope" /><h3>Nothing is waiting</h3></div>
             ) : notifs.map(n => {
-              const isLinkedIn = LINKEDIN_TYPES.has(n.type);
               const isEmail = EMAIL_TYPES.has(n.type);
-              const editing = editingId === n.id;
               const status = statusMsg?.id === n.id ? statusMsg : null;
               return (
                 <article key={n.id} className="panel stack tight">
                   <div className="line apart"><span className="tag">{TYPE_LABELS[n.type] ?? n.type}</span><button onClick={() => dismiss(n.id)} className="btn small plain">Dismiss</button></div>
                   <h3>{n.title}</h3>
-                  {n.contactEmail && <small>To {n.contactEmail}</small>}
                   <p>{n.body}</p>
-                  {n.generatedContent && !editing && <pre className="well scroll" style={{ maxHeight: 220 }}>{n.generatedContent}</pre>}
-                  {editing && <textarea value={editText} onChange={e => setEditText(e.target.value)} rows={10} aria-label="Edit the draft" />}
                   {status && <p role="status" className={status.kind === "ok" ? "is-good" : "is-bad"}>{status.text}</p>}
-                  {isEmail && n.generatedContent && !editing && <MailButtons to={n.contactEmail} draft={n.generatedContent} appId={appOf(n)?.id} hasResume={!!appOf(n)?.resumeContent} onSent={() => sentByHand(n)} />}
+                  {n.generatedContent && <MessageBox kind={n.type === "pending_ceo_email" ? "ceo" : n.type === "pending_referral_dm" ? "referral" : n.type === "pending_dm" ? "linkedin" : isEmail ? "email" : "document"} channel={isEmail ? "email" : "linkedin"} draft={n.generatedSubject && isEmail && !splitDraft(n.generatedContent).subject ? joinDraft(n.generatedSubject, n.generatedContent) : n.generatedContent} to={n.contactEmail} name={n.contactName} linkedinUrl={n.contactLinkedIn} appId={appOf(n)?.id} hasResume={!!appOf(n)?.resumeContent} subjectIdea={n.role && n.company ? `${n.role} at ${n.company}` : ""}
+                    onChange={text => void updateNotification(n.id, { generatedContent: text })} onSent={() => sentByHand(n)} />}
                   <div className="line">
-                    {editing ? (
-                      <>
-                        <button onClick={() => saveEdit(n.id)} className="btn small main">Save</button>
-                        <button onClick={() => setEditingId(null)} className="btn small">Cancel</button>
-                      </>
-                    ) : (
-                      <>
-                        {isLinkedIn && n.generatedContent && <button onClick={() => copyAndOpenLinkedIn(n)} className="btn small main">Copy and open LinkedIn</button>}
-                        {isEmail && n.generatedContent && getIntegrationSettings().resendApiKey && <button onClick={() => stageEmailForApproval(n)} disabled={sendingId === n.id} className="btn small">{sendingId === n.id ? "Moving..." : "Send for approval"}</button>}
-                        {n.generatedContent && <button onClick={() => startEdit(n)} className="btn small">Edit</button>}
-                        {n.applicationSlug && <Link href={`/application/?slug=${n.applicationSlug}`} onClick={() => setOpen(false)} className="btn small">Open the job</Link>}
-                        <button onClick={() => dismiss(n.id)} className="btn small">Done</button>
-                      </>
-                    )}
+                    {isEmail && n.generatedContent && getIntegrationSettings().resendApiKey && <button onClick={() => stageEmailForApproval(n)} disabled={sendingId === n.id} className="btn small">{sendingId === n.id ? "Moving..." : "Send for approval"}</button>}
+                    {n.applicationSlug && <Link href={`/application/?slug=${n.applicationSlug}`} onClick={() => setOpen(false)} className="btn small">Open the job</Link>}
+                    <button onClick={() => dismiss(n.id)} className="btn small">Done</button>
                   </div>
                 </article>
               );

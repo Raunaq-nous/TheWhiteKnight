@@ -10,7 +10,8 @@ import { NLUpdateResult } from "../../lib/prompts";
 import { getModelSettings } from "../../lib/model-settings";
 import { appContext, recordFeedback, resumeBulletDiff } from "../../lib/feedback";
 import { generateTailoredResume, refineResume, generateCoverLetter, generateExecutiveSummary, generateProblemSolverPitch, generateSkillGap, generateHMOutreach, generateLinkedInDM, generateCEOColdEmail, refineGeneration, GenerationAction, SkillGapResult } from "../../lib/generate";
-import { queueDM, queueOutreach, queueCEOEmail, scheduleFollowUp } from "../../lib/notifications";
+import { changeWaitingDraft, queueDM, queueOutreach, queueCEOEmail, scheduleFollowUp, waitingDraftSent } from "../../lib/notifications";
+import { noteSent } from "../../lib/results-client";
 import { ContactsPanel } from "../contacts-panel";
 import { fetchOutreachBrief } from "../../lib/outreach-client";
 import { briefIsCurrent } from "../../lib/outreach-brief";
@@ -28,6 +29,8 @@ import { BlockedDraftBox } from "../blocked-draft-box";
 import { YearsClaimBox } from "../years-claim-box";
 import { ResumeGapFillBox } from "../resume-gap-fill-box";
 import { ResumeBuilder } from "../resume-builder";
+import { EditBox } from "../edit-box";
+import { MessageBox } from "../message-box";
 import { ResumeAuditResult } from "../../lib/schemas";
 import { showToast } from "../../lib/toast";
 import { EvaluationPanel } from "../evaluation-panel";
@@ -51,6 +54,15 @@ const NOTES: { action: GenerationAction; name: string; about: string }[] = [
   { action: "ceo-cold-email", name: "CEO cold email", about: "Goes to your inbox as a draft." },
 ];
 const NAMES: Partial<Record<GenerationAction, string>> = Object.fromEntries([...PAPERS, ...NOTES, { action: "referral-dm", name: "Referral DM", about: "" }].map(x => [x.action, x.name]));
+
+const MESSAGE: Partial<Record<GenerationAction, "email" | "linkedin" | "referral" | "ceo">> = { "outreach-hm": "email", "linkedin-dm": "linkedin", "referral-dm": "referral", "ceo-cold-email": "ceo", "problem-solver": "ceo" };
+
+/** Who a message goes to: the people already found for this job. */
+const personFor = (app: Application | null, action?: GenerationAction) => { const p = app?.peopleSet; return p ? ((action === "ceo-cold-email" || action === "problem-solver" ? p.founders?.[0] : action === "referral-dm" ? p.referrals[0] : p.hiringManager) ?? undefined) : undefined; };
+
+const targetOf = (app: Application, action: GenerationAction) => { const p = personFor(app, action); return p ? { name: p.name, title: p.title, company: p.company, linkedinUrl: p.linkedinUrl, location: p.location, role: action === "ceo-cold-email" ? "ceo" as const : "hiring_manager" as const } : undefined; };
+
+const inboxPerson = (app: Application, action: GenerationAction) => { const p = personFor(app, action); return p && { name: p.name, email: p.email, linkedinUrl: p.linkedinUrl }; };
 
 const PARTS = [
   { key: "cv_match", label: "Your experience", old: "CV match" },
@@ -89,9 +101,6 @@ function ApplicationDetail() {
   const [nlParsed, setNlParsed] = useState<NLUpdateResult | null>(null);
   const [nlError, setNlError] = useState("");
   const [nlApplied, setNlApplied] = useState(false);
-  const [refineText, setRefineText] = useState("");
-  const [refining, setRefining] = useState(false);
-  const [refineError, setRefineError] = useState("");
   const [versionHistory, setVersionHistory] = useState<{ action: GenerationAction; content: string; instruction?: string }[]>([]);
   const [loadingApp, setLoadingApp] = useState(true);
   const [savedResume, setSavedResume] = useState<string | null>(null);
@@ -102,13 +111,12 @@ function ApplicationDetail() {
   const [resumeArchetypeChoice, setResumeArchetypeChoice] = useState<ResumeArchetype | "auto">("auto");
   const [resumeArchetypeUsed, setResumeArchetypeUsed] = useState<ResumeArchetype | null>(null);
   const [resumeGenerating, setResumeGenerating] = useState(false);
+  const [olderResumes, setOlderResumes] = useState<{ data: ResumeContent; archetype: ResumeArchetype }[]>([]);
   const [resumeGenError, setResumeGenError] = useState("");
   useEffect(() => { if (resumeGenError) document.getElementById("resume-error")?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [resumeGenError]);
   const [showResumeExport, setShowResumeExport] = useState(false);
   const [showResumeBuilder, setShowResumeBuilder] = useState(false);
-  const [resumeRefineText, setResumeRefineText] = useState("");
   const [resumeRefining, setResumeRefining] = useState(false);
-  const [resumeRefineError, setResumeRefineError] = useState("");
   const [resumeEditEnrichItems, setResumeEditEnrichItems] = useState<MergeDiffItem[] | null>(null);
   const [checkingResumeEditEnrichment, setCheckingResumeEditEnrichment] = useState(false);
   const [researchingPitch, setResearchingPitch] = useState(false);
@@ -240,25 +248,27 @@ function ApplicationDetail() {
     }
   };
 
-  const handleRefineResume = async () => {
-    if (!resumeContent || !resumeRefineText.trim() || !app) return;
+  const toPerson = personFor(app, aiOutput?.action);
+  const changeResume = async (instruction: string) => {
+    if (!resumeContent || !app) throw new Error("There is no resume to change yet.");
     const profile = getProfile();
-    if (!profile) { setResumeRefineError("No profile found."); return; }
+    if (!profile) throw new Error("Set up your profile first.");
     setResumeRefining(true);
-    setResumeRefineError("");
     try {
       // A manually set career track carries its resume archetype.
       const override = resumeArchetypeChoice === "auto" ? (app.track?.method === "manual" ? app.track.archetype : undefined) : resumeArchetypeChoice;
-      const { data, archetype } = await refineResume(profile, app, resumeContent, resumeRefineText.trim(), override);
-      recordFeedback({ kind: "draft_edit", artifact: "resume", instruction: resumeRefineText.trim(), ...resumeBulletDiff(resumeContent, data), ...appContext(app), archetype });
+      const { data, archetype } = await refineResume(profile, app, resumeContent, instruction, override);
+      recordFeedback({ kind: "draft_edit", artifact: "resume", instruction, ...resumeBulletDiff(resumeContent, data), ...appContext(app), archetype });
+      const before = { data: resumeContent, archetype: resumeArchetypeUsed ?? archetype };
       await persistResumeContent(data, archetype);
-      setResumeRefineText("");
-    } catch (e: any) {
-      setResumeRefineError(e.message || "Refine failed.");
+      setOlderResumes(o => [...o, before].slice(-10));
+      return JSON.stringify(data) === JSON.stringify(before.data) ? "Nothing changed. It only uses what is in your profile: add the fact there first, or say it another way." : undefined;
     } finally {
       setResumeRefining(false);
     }
   };
+  const undoResume = () => { const b = olderResumes[olderResumes.length - 1]; if (!b) return; setOlderResumes(olderResumes.slice(0, -1)); void persistResumeContent(b.data, b.archetype); };
+  const RESUME_IDEAS = ["Show more AI work", "Tighter bullets", "More about leading people", "Less about my first job"];
 
   // Feature 3: when a manually-edited resume contains a detail not already
   // on the profile, detect it and offer to save it back (preview + accept/
@@ -301,8 +311,6 @@ function ApplicationDetail() {
     setGenError("");
     setAiOutput(null);
     setVersionHistory([]);
-    setRefineText("");
-    setRefineError("");
     try {
       if (action === "skill-gap") {
         const result = await generateSkillGap(profile, app);
@@ -329,14 +337,14 @@ function ApplicationDetail() {
           content = await generateProblemSolverPitch(profile, await withBrief());
         }
         else if (action === "outreach-hm") {
-          ({ content, evaluation } = await generateHMOutreach(profile, await withBrief()));
-          queueOutreach(app.slug, app.company, app.role, content);
+          ({ content, evaluation } = await generateHMOutreach(profile, await withBrief(), targetOf(app, action)));
+          queueOutreach(app.slug, app.company, app.role, content, inboxPerson(app, action));
         } else if (action === "linkedin-dm") {
-          ({ content, evaluation } = await generateLinkedInDM(profile, await withBrief()));
-          queueDM(app.slug, app.company, app.role, content);
+          ({ content, evaluation } = await generateLinkedInDM(profile, await withBrief(), targetOf(app, action)));
+          queueDM(app.slug, app.company, app.role, content, inboxPerson(app, action));
         } else if (action === "ceo-cold-email") {
-          ({ content, evaluation } = await generateCEOColdEmail(profile, await withBrief()));
-          queueCEOEmail(app.slug, app.company, app.role, content);
+          ({ content, evaluation } = await generateCEOColdEmail(profile, await withBrief(), targetOf(app, action)));
+          queueCEOEmail(app.slug, app.company, app.role, content, inboxPerson(app, action));
         }
         setSkillGap(null);
         setAiOutput({ action, content, evaluation });
@@ -361,23 +369,14 @@ function ApplicationDetail() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleRefine = async () => {
-    if (!aiOutput || !refineText.trim() || !app) return;
+  const changeOutput = async (instruction: string) => {
+    if (!aiOutput || !app) return;
     const profile = getProfile();
-    if (!profile) { setRefineError("No profile found."); return; }
-    setRefining(true);
-    setRefineError("");
-    try {
-      const newContent = await refineGeneration(aiOutput.action, profile, app, aiOutput.content, refineText.trim());
-      setVersionHistory(prev => [...prev, { action: aiOutput.action, content: aiOutput.content, instruction: refineText.trim() }]);
-      recordFeedback({ kind: "draft_edit", artifact: aiOutput.action, instruction: refineText.trim(), ...appContext(app) });
-      setAiOutput({ action: aiOutput.action, content: newContent });
-      setRefineText("");
-    } catch (e: any) {
-      setRefineError(e.message || "Refine failed.");
-    } finally {
-      setRefining(false);
-    }
+    if (!profile) throw new Error("Set up your profile first.");
+    const newContent = await refineGeneration(aiOutput.action, profile, app, aiOutput.content, instruction);
+    setVersionHistory(prev => [...prev, { action: aiOutput.action, content: aiOutput.content, instruction }]);
+    recordFeedback({ kind: "draft_edit", artifact: aiOutput.action, instruction, ...appContext(app) });
+    setAiOutput({ action: aiOutput.action, content: newContent });
   };
 
   const handleUndoRefine = () => {
@@ -739,11 +738,9 @@ window.addEventListener('load', function() {
                       {resumeContent.summary && <p>{resumeContent.summary}</p>}
                       <p className="fine">{resumeContent.experience.length} job{resumeContent.experience.length === 1 ? "" : "s"}, {resumeContent.experience.reduce((n, e) => n + e.bullets.length, 0)} lines, {resumeContent.skills.length} skill groups{resumeContent.certifications?.length ? `, ${resumeContent.certifications.length} certifications` : ""}</p>
                       <EvaluationPanel evaluation={app.evaluations?.resume} compact />
-                      <div className="well stack tight">
-                        <label className="field"><b>What should change?</b>
-                          <textarea value={resumeRefineText} onChange={e => setResumeRefineText(e.target.value)} rows={2} disabled={resumeRefining} placeholder='For example: "show more AI work", "tighten the summary", "drop certifications"'
-                            onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleRefineResume(); } }} /></label>
-                        <div className="line"><button className="btn main" onClick={handleRefineResume} disabled={!resumeRefineText.trim() || resumeRefining}>{resumeRefining ? "Changing..." : "Change it"}</button>
+                      <EditBox change={changeResume} undo={olderResumes.length ? undoResume : undefined} ideas={RESUME_IDEAS} />
+                      <div className="stack tight">
+                        <div className="line">
                           <button className="btn" onClick={() => { navigator.clipboard.writeText(resumeContentToMarkdown(resumeContent)); }}>Copy as text</button>
                           <button className="btn" onClick={() => {
                     const md = resumeContentToMarkdown(resumeContent);
@@ -755,7 +752,6 @@ window.addEventListener('load', function() {
                     document.body.appendChild(a); a.click(); document.body.removeChild(a);
                     URL.revokeObjectURL(url);
                           }}>Download as text</button></div>
-                        {resumeRefineError && <p className="is-bad" role="alert">{resumeRefineError}</p>}
                       </div>
               <ResumeGapFillBox
                 app={app}
@@ -819,33 +815,17 @@ window.addEventListener('load', function() {
                       </div>
                     </div>
                     <EvaluationPanel evaluation={aiOutput.evaluation} />
-                    {aiOutput.content?.trim() ? <pre className="paper" tabIndex={0}>{aiOutput.content}</pre> : (
+                    {aiOutput.content?.trim() ? (MESSAGE[aiOutput.action] ? (
+                      <MessageBox kind={MESSAGE[aiOutput.action]!} draft={aiOutput.content} to={toPerson?.email} name={toPerson?.name} linkedinUrl={toPerson?.linkedinUrl} appId={app.id} hasResume={!!resumeContent} subjectIdea={MESSAGE[aiOutput.action] === "ceo" ? `An idea for ${app.company}` : `${app.role} at ${app.company}`}
+                        onChange={text => { changeWaitingDraft(app.slug, aiOutput.content, text); setAiOutput(o => (o ? { ...o, content: text } : o)); }}
+                        onSent={() => { waitingDraftSent(app.slug, aiOutput.content); void noteSent(app.id, MESSAGE[aiOutput.action] === "ceo" ? "ceo" : MESSAGE[aiOutput.action] === "linkedin" ? "linkedin" : "email", toPerson?.name, toPerson?.title); scheduleFollowUp(app.slug, app.company, app.role, 5); }} />
+                    ) : <pre className="paper" tabIndex={0}>{aiOutput.content}</pre>) : (
                       <div className="say bad stack tight">
                         <p>Nothing came back. Try again.</p>
                         <p><button className="btn main" onClick={() => handleGenerate(aiOutput.action)}>Regenerate</button></p>
                       </div>
                     )}
-                    {aiOutput.content?.trim() && (
-                      <div className="well stack tight">
-                        <div className="line apart">
-                          <h3>What should change?</h3>
-                          {versionHistory.length > 0 && (
-                            <div className="line">
-                              <small>{versionHistory.length} edit{versionHistory.length === 1 ? "" : "s"}</small>
-                              <button className="btn small" onClick={handleUndoRefine} disabled={refining}>Undo last</button>
-                            </div>
-                          )}
-                        </div>
-                        <p className="fine">Say it in your own words. It only edits what you ask. For example: &quot;Make the summary punchier&quot;, &quot;Add my degree to Education&quot;, &quot;Rewrite paragraph 2 to focus on AI work&quot;.</p>
-                        <textarea value={refineText} onChange={e => setRefineText(e.target.value)} aria-label="What should change?" placeholder="What should change?" rows={3} disabled={refining}
-                          onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleRefine(); } }} />
-                        <div className="line apart">
-                          <small>Cmd/Ctrl+Enter to send</small>
-                          <button className="btn main" onClick={handleRefine} disabled={!refineText.trim() || refining}>{refining ? "Refining..." : "Apply edit"}</button>
-                        </div>
-                        {refineError && <p className="is-bad" role="alert">{refineError}</p>}
-                      </div>
-                    )}
+                    {aiOutput.content?.trim() && !MESSAGE[aiOutput.action] && <EditBox change={changeOutput} undo={versionHistory.length ? handleUndoRefine : undefined} ideas={["Make it shorter", "Less formal", "Stronger first line", "More about my newest work"]} />}
                   </section>
                 )}
 
@@ -1099,6 +1079,7 @@ window.addEventListener('load', function() {
         archetype={resumeArchetypeUsed}
         app={app}
         onClose={() => setShowResumeExport(false)}
+        onChange={changeResume} onUndo={olderResumes.length ? undoResume : undefined} ideas={RESUME_IDEAS}
         onExported={({ content: exported, ...m }) => {
           const resumeExport = { ...m, archetype: resumeArchetypeUsed ?? null, exportedAt: new Date().toISOString() };
           // Persist the content that was actually exported together with its

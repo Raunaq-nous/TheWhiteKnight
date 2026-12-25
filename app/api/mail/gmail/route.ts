@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "../../../../lib/session";
 import { checkRateLimit } from "../../../../lib/rate-limit";
-import { connectGmail, disconnectGmail, gmailStatus, MailError } from "../../../../lib/server/services/gmail-service";
+import { connectGmail, disconnectGmail, gmailStatus, mailFrom, MailError, setMailFrom } from "../../../../lib/server/services/gmail-service";
 import { errorResponse } from "../../../../lib/server/route-error";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 const no = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-export async function GET() { const s = await getSession(); return s ? NextResponse.json(gmailStatus(s.email)) : no(); }
+export async function GET() { const s = await getSession(); return s ? NextResponse.json({ ...gmailStatus(s.email), from: mailFrom(s.email) }) : no(); }
 export async function POST(req: NextRequest) {
   const s = await getSession();
   if (!s) return no();
@@ -19,6 +19,15 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     if (e instanceof MailError) return NextResponse.json({ error: e.message }, { status: e.status });
     return errorResponse(e, "/api/mail/gmail", "Could not connect Gmail");
+  }
+}
+// The address to write from, when Gmail is not connected.
+export async function PUT(req: NextRequest) {
+  const s = await getSession();
+  if (!s) return no();
+  try { setMailFrom(s.email, String((await req.json() as { from?: unknown }).from ?? "")); return NextResponse.json({ ...gmailStatus(s.email), from: mailFrom(s.email) }); } catch (e) {
+    if (e instanceof MailError) return NextResponse.json({ error: e.message }, { status: e.status });
+    return errorResponse(e, "/api/mail/gmail", "Could not save that address");
   }
 }
 export async function DELETE() { const s = await getSession(); if (!s) return no(); disconnectGmail(s.email); return NextResponse.json(gmailStatus(s.email)); }
