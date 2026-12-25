@@ -18,6 +18,8 @@ export type JobSource =
   | "alert-email"
   // Open lists of internships and fresher jobs (files on GitHub)
   | "open-list"
+  // Universities and labs, from their own lists
+  | "institute"
   // Search (manual scans only; autopilot never calls Exa)
   | "exa-portal" | "exa-company"
   // Legacy / manual
@@ -59,6 +61,7 @@ export const SOURCE_META: Record<JobSource, SourceMeta> = {
   himalayas: { label: "Himalayas", category: "remote-board", keyless: true },
   jobicy: { label: "Jobicy", category: "remote-board", keyless: true },
   hackernews: { label: "Hacker News: Who is hiring", category: "remote-board", keyless: true },
+  institute: { label: "Universities and labs", category: "company-direct", keyless: true },
   "open-list": { label: "Open fresher lists", category: "aggregator", keyless: true },
   "alert-email": { label: "Job-alert email", category: "alert-email", keyless: true },
   "exa-portal": { label: "Exa portal search", category: "search", keyless: false },

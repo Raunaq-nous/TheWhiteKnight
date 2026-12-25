@@ -30,6 +30,7 @@ export type Scored = {
   why: string; gaps: string[];
   /** How it can be reached, when it is not simply where they would work. */
   reach?: Reach;
+  closes?: string;
 };
 
 export type NotPicked = Pick<Scored, "url" | "company" | "title" | "score" | "label"> & { because: string };
@@ -60,7 +61,7 @@ export function pickBest(scored: Scored[], apps: Application[], n: number, now =
 
 export type DailyDraft = { kind: "outreach-hm" | "linkedin-dm" | "referral-dm"; to: { name: string; title?: string; linkedinUrl?: string; email?: string }; text: string; toCheck: string[] };
 export type DailyPick = {
-  date: string; rank: number; why: string; gaps: string[]; reach?: Reach;
+  date: string; rank: number; why: string; gaps: string[]; reach?: Reach; closes?: string;
   resume: "ready" | "failed"; resumeNote?: string;
   drafts: DailyDraft[]; outreachNote?: string;
 };
@@ -72,5 +73,5 @@ export type DailyRun = {
   /** The nearest matches when too few are good enough to apply to: said to be a stretch, never drafted. */
   closest?: Scored[];
   /** Good titles in reach whose posting could not be read here, so they have no score: to open by hand. */
-  unread?: { url: string; title: string; company: string; location?: string; reach?: Reach; kinds?: WorkKind[] }[];
+  unread?: { url: string; title: string; company: string; location?: string; reach?: Reach; kinds?: WorkKind[]; closes?: string }[];
 };

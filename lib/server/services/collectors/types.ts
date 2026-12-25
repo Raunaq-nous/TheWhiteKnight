@@ -28,6 +28,10 @@ export type JobResult = {
   remote?: boolean;
   // What the source says about the kind of work ("Internship", "Part-time", "6 months"), in its own words.
   kindHint?: string;
+  // The last day to apply, YYYY-MM-DD, when the source says.
+  closes?: string;
+  // What the post needs finished, when the source or its title makes it plain.
+  needs?: "degree" | "postgrad" | "phd";
   // Other sources the same job was seen on (set by cross-source dedupe).
   alsoSeenOn?: string[];
 };

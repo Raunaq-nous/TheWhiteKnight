@@ -20,7 +20,7 @@ export const kindChoices = (s: CareerStage) => WORK_KINDS.filter(k => (s === "st
 
 const INTERN = /\b(intern(ship)?s?|co-?op|apprentice(ship)?|industrial placement|placement (year|student))\b/i;
 const FIRST = /\b(new ?grad(uate)?s?|graduate|fresher|entry[- ]level|early[- ]careers?|campus|trainee|junior|jr|associate (software|product|data|machine|ai|consultant|analyst|engineer|developer|designer)|engineer (i|1)|developer (i|1)|analyst (i|1)|sde[- ]?(i|1))\b/i;
-const RESEARCH = /\b(research (assistant|intern|associate|fellow|trainee|apprentice|student|scholar|resident)|student researcher|(junior|project) (research )?(fellow|associate)|jrf|undergraduate research\w*|ai resident|residency)\b/i;
+const RESEARCH = /\b(research (assistant|intern|associate|fellow|trainee|apprentice|student|scholar|resident)|student researcher|(junior|project) (research )?(fellow|associate)|jrf|research role|undergraduate research\w*|ai resident|residency)\b/i;
 const PART = /\b(part[- ]?time|working student|werkstudent|student (assistant|job|worker|engineer|developer)|hourly)\b/i;
 const FREE = /\b(freelance|freelancer|contractor|bounty|gig|paid project)\b/i;
 const LONG = /\b(6|six|7|8|9|10|11|12|twelve|nine)[- ]*(\+|to|-|–)?[- ]*(\d{1,2}[- ]*)?months?\b|\b(year[- ]long|one[- ]year|12-month|off[- ]cycle|industrial placement|placement year)\b/i;

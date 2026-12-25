@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 // against the app's own SQLite database.
 import { verifySession, COOKIE_NAME } from "./lib/session";
 
-const PUBLIC_PATHS = ["/login", "/register", "/onboard", "/admin/setup", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/admin/setup"];
+const PUBLIC_PATHS = ["/welcome", "/login", "/register", "/onboard", "/admin/setup", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/admin/setup"];
 
 // "Am I logged in?" checks — always run through to their route handler, even with
 // no session, so the client gets a real JSON response instead of a redirect.
@@ -29,7 +29,7 @@ export async function proxy(req: NextRequest) {
   }
 
   // The pictures and icons of the login and invite pages. Fixed names only: nothing personal lives there.
-  if (/^\/wall\/[a-z0-9-]+\.webp$/.test(pathname) || pathname === "/mark.svg" || pathname === "/manifest.json" || /^\/icon-\d+\.png$/.test(pathname)) return NextResponse.next();
+  if (/^\/wall\/[a-z0-9-]+\.webp$/.test(pathname) || /^\/pieces\/(pawn|knight|bishop|rook|queen|king|stone|long)\.webp$/.test(pathname) || pathname === "/mark.svg" || pathname === "/manifest.json" || /^\/icon-\d+\.png$/.test(pathname)) return NextResponse.next();
 
   // API routes must never redirect: a redirect gets silently followed by fetch()
   // and lands on the (HTML) /login page, which the client then tries to JSON.parse.
@@ -38,7 +38,8 @@ export async function proxy(req: NextRequest) {
   const token = req.cookies.get(COOKIE_NAME)?.value;
   if (!token) {
     if (isApi) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    return NextResponse.redirect(new URL("/login", req.url));
+    // Someone new lands on the front page. Someone who followed a link inside goes to sign in.
+    return NextResponse.redirect(new URL(pathname === "/" ? "/welcome" : "/login", req.url));
   }
 
   const session = await verifySession(token);

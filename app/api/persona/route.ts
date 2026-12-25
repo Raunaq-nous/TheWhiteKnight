@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   const filePath = path.join(personaDir, file);
 
   // Verify the resolved path is still inside personaDir
-  if (!filePath.startsWith(personaDir)) {
+  if (!filePath.startsWith(personaDir + path.sep)) {
     return NextResponse.json({ error: "invalid file path" }, { status: 400 });
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Logo } from "../../components";
+import { DoorArt, Logo } from "../../components";
 import { plainErrorMessage } from "../../../lib/net-error";
 
 export default function AdminSetupPage() {
@@ -45,7 +45,7 @@ export default function AdminSetupPage() {
 
         </div>
       </div>
-      <div className="door-art" role="img" aria-label="A person sits on a blue mat and looks up at a climbing wall" />
+      <DoorArt />
     </main>
   );
 }

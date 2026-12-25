@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Logo, Hold } from "../components";
+import { Logo, Hold, LookPicker, type PieceName } from "../components";
 import { getModelSettings } from "../../lib/model-settings";
 import { STAGES, STAGE_LABEL, type CareerPlan, type CareerStage } from "../../lib/career-plan";
 import type { StartQuestion } from "../../lib/start-questions";
@@ -13,6 +13,7 @@ type Doc = { kind: "resume" | "linkedin" | "portfolio"; name: string; text: stri
 const STEPS = ["What you have", "Check it", "A few questions", "Your plan", "Ready"];
 const HEADS = ["Start with what you have", "Did we read it right?", "A few questions", "Is this what you want?", "You are on the wall"];
 /** Where each step sits on the wall, from the floor up. */
+const PIECES: PieceName[] = ["pawn", "knight", "bishop", "rook", "queen"];
 const WALL = [{ x: 32, y: 86, paint: "chalk" }, { x: 66, y: 68, paint: "yellow" }, { x: 34, y: 50, paint: "blue" }, { x: 66, y: 32, paint: "pink" }, { x: 44, y: 14, paint: "mint" }];
 
 const providerSettings = () => { const s = getModelSettings(); return s.provider !== "together" ? { provider: s.provider, model: s.model, apiKey: s.apiKey } : undefined; };
@@ -120,7 +121,7 @@ export default function StartPage() {
         <div className="setup-wall">
           <span className="brand"><Logo /></span>
           <ol>{STEPS.map((name, i) => (
-            <li key={name} className={i > step ? "todo" : undefined} aria-current={i === step ? "step" : undefined} style={{ left: `${WALL[i].x}%`, top: `${WALL[i].y}%` }}><Hold paint={WALL[i].paint} shape={i + 1} /><span>{name}</span></li>))}</ol>
+            <li key={name} className={i > step ? "todo" : undefined} aria-current={i === step ? "step" : undefined} style={{ left: `${WALL[i].x}%`, top: `${WALL[i].y}%` }}><Hold paint={WALL[i].paint} shape={i + 1} piece={PIECES[i]} /><span>{name}</span></li>))}</ol>
         </div>
         <div className="setup-in stack">
           <div><small>Step {step + 1} of {STEPS.length}</small><h1 ref={top} tabIndex={-1} style={{ marginTop: 6, outline: "none" }}>{HEADS[step]}</h1></div>
@@ -138,6 +139,7 @@ export default function StartPage() {
           </div>
           <div className="panel"><label><span style={{ fontWeight: 500, display: "block", marginBottom: 6 }}>Or tell us in your own words</span>
             <textarea rows={4} value={about} onChange={e => setAbout(e.target.value)} placeholder="Where you have worked or studied, what you did there, what you have made" /></label></div>
+          <div className="panel"><span style={{ fontWeight: 500, display: "block", marginBottom: 10 }}>How should it look?</span><LookPicker /></div>
           <button className="btn main big" onClick={read} disabled={!!busy || !hasSomething || owner}>{busy === "read" ? "Reading, about a minute..." : "Read it"}</button>
         </>}
 

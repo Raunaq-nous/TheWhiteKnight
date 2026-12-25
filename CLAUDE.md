@@ -37,7 +37,7 @@ Next.js talks to it via server routes on the user's machine. Vercel is valid onl
 ## Development branch
 
 Current branch: `claude/analyze-repo-structure-pXSLI`
-Current phase: first tester on the new front end (BACKLOG.md P11), then applying (P12: Greenhouse, Ashby and Gmail drafts built; Lever left), results (P13, built), wider job search and Opportunities (P14, P15, built). `extension/` must never gain a way to submit. `main` has the look on the May app: never deploy it. Owner rules apply only to a profile with no `stage`; invited people follow their own career plan. docs/MASTER-PROFILE-SPEC.md Part 8 is the resume rule book; config/profile-rules.json holds floors and maximums.
+Current phase: first tester on the new front end (BACKLOG.md P11), then applying (P12: Greenhouse, Ashby and Gmail drafts built; Lever left), results (P13, built), wider job search and Opportunities (P14, P15, built), the new look from `main` and Indian institutes (P16, P17, built). `extension/` must never gain a way to submit. `main` has the look on the May app: never deploy it. Owner rules apply only to a profile with no `stage`; invited people follow their own career plan. docs/MASTER-PROFILE-SPEC.md Part 8 is the resume rule book; config/profile-rules.json holds floors and maximums.
 
 ## Phase 3 — MCP capability layer (complete)
 

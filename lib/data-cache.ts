@@ -13,6 +13,7 @@ import type { CompanyTarget } from "./company-targets";
 import type { BatchState } from "./batch-runner";
 import type { AutomationSettings } from "./automation-settings";
 import type { TargetBucket } from "./store";
+import type { Growth } from "./growth-store";
 
 export type CacheData = {
   applications: Application[];
@@ -27,6 +28,7 @@ export type CacheData = {
   batchState: BatchState | null;
   automationSettings: AutomationSettings;
   buckets: TargetBucket[];
+  growth: Growth;
 };
 
 const EMPTY: CacheData = {
@@ -42,6 +44,7 @@ const EMPTY: CacheData = {
   batchState: null,
   automationSettings: { enabled: false, schedule: "24h", lastRunAt: null, maxJobsPerRun: 8 },
   buckets: [],
+  growth: {},
 };
 
 let cache: CacheData = { ...EMPTY };
@@ -125,6 +128,9 @@ export function updateCacheBatchState(state: BatchState | null) {
 }
 export function updateCacheAutomationSettings(s: AutomationSettings) {
   cache = { ...cache, automationSettings: s };
+}
+export function updateCacheGrowth(growth: Growth) {
+  cache = { ...cache, growth };
 }
 export function updateCacheBuckets(buckets: TargetBucket[]) {
   cache = { ...cache, buckets };

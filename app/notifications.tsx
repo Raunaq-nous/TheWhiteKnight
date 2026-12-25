@@ -1,5 +1,6 @@
 "use client";
 
+import { Thing } from "./components";
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -189,7 +190,7 @@ export function NotificationBell() {
             <p className="fine">Drafts and reminders wait here. Nothing goes out by itself: you send each one.</p>
 
             {notifs.length === 0 ? (
-              <div className="wallpaper empty"><img src="/wall/rope.webp" alt="" /><h3>Nothing is waiting</h3></div>
+               <div className="wallpaper empty"><Thing name="rope" /><h3>Nothing is waiting</h3></div>
             ) : notifs.map(n => {
               const isLinkedIn = LINKEDIN_TYPES.has(n.type);
               const isEmail = EMAIL_TYPES.has(n.type);

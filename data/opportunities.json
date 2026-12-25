@@ -4361,5 +4361,598 @@
   ],
   "checked": "verified",
   "from": "catalogue"
+ },
+ {
+  "id": "cmi-cs-internship",
+  "name": "CMI computer science internships",
+  "org": "Chennai Mathematical Institute",
+  "kind": "research",
+  "fields": [
+   "software",
+   "ai-data",
+   "science"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Nov-Jan",
+  "deadline": "2027-01-31",
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "Supervised research; ask CMI about a stipend",
+  "url": "https://www.cmi.ac.in/admissions/internships.php",
+  "who": "Students past their second year with programming and some algorithms or automata theory.",
+  "effort": "At least 1 month, up to a semester",
+  "proof": "Research project with a named CMI supervisor",
+  "first_steps": [
+   "Read the faculty research pages and pick two topics.",
+   "Tell your referee to expect a request from CMI.",
+   "Fill in the online form before 31 January.",
+   "Confirm the date on the page first."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "ligo-surf-india",
+  "name": "International LIGO SURF, India route",
+  "org": "LIGO-India and IUCAA",
+  "kind": "research",
+  "fields": [
+   "science",
+   "engineering",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Nov-Jan",
+  "deadline": "2027-01-05",
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "Summer research at Caltech or a LIGO site; check the page for support",
+  "url": "https://www.gw.iucaa.in/ligo-surf-program/",
+  "who": "Undergraduates at Indian institutions; see the page for the full criteria.",
+  "effort": "About 10 weeks, mid-May to end of July",
+  "proof": "Research report from a LIGO project",
+  "first_steps": [
+   "Check the criteria on the page today.",
+   "Ask a referee now; letters are due on 10 January.",
+   "Pick a LIGO topic that uses your skills.",
+   "Submit before 5 January."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "icts-ltvsp",
+  "name": "ICTS Long Term Visiting Students Program",
+  "org": "ICTS-TIFR Bengaluru",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "ai-data"
+  ],
+  "stages": [
+   "student",
+   "early"
+  ],
+  "where": "india",
+  "months": "Nov-Jan",
+  "deadline": "2027-01-15",
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "Stipend and accommodation",
+  "url": "https://www.icts.res.in/opportunities/ltvsp-2027",
+  "who": "Final year, or recently finished, bachelor's and master's students in science, maths or engineering.",
+  "effort": "1 to 2 semesters, usually from August",
+  "proof": "A long research project with ICTS faculty",
+  "first_steps": [
+   "Check that you will be in your final year.",
+   "Choose a faculty member whose work you follow.",
+   "Ask your referee; letters are due on 29 January.",
+   "Apply before 15 January."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "icts-sn-bhatt",
+  "name": "S. N. Bhatt Memorial Excellence Fellowship",
+  "org": "ICTS-TIFR Bengaluru",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Nov-Dec",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "Stipend and accommodation",
+  "url": "https://www.icts.res.in/academic/summer-research-program",
+  "who": "Undergraduates in science, maths or engineering finishing their third or fourth year; strong second years may apply.",
+  "effort": "About 8 weeks, mid-May to mid-July",
+  "proof": "Summer research report at ICTS",
+  "first_steps": [
+   "Note that the 2027 round closed on 15 December.",
+   "Read the topics past fellows worked on.",
+   "Set a reminder for November."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "amgen-iiith",
+  "name": "Amgen Scholars at IIIT Hyderabad",
+  "org": "IIIT Hyderabad and Amgen Foundation",
+  "kind": "research",
+  "fields": [
+   "ai-data",
+   "software",
+   "science"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Nov-Jan",
+  "deadline": "2027-02-01",
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "Stipend, accommodation and travel support",
+  "url": "https://amgenscholars.iiit.ac.in/apply.html",
+  "who": "Undergraduates in Asia with two years finished by June; for AI in healthcare and drug discovery.",
+  "effort": "About 8 weeks in summer",
+  "proof": "Research project in AI for health",
+  "first_steps": [
+   "Read the eligibility page, then check the programme dates.",
+   "Ask one teacher for a recommendation letter.",
+   "Draft the personal statement around one project.",
+   "Submit before 1 February."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "cni-iisc-intern",
+  "name": "CNI research internship",
+  "org": "Centre for Networked Intelligence, IISc Bengaluru",
+  "kind": "research",
+  "fields": [
+   "software",
+   "ai-data",
+   "engineering"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Varies; application link is posted on the page",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "Paid internship",
+  "url": "https://cni.iisc.ac.in/opportunities/research-intern/",
+  "who": "Students with Linux, C, C++ or Python skills who can show past projects.",
+  "effort": "Full time in Bengaluru",
+  "proof": "Systems or networking work at IISc",
+  "first_steps": [
+   "Do not email; wait for the online link.",
+   "Put two systems projects on GitHub with clear notes.",
+   "Revise probability and statistics.",
+   "Check the page weekly."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "sfp-iitm",
+  "name": "IIT Madras Summer Fellowship Programme",
+  "org": "IIT Madras",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Feb-Mar",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "Stipend; check the call for the amount",
+  "url": "https://sfp.iitm.ac.in/",
+  "who": "B.Tech and similar students; departments ask for the sixth semester or equivalent.",
+  "effort": "About 2 months in summer",
+  "proof": "Research project with IIT Madras faculty",
+  "first_steps": [
+   "Choose one department and two faculty members.",
+   "Prepare your transcript and a short statement.",
+   "Check the portal weekly from late January."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "srip-iitgn",
+  "name": "SRIP summer research internship",
+  "org": "IIT Gandhinagar",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "software",
+   "ai-data",
+   "design",
+   "writing"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Feb-Mar",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "2,000 INR a week for up to 8 weeks in 2026",
+  "url": "https://srip.iitgn.ac.in/",
+  "who": "Bachelor's and master's students at institutions in India.",
+  "effort": "8 weeks full time, May to July",
+  "proof": "Research project with IIT Gandhinagar faculty",
+  "first_steps": [
+   "Read last year's project list and FAQ.",
+   "Match your skills to three projects.",
+   "Write one specific paragraph for each.",
+   "Check the page from early February."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "sure-iith",
+  "name": "SURE summer research exposure",
+  "org": "IIT Hyderabad",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "software",
+   "ai-data",
+   "design"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Feb-Mar",
+  "deadline": null,
+  "cost": "free",
+  "reward": "15,000 INR in total in 2026, plus hostel",
+  "url": "https://iith.ac.in/research/SURE/",
+  "who": "Students outside IIT Hyderabad in the top 20 percent of their class; see the page for years allowed.",
+  "effort": "1 to 2 months, May to July",
+  "proof": "Research project at IIT Hyderabad",
+  "first_steps": [
+   "Get proof of your class rank.",
+   "Shortlist a department and three faculty members.",
+   "Check the page weekly from mid-February."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "srf-iitd",
+  "name": "IIT Delhi Summer Research Fellowship",
+  "org": "IIT Delhi",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Mar-Apr",
+  "deadline": null,
+  "cost": "free",
+  "reward": "2,000 INR a week, hostel and train fare in 2026",
+  "url": "https://srfp.iitd.ac.in/srf/index.php",
+  "who": "Engineering students from other institutes who rank in the top ten of their programme and have done two years.",
+  "effort": "8 weeks, May to July",
+  "proof": "Research project at IIT Delhi",
+  "first_steps": [
+   "Ask your college for a rank certificate.",
+   "Ask for a no-objection certificate.",
+   "Pick two faculty members.",
+   "Check the page weekly in March."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "grishma-iitkgp",
+  "name": "GRISHMA undergraduate summer research",
+  "org": "IIT Kharagpur",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Mar-Apr",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "Up to 22,000 INR a month in 2026, including living costs",
+  "url": "https://kriti.iitkgp.ac.in/programs/grishma",
+  "who": "Undergraduates in their third year or later at other institutions.",
+  "effort": "8 weeks, May to July",
+  "proof": "Research project at IIT Kharagpur",
+  "first_steps": [
+   "Read the programme page and FAQ.",
+   "Prepare a one-page project idea.",
+   "Get your transcript ready.",
+   "Check the page weekly from February."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "suraj-iitj",
+  "name": "SURAJ summer undergraduate research",
+  "org": "IIT Jodhpur",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Jan-Feb",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "6,000 INR a month for up to 2 months in 2026",
+  "url": "https://www.iitj.ac.in/suraj/en/suraj",
+  "who": "Third-year B.Tech and first-year M.Sc students at NITs, IITs and IISERs; others by exception.",
+  "effort": "Up to 2 months, May to July",
+  "proof": "Research project at IIT Jodhpur",
+  "first_steps": [
+   "Check whether your institute is covered.",
+   "Choose up to three faculty mentors.",
+   "Get a no-objection certificate and transcript.",
+   "Check the page from mid-January."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "sris-iitism",
+  "name": "Summer Research Internship Scheme, IIT (ISM)",
+  "org": "IIT (ISM) Dhanbad",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Feb-Apr",
+  "deadline": null,
+  "cost": "paid (500 INR in the 2026 call)",
+  "reward": "5,000 INR a month for funded interns in 2026",
+  "url": "https://people.iitism.ac.in/~research/SRIP.php",
+  "who": "Undergraduates; see the yearly call for eligibility.",
+  "effort": "Up to 2 months in summer",
+  "proof": "Research project at IIT (ISM)",
+  "first_steps": [
+   "Read the last call.",
+   "Pick a department and supervisor.",
+   "Check the page weekly from February."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "sun-iitpkd",
+  "name": "IIT Palakkad summer internships",
+  "org": "IIT Palakkad",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Feb-Mar",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "See the call",
+  "url": "https://sun.iitpkd.ac.in/",
+  "who": "Postgraduates and later-year B.Tech students from other institutes.",
+  "effort": "Summer, from mid-May",
+  "proof": "Project with IIT Palakkad faculty",
+  "first_steps": [
+   "Read last year's eligibility page.",
+   "Shortlist three projects or faculty members.",
+   "Check the page from mid-February."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "ircc-internship-iitb",
+  "name": "IIT Bombay Research Internship Award",
+  "org": "IRCC, IIT Bombay",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "software",
+   "ai-data"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Aug-Sep",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "15,000 INR a month",
+  "url": "https://rnd.iitb.ac.in/internship_ircc",
+  "who": "Third or fourth year bachelor's and second-year master's students in the top 20 percent of their class.",
+  "effort": "4 to 6 months full time, January to June",
+  "proof": "Long research project at IIT Bombay",
+  "first_steps": [
+   "Note that the last round closed on 29 September.",
+   "Ask your college if a semester away is allowed.",
+   "Get proof of your class rank.",
+   "Set a reminder for August."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "tifr-vsrp",
+  "name": "TIFR Visiting Students Research Programme",
+  "org": "TIFR Mumbai and NCRA Pune",
+  "kind": "research",
+  "fields": [
+   "science",
+   "software",
+   "engineering"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Jan-Mar",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "See the call for stipend and travel",
+  "url": "https://www.ncra.tifr.res.in/students/external-students/vsrp",
+  "who": "Mostly first-year M.Sc and third-year B.Tech students in science, maths or computing; rules differ by department.",
+  "effort": "About 8 weeks, mid-May to early July",
+  "proof": "Research project and talk at TIFR",
+  "first_steps": [
+   "Choose one subject and read its rules.",
+   "Ask a referee now.",
+   "Check the TIFR and NCRA pages from mid-January."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "iisermohali-srp",
+  "name": "IISER Mohali Summer Research Program",
+  "org": "IISER Mohali",
+  "kind": "research",
+  "fields": [
+   "science"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Feb-Apr",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "See the call",
+  "url": "https://www.iisermohali.ac.in/admission-news/summer-research-program",
+  "who": "Science students from colleges across India.",
+  "effort": "2 months, mid-May to mid-July",
+  "proof": "Research project at IISER Mohali",
+  "first_steps": [
+   "Read last year's advertisement.",
+   "Shortlist two faculty members.",
+   "Check the page weekly from February."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "rri-visiting-students",
+  "name": "RRI Visiting Student Programme",
+  "org": "Raman Research Institute, Bengaluru",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Any time",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "See the page",
+  "url": "https://www.rri.res.in/careers/visiting-students",
+  "who": "Science and engineering students who want a project in physics or astronomy.",
+  "effort": "4 weeks to 6 months",
+  "proof": "Supervised project at a Bengaluru research institute",
+  "first_steps": [
+   "Find two RRI scientists whose work you follow.",
+   "Apply at least two months before you want to start.",
+   "Ask your college for the letters the page lists."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
+ },
+ {
+  "id": "drdo-paid-internship",
+  "name": "DRDO paid internships",
+  "org": "DRDO laboratories",
+  "kind": "research",
+  "fields": [
+   "engineering",
+   "science",
+   "software",
+   "ai-data",
+   "security"
+  ],
+  "stages": [
+   "student"
+  ],
+  "where": "india",
+  "months": "Varies by lab, through the year",
+  "deadline": null,
+  "cost": "free (fee not confirmed; check the call)",
+  "reward": "5,000 INR a month in recent notices",
+  "url": "https://drdo.gov.in/drdo/en/offerings/vacancies",
+  "who": "Indian students in engineering or science degrees; each lab sets marks and age limits.",
+  "effort": "6 months, in person",
+  "proof": "Project at a defence research laboratory",
+  "first_steps": [
+   "Open the vacancies page and look for paid internship.",
+   "Check the lab's marks, year and attendance rules.",
+   "Ask your college if six months is allowed.",
+   "Apply the way that lab's notice says."
+  ],
+  "checked": "unverified",
+  "from": "catalogue"
  }
 ]

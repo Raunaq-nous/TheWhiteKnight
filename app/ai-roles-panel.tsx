@@ -7,7 +7,7 @@ import { REACH_LABEL, type Reach } from "../lib/work-kinds";
 import { jobSitesFor, JOB_SITE_ACCESS_LABEL } from "../lib/job-sites";
 import { getModelSettings } from "../lib/model-settings";
 
-type Role = { url: string; title: string; company: string; location?: string; publishedDate?: string; label?: string; fit: number; inPlace: boolean; inPipeline: boolean; otherPostings?: number; reach?: Reach; stretch?: boolean; source?: string };
+type Role = { url: string; title: string; company: string; location?: string; publishedDate?: string; label?: string; fit: number; inPlace: boolean; inPipeline: boolean; otherPostings?: number; reach?: Reach; stretch?: boolean; source?: string; closes?: string; needs?: string };
 type Board = { company: string; board: string; postings: number; matched: number; error?: string };
 type Search = { ranAt: string; roles: Role[]; boards: Board[] };
 type Result = { url: string; company: string; title: string; saved: boolean; score?: number; recommendation?: string; reason?: string };
@@ -77,7 +77,7 @@ export function AiRolesPanel() {
             <input type="checkbox" checked={picked.has(r.url)} disabled={r.inPipeline || !!busy} onChange={() => toggle(r.url)} style={{ marginTop: 3 }} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ fontSize: "1rem", color: "var(--text-primary)" }}><strong>{r.company}</strong> {r.title}</span>
-              <span style={{ ...mono, display: "block", marginTop: 2 }}>{r.location ?? "Location not stated"}{r.otherPostings ? ` (and ${r.otherPostings} more posting${r.otherPostings === 1 ? "" : "s"})` : ""} · {r.label ?? "Matches your plan"}{r.reach && r.reach !== "here" ? ` · ${REACH_LABEL[r.reach]}` : ""}{r.stretch ? " · A stretch" : ""}{r.source && !isCompanyDirect(r.source) ? ` · via ${SOURCE_META[r.source as JobSource]?.label ?? r.source}` : ""}{r.publishedDate ? ` · ${new Date(r.publishedDate).toLocaleDateString()}` : ""}{r.inPipeline ? " · in your pipeline" : ""}</span>
+              <span style={{ ...mono, display: "block", marginTop: 2 }}>{r.location ?? "Location not stated"}{r.otherPostings ? ` (and ${r.otherPostings} more posting${r.otherPostings === 1 ? "" : "s"})` : ""} · {r.label ?? "Matches your plan"}{r.reach && r.reach !== "here" ? ` · ${REACH_LABEL[r.reach]}` : ""}{r.needs ? ` · Needs a finished degree` : r.stretch ? " · A stretch" : ""}{r.closes ? ` · Closes ${r.closes}` : ""}{r.source && !isCompanyDirect(r.source) ? ` · via ${SOURCE_META[r.source as JobSource]?.label ?? r.source}` : ""}{r.publishedDate ? ` · ${new Date(r.publishedDate).toLocaleDateString()}` : ""}{r.inPipeline ? " · in your pipeline" : ""}</span>
             </span>
             <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ ...mono, color: "var(--accent)" }}>Open</a>
           </label>

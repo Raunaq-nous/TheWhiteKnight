@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "../../../../../lib/session";
 import { settingsRepo, skillRepo } from "../../../../../lib/server/repositories";
 import { normaliseIntegrationSettings } from "../../../../../lib/server/services/contact-search-service";
+import { getGrowth, saveGrowth } from "../../../../../lib/server/growth";
 import { verifyWorkdayTargets } from "../../../../../lib/server/services/workday-targets";
 
 export const runtime = "nodejs";
@@ -19,6 +20,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ key
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { key } = await params;
+  if (key === "growth") return NextResponse.json(getGrowth(session.email));
   const data = readKey(session.email, key as SettingsKey);
   return NextResponse.json(data);
 }
@@ -28,6 +30,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ key:
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { key } = await params;
   let value = await req.json();
+  if (key.startsWith("growth_")) {
+    const wrong = saveGrowth(session.email, key.slice(7), value);
+    return wrong ? NextResponse.json({ error: wrong }, { status: 400 }) : NextResponse.json({ ok: true });
+  }
   if (key === "integration_settings" && value && typeof value === "object") {
     // Keys are trimmed on save; one with a space or line break inside is refused, never stored.
     const { settings, error } = normaliseIntegrationSettings(value);

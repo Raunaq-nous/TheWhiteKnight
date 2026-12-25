@@ -3,19 +3,35 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { NotificationBell } from "./notifications";
+import { FULL, NAME } from "../lib/brand";
+import { LOOKS } from "../lib/look";
+import { setLook, useLook } from "./use-look";
 
 export type Status = "sourced" | "reviewed" | "applied" | "interview" | "offer" | "rejected";
 export const STATUSES: Status[] = ["sourced", "reviewed", "applied", "interview", "offer", "rejected"];
 
-/** Every stage has one colour and one name, on every screen. Higher on the wall is nearer to an offer. */
-export const STAGE: Record<Status, { name: string; paint: string; up: string }> = {
-  sourced: { name: "Found", paint: "chalk", up: "I have read it" },
-  reviewed: { name: "Looked at", paint: "yellow", up: "I have applied" },
-  applied: { name: "Applied", paint: "blue", up: "They want to talk" },
-  interview: { name: "Interview", paint: "pink", up: "They made an offer" },
-  offer: { name: "Offer", paint: "mint", up: "" },
-  rejected: { name: "They said no", paint: "stone", up: "" },
+/** The chess look: six pieces, each in its own material. The pawn is you, the only piece that can become another. */
+export type PieceName = "pawn" | "knight" | "bishop" | "rook" | "queen" | "king" | "stone";
+const TALL: Record<PieceName, number> = { pawn: 0.7, stone: 0.7, knight: 0.86, rook: 0.84, bishop: 0.92, queen: 0.97, king: 1 };
+
+export function Piece({ name, className = "" }: { name: PieceName; className?: string }) {
+  return <img src={`/pieces/${name}.webp`} alt="" className={`piece ${className}`} style={{ "--t": TALL[name] } as React.CSSProperties} draggable={false} />;
+}
+
+/** Every stage has one colour and one name, on every screen and in both looks. */
+export const STAGE: Record<Status, { name: string; paint: string; piece: PieceName; up: string }> = {
+  sourced: { name: "Found", paint: "chalk", piece: "stone", up: "I have read it" },
+  reviewed: { name: "Looked at", paint: "yellow", piece: "pawn", up: "I have applied" },
+  applied: { name: "Applied", paint: "blue", piece: "knight", up: "They want to talk" },
+  interview: { name: "Interview", paint: "pink", piece: "rook", up: "They made an offer" },
+  offer: { name: "Offer", paint: "mint", piece: "queen", up: "" },
+  rejected: { name: "They said no", paint: "stone", piece: "stone", up: "" },
 };
+
+/** A phrase that differs between the two looks. */
+export function Say({ climb, chess }: { climb: React.ReactNode; chess: React.ReactNode }) {
+  return <>{useLook() === "chess" ? chess : climb}</>;
+}
 
 /** The same thing always gets the same shape of hold. */
 export function shapeOf(id: string) {
@@ -24,12 +40,37 @@ export function shapeOf(id: string) {
   return (n % 8) + 1;
 }
 
-export function Hold({ paint, shape, w = 24, h, className = "" }: { paint: string; shape: number; w?: number; h?: number; className?: string }) {
+/** A hold on the wall. In the chess look it is a dot of the same colour, or a piece when one is named. */
+const DOT: Record<string, string> = { chalk: "grey", pink: "red", mint: "green", stone: "none" };
+export function Hold({ paint, shape, w = 24, h, className = "", piece }: { paint: string; shape: number; w?: number; h?: number; className?: string; piece?: PieceName }) {
+  if (useLook() === "chess") return piece ? <Piece name={piece} className={className} /> : <i className={`dot d-${DOT[paint] ?? paint} ${className}`} aria-hidden="true" />;
   return <img src={`/wall/${paint}-${shape}.webp`} alt="" width={w} height={h ?? w} className={`hold ${className}`} draggable={false} />;
 }
 
-export function Thing({ name, className }: { name: string; className?: string }) {
+/** The object on a page: climbing gear, or the piece that stands for it. */
+const AS_PIECE: Record<string, PieceName> = { sign: "knight", guide: "bishop", brush: "bishop", climber: "rook", shoes: "rook", lamp: "rook", glasses: "rook", rope: "queen", chalkbag: "king", clip: "king", drill: "king", mat: "stone" };
+export function Thing({ name, className = "" }: { name: string; className?: string }) {
+  if (useLook() === "chess") return <Piece name={AS_PIECE[name] ?? "pawn"} className={name === "mat" ? "down" : className} />;
   return <img src={`/wall/${name}.webp`} alt="" className={className} draggable={false} />;
+}
+
+/** The picture beside a form. */
+export function DoorArt() {
+  return useLook() === "chess" ? <div className="door-art"><Piece name="pawn" /></div> : <div className="door-art" role="img" aria-label="A person sits on a mat and looks up at a climbing wall" />;
+}
+
+export function LookPicker() {
+  const look = useLook();
+  return (
+    <div className="looks" role="group" aria-label="Choose a look">
+      {LOOKS.map(l => (
+        <button key={l.id} type="button" aria-pressed={look === l.id} onClick={() => setLook(l.id)}>
+          <i>{l.id === "climb" ? <><img src="/wall/yellow-5.webp" alt="" /><img src="/wall/climber.webp" alt="" /><img src="/wall/blue-3.webp" alt="" /></> : <><img src="/pieces/knight.webp" alt="" /><img src="/pieces/pawn.webp" alt="" /><img src="/pieces/queen.webp" alt="" /></>}</i>
+          <b>{l.name}</b><small>{l.about}</small>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function ThemeToggle() {
@@ -72,55 +113,54 @@ export function StatusPill({ status, days }: { status: string; days?: number }) 
   );
 }
 
-export function Logo() {
-  return (
-    <>
-      <svg viewBox="78 56 360 384" aria-hidden="true">
-        <path d="M98 361C108 345 131 338 149 347C166 355 181 374 177 392C174 412 151 427 131 425C110 424 91 409 91 391C90 380 92 370 98 361Z" fill="#FFC42E" />
-        <path d="M178 240C191 224 215 215 235 221C256 227 280 246 286 268C294 294 277 319 252 331C230 342 203 337 183 322C162 306 158 284 165 264C168 254 172 247 178 240Z" fill="#FF5C9A" />
-        <path d="M276 98C296 76 327 62 353 71C383 80 414 110 424 139C435 170 415 199 389 216C363 234 330 240 302 227C275 215 253 194 254 165C254 140 260 116 276 98Z" fill="#35C98B" />
-        <g fill="#23123D"><circle cx="134" cy="383" r="8" /><circle cx="226" cy="279" r="10" /><circle cx="340" cy="153" r="12" /></g>
-      </svg>
-      <span>Career Operating System</span>
-    </>
-  );
+/** A carabiner, the clip that keeps a climber safe on the rope. It is also the C of COS. The gate is always orange. */
+export function Mark() {
+  return <svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(20 32 32)" fill="none" strokeLinecap="round"><path d="M44.500 22V21A14 14 0 0 0 30.500 7H29A13.500 13.500 0 0 0 15.500 20.500V42A15 15 0 0 0 30.500 57 14 14 0 0 0 44.500 43" stroke="currentColor" strokeWidth="10.500"/><path d="M44.500 25 35.500 37.500" stroke="var(--signal)" strokeWidth="7.500"/></g></svg>;
 }
 
-type Page = { href: string; tab: string; head: string; about: string; thing?: string; /** Shown to the owner only, or to invited people only. */ who?: "owner" | "invited" };
+export function Logo() {
+  return <><Mark /><span>{NAME}</span></>;
+}
+
+type Page = { href: string; tab: string; head: string; chess?: string; about: string; thing?: string; /** Shown to the owner only, or to invited people only. */ who?: "owner" | "invited" };
 type Place = { name: string; pages: Page[] };
 
-/** Four places. Each page asks one question and shows one object. */
+/** Six places. Each page asks one question and shows one object. */
 const PLACES: Place[] = [
+  { name: "Today", pages: [{ href: "/", tab: "Today", head: "", about: "" }] },
+  { name: "Play", pages: [{ href: "/play/", tab: "Play", head: "Play the long game", about: "Hard moments, before they happen to you. Choose, then see this week and three years on.", thing: "sign" }] },
   {
-    name: "The wall", pages: [
-      { href: "/", tab: "The wall", head: "", about: "" },
-      { href: "/today/", tab: "Today", head: "What is worth climbing today?", about: "The few best jobs from this morning's search, with a resume and messages ready for you to check.", thing: "lamp" },
+    name: "Learn", pages: [
+      { href: "/learn/", tab: "Your book", head: "Your own guidebook", chess: "Your own book", about: "Written for you, with examples from your own day. It knows what you are about to forget.", thing: "guide" },
+      { href: "/grow/", tab: "Opportunities", head: "What would make you stronger?", about: "Competitions, open source, research, fellowships and paid projects that suit you, with help to start.", thing: "chalkbag" },
+      { href: "/skills/", tab: "What to learn", head: "What should you learn next?", about: "The gaps your saved jobs have in common, hardest first.", thing: "brush" },
+    ],
+  },
+  {
+    name: "Jobs", pages: [
+      { href: "/jobs/", tab: "The wall", chess: "The board", head: "", about: "" },
+      { href: "/today/", tab: "Today's picks", head: "What is worth climbing today?", chess: "Which moves are worth it today?", about: "The few best jobs from this morning's search, with a resume and messages ready for you to check.", thing: "lamp" },
       { href: "/applications/", tab: "As a list", head: "Every job, best fit first", about: "All the jobs you have saved, in one list.", thing: "climber" },
+      { href: "/ingest/", tab: "Add one job", head: "Seen a job? Bring it in", about: "Give it the link, the text or a photo. It tells you how well you fit, and why.", thing: "shoes" },
+      { href: "/batch/", tab: "Search for many", head: "What is new today?", about: "It reads the companies' own job boards for the work you want, and scores the ones you choose.", thing: "lamp" },
+      { href: "/companies/", tab: "Companies", head: "Where would you like to work?", about: "The search reads the careers pages of these companies.", thing: "glasses" },
       { href: "/approvals/", tab: "To approve", head: "What needs your yes?", about: "Nothing goes out until you approve it here.", thing: "rope" },
       { href: "/analytics/", tab: "How it is going", head: "What is working?", about: "Which jobs, resumes and messages lead to a conversation.", thing: "glasses" },
     ],
   },
   {
-    name: "Find jobs", pages: [
-      { href: "/ingest/", tab: "Add one job", head: "Seen a job? Bring it in", about: "Give it the link, the text or a photo. It tells you how well you fit, and why.", thing: "shoes" },
-      { href: "/batch/", tab: "Search for many", head: "What is new today?", about: "It reads the companies' own job boards for the work you want, and scores the ones you choose.", thing: "lamp" },
-      { href: "/grow/", tab: "Opportunities", head: "What would make you stronger?", about: "Competitions, open source, research, fellowships and paid projects that suit you, with help to start.", thing: "chalkbag" },
-      { href: "/companies/", tab: "Companies", head: "Where would you like to work?", about: "The search reads the careers pages of these companies.", thing: "glasses" },
-    ],
-  },
-  {
     name: "People", pages: [
-      { href: "/contacts/", tab: "People", head: "Who can hold the rope?", about: "People at the places you are applying to. One introduction can beat fifty forms.", thing: "rope" },
+      { href: "/contacts/", tab: "People", head: "Who can hold the rope?", chess: "Who is on your side?", about: "People at the places you want to be. One introduction can beat fifty forms.", thing: "rope" },
       { href: "/invite/", tab: "Invite someone", head: "Who else is looking?", about: "Give a friend their own account here. They get their own plan, jobs and drafts, and neither of you sees the other's.", thing: "shoes", who: "owner" },
     ],
   },
   {
     name: "You", pages: [
       { href: "/profile/", tab: "What you have done", head: "What have you done?", about: "Every page and letter is written from these facts, and only these.", thing: "chalkbag" },
+      { href: "/wins/", tab: "Your wins", head: "What went well?", about: "Write it down while you remember the number. Your next review, raise and resume are made of these.", thing: "clip" },
       { href: "/answers/", tab: "Answers", head: "What do forms keep asking?", about: "Type it once. It goes on every application you approve, and nothing here is ever guessed.", thing: "chalkbag" },
       { href: "/portfolio/", tab: "Your work", head: "What can you show them?", about: "Your projects, from your website, GitHub or a PDF. Messages link to these.", thing: "chalkbag" },
       { href: "/start/", tab: "Your plan", head: "", about: "", who: "invited" },
-      { href: "/skills/", tab: "What to learn", head: "What should you learn next?", about: "The gaps your saved jobs have in common, hardest first.", thing: "brush" },
       { href: "/playbook/", tab: "Your rules", head: "How should it write for you?", about: "Rules it learned from your edits. None is used until you accept it.", thing: "brush" },
       { href: "/persona/", tab: "What it knows", head: "What does it know about you?", about: "The files your drafts are based on, and old versions of your resume.", thing: "chalkbag", who: "owner" },
       { href: "/config/", tab: "What you want", head: "What is it looking for?", about: "Kinds of job, job sites and who you are.", thing: "glasses" },
@@ -130,7 +170,7 @@ const PLACES: Place[] = [
 ];
 
 const bare = (path: string) => (path === "/" ? "/" : path.replace(/\/$/, ""));
-const HOME_OF: Record<string, string> = { "/application": "/", "/profile/edit": "/profile" };
+const HOME_OF: Record<string, string> = { "/application": "/jobs", "/profile/edit": "/profile" };
 
 export function Header() {
   const path = bare(usePathname() ?? "/");
@@ -151,13 +191,15 @@ export function Header() {
   };
 
   const mine = (x: Page) => !x.who || (x.who === "owner") === owner;
+  const chess = useLook() === "chess";
+  const tabOf = (x: Page) => (chess && !x.head && x.chess) || x.tab;
   const place = PLACES.find(p => p.pages.some(x => bare(x.href) === at));
   const here = PLACES.flatMap(p => p.pages).find(x => bare(x.href) === path);
 
   return (
     <>
       <header className="bar">
-        <Link href="/" className="brand" aria-label="Career Operating System, the wall"><Logo /></Link>
+        <Link href="/" className="brand" aria-label={`${NAME}, ${FULL}, today`}><Logo /></Link>
         <nav className="places" aria-label="Main">
           {PLACES.map(p => <Link key={p.name} href={p.pages[0].href} aria-current={p === place ? "page" : undefined}>{p.name}</Link>)}
         </nav>
@@ -168,16 +210,19 @@ export function Header() {
             <svg viewBox="0 0 20 20" width="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 3H4.5v14H8M12 6.5 15.5 10 12 13.5M15 10H8" /></svg>
           </button>
         )}
-        <Link href="/ingest/" className="btn main">Add a job</Link>
+        <Link href="/ingest/" className="btn main key">Add a job</Link>
       </header>
+      {here && !here.head && place && place.pages.length > 1 && (
+        <div className="tabsrow"><nav className="sub" aria-label={place.name}>{place.pages.filter(mine).map(x => <Link key={x.href} href={x.href} aria-current={x === here ? "page" : undefined}>{tabOf(x)}</Link>)}</nav></div>
+      )}
       {here?.head && place && (
         <div className="head">
           <div className={`head-in${here.thing ? " has-img" : ""}`}>
-            <h1>{here.head}</h1>
+            <h1>{(chess && here.chess) || here.head}</h1>
             <p>{here.about}</p>
             {place.pages.length > 1 && (
               <nav className="sub" aria-label={place.name}>
-                {place.pages.filter(mine).map(x => <Link key={x.href} href={x.href} aria-current={x === here ? "page" : undefined}>{x.tab}</Link>)}
+                {place.pages.filter(mine).map(x => <Link key={x.href} href={x.href} aria-current={x === here ? "page" : undefined}>{tabOf(x)}</Link>)}
               </nav>
             )}
           </div>
@@ -191,7 +236,8 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="foot fine">
-      Career Operating System. Nothing is sent or submitted until you say so.
+      {useLook() === "chess" && <p className="word" aria-hidden="true">{FULL.toLowerCase()}</p>}
+      {FULL}. Nothing is sent or submitted until you say so.
     </footer>
   );
 }

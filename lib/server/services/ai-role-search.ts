@@ -10,7 +10,7 @@ import "server-only";
 
 import { randomUUID } from "crypto";
 import { AI_ROLE_FAMILY_LABEL, matchAiRole } from "../../ai-roles";
-import { matchPlanJob, STAGE_LABEL, type CareerPlan } from "../../career-plan";
+import { matchPlanJob, planKinds, STAGE_LABEL, type CareerPlan } from "../../career-plan";
 import { reachOf, REACH_ORDER, yearsAsked, type Reach, type WorkKind } from "../../work-kinds";
 import { bucketsFor, planFor, withStage } from "../personal";
 import type { CompanyTarget } from "../../company-targets";
@@ -28,6 +28,7 @@ import { countriesIn } from "../../answer-sheet";
 import { extraBoards } from "../../early-boards";
 import { formRef } from "../../apply-kit";
 import { EARLY_LISTS, readEarlyList } from "./collectors/early-lists";
+import { INSTITUTES, readAdvertPdf, readInstitute, type Institute } from "./collectors/institutes";
 import type { CollectorInput } from "./collectors/types";
 import { scoreJob } from "./scoring-service";
 import { annotateApplication } from "./track-service";
@@ -50,6 +51,9 @@ export type FoundRole = {
   kinds?: WorkKind[];
   /** Asks for a little more than they have, or does not say. */
   stretch?: boolean;
+  /** The last day to apply, when the source says. */
+  closes?: string;
+  needs?: "degree" | "postgrad" | "phd";
   /** The same title at the same company posted for this many other locations. */
   otherPostings?: number;
 };
@@ -88,13 +92,14 @@ export async function findAiRoles(
   remote: JobCollector[] = REMOTE_BOARD_COLLECTORS,
   google: { source: "serpapi" | "jsearch"; envKey: string; collector: JobCollector }[] = GOOGLE_JOBS_COLLECTORS,
   lists: typeof EARLY_LISTS = EARLY_LISTS,
+  institutes: Institute[] = INSTITUTES,
 ): Promise<{ search: AiRoleSearch; jobs: Map<string, JobResult> }> {
   const now = input.now ?? new Date();
   const boards: BoardReport[] = [];
   const plan = input.plan ?? null;
   type Hit = { label: string; fit: number; kinds?: WorkKind[]; stretch?: boolean };
   const match = (job: JobResult, aiCompany: boolean): Hit | null => {
-    if (plan) { const text = job.descriptionHtml ? htmlToText(job.descriptionHtml).slice(0, 12_000) : job.snippet ?? ""; return matchPlanJob({ title: job.title, text, hint: job.kindHint, years: yearsAsked(text) }, plan); }
+    if (plan) { const text = job.descriptionHtml ? htmlToText(job.descriptionHtml).slice(0, 12_000) : job.snippet ?? ""; return matchPlanJob({ title: job.title, text, hint: job.kindHint, years: yearsAsked(text), needs: job.needs }, plan); }
     const m = matchAiRole(job.title, { aiCompany });
     return m && { label: AI_ROLE_FAMILY_LABEL[m.family], fit: m.fit };
   };
@@ -130,6 +135,10 @@ export async function findAiRoles(
   if (plan && young) for (const l of lists) queue.push(async () => {
     const r = await readEarlyList(l, now);
     boards.push({ company: l.name, board: "open-list", postings: r.jobs.length, matched: take(r.jobs, undefined, false), ...(r.error ? { error: r.error } : {}) });
+  });
+  if (plan && planKinds(plan).includes("research") && plan.places.flatMap(countriesIn).includes("India")) for (const i of institutes) queue.push(async () => {
+    const r = await readInstitute(i, now);
+    boards.push({ company: i.name, board: "institute", postings: r.jobs.length, matched: take(r.jobs, undefined, false), ...(r.error ? { error: r.error } : {}) });
   });
   // Remote boards are searched by title, so they help every field; the owner's search never used them.
   if (plan?.remote) for (const b of remote.filter(x => x !== hn)) queue.push(async () => {
@@ -177,7 +186,7 @@ export async function findAiRoles(
   return {
     search: {
       ranAt: now.toISOString(),
-      roles: kept.map(({ job, label, fit, kinds, stretch }) => ({ url: job.url, title: job.title, company: job.company ?? "Unknown", location: job.location, source: job.source, publishedDate: job.publishedDate, label, fit, inPlace: inPlace.has(job.url), ...(reach.get(job.url) ? { reach: reach.get(job.url)! } : {}), ...(kinds?.length ? { kinds } : {}), ...(stretch ? { stretch } : {}), ...(postings.get(roleKey(job))! > 1 ? { otherPostings: postings.get(roleKey(job))! - 1 } : {}) })),
+      roles: kept.map(({ job, label, fit, kinds, stretch }) => ({ url: job.url, title: job.title, company: job.company ?? "Unknown", location: job.location, source: job.source, publishedDate: job.publishedDate, label, fit, inPlace: inPlace.has(job.url), ...(reach.get(job.url) ? { reach: reach.get(job.url)! } : {}), ...(kinds?.length ? { kinds } : {}), ...(stretch ? { stretch } : {}), ...(job.closes ? { closes: job.closes } : {}), ...(job.needs ? { needs: job.needs } : {}), ...(postings.get(roleKey(job))! > 1 ? { otherPostings: postings.get(roleKey(job))! - 1 } : {}) })),
       boards: boards.sort((a, b) => b.matched - a.matched || a.company.localeCompare(b.company)),
     },
     jobs: new Map(kept.map(f => [f.job.url, f.job])),
@@ -243,6 +252,12 @@ async function publicPosting(url: string): Promise<string> {
 
 export async function roleText(r: Ready, role: FoundRole): Promise<string> {
   const jd = r.search.jd[role.url] ?? "";
+  if (role.source === "institute" && !/iitk\.ac\.in|erp\.iitkgp/.test(role.url)) {
+    // The list names the post; what it asks for is in the advert.
+    const advert = await readAdvertPdf(role.url).catch(() => "");
+    if (advert) return `${jd}\n\n${advert}`.slice(0, JD_CHARS);
+    if (!/IISER/.test(role.company) && jd.length < 500) return "";
+  }
   if (jd.length >= 200) return jd;
   // A list gives only a link. The large hiring systems publish the text of each posting; a list's own page is not read.
   const t = await publicPosting(role.url).catch(() => "");

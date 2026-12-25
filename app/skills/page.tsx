@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { SkillTracks } from "../skill-tracks";
-import { Header, Footer, Hold, Thing, shapeOf } from "../components";
+import { Header, Footer, Hold, Thing, shapeOf, Say } from "../components";
 import { getProfile } from "../../lib/profile";
 import { getApplications, Application } from "../../lib/store";
 import { getPlan, savePlan, getStatuses, toggleStep, setStatus, StoredPlan } from "../../lib/skills-store";
@@ -147,7 +147,7 @@ export default function SkillBuilderPage() {
             </dl>
 
             <div className="two">
-              <section className="panel pad stack tight"><h2>You can hold these</h2><ul className="dots">{plan.result.topStrengths.map((s, i) => <li key={i}>{s}</li>)}</ul></section>
+              <section className="panel pad stack tight"><h2><Say climb="You can hold these" chess="You already have these" /></h2><ul className="dots">{plan.result.topStrengths.map((s, i) => <li key={i}>{s}</li>)}</ul></section>
               <section className="panel pad stack tight"><h2>These are missing</h2><ul className="dots">{plan.result.topGaps.map((s, i) => <li key={i}>{s}</li>)}</ul></section>
             </div>
 
@@ -177,7 +177,7 @@ export default function SkillBuilderPage() {
                     <p>From <b>{currentLevel}</b> to <b>{skill.targetLevel}</b> in about {skill.estimatedWeeks} weeks. {completedCount} of {totalSteps} steps done.</p>
                     <div className="fit"><i style={{ "--w": `${progress}%`, width: "100%" } as React.CSSProperties} /></div>
                     <p><small>Next milestone</small><br />{skill.nextMilestone}</p>
-                    <p><button className="btn small" onClick={() => setExpandedSkill(isExpanded ? null : skill.name)} aria-expanded={isExpanded}>{isExpanded ? "Hide the steps" : "Show the steps and evidence"}</button></p>
+                    <p><button className="btn small" onClick={() => setExpandedSkill(isExpanded ? null : skill.name)} aria-expanded={isExpanded}>{isExpanded ? "Hide the steps" : "Show the steps and evidence"}</button> <Link className="btn small" href={`/learn/?skill=${encodeURIComponent(skill.name)}`}>Learn it in your book</Link></p>
 
                     {isExpanded && (
                       <div className="two">

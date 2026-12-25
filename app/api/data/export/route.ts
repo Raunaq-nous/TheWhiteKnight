@@ -9,6 +9,7 @@ import {
   settingsRepo,
 } from "../../../../lib/server/repositories";
 
+import { getGrowth } from "../../../../lib/server/growth";
 import { savedPlan } from "../../../../lib/server/personal";
 import { getSources } from "../../../../lib/server/services/portfolio-catalog-service";
 
@@ -36,6 +37,7 @@ export async function GET() {
     automationSettings:  settingsRepo.getAutomationSettings(email),
     automationRuns:      settingsRepo.getAutomationRuns(email),
     buckets:             settingsRepo.getBuckets(email),
+    growth:              getGrowth(email),
     careerPlan:          savedPlan(email),
     portfolioSources:    getSources(email),
   };

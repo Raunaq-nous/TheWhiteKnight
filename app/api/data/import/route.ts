@@ -8,6 +8,7 @@ import {
   notificationRepo,
   settingsRepo,
 } from "../../../../lib/server/repositories";
+import { getGrowth, restoreGrowth } from "../../../../lib/server/growth";
 import type { Application } from "../../../../lib/store";
 import type { Contact } from "../../../../lib/contacts-store";
 
@@ -66,6 +67,9 @@ export async function POST(req: NextRequest) {
       contactRepo.add(email, c); // add() is idempotent via dedup logic
     }
   }
+
+  // Book, plays, wins and goal: a merge never replaces what is already there.
+  if (data.growth && typeof data.growth === "object") { const have = getGrowth(email) as Record<string, unknown>; restoreGrowth(email, mode === "replace" ? data.growth : Object.fromEntries(Object.entries(data.growth).filter(([k]) => !have[k] || (have[k] as { length?: number }).length === 0))); }
 
   // Skills
   if (data.skillPlan) skillRepo.savePlan(email, data.skillPlan);

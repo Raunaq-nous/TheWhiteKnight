@@ -113,11 +113,17 @@ export const planKinds = (plan: Pick<CareerPlan, "stage" | "kinds">): WorkKind[]
 // What research in this field is about, so that a biology lab is not offered to a programmer.
 const RESEARCH_FIELD: [RegExp, RegExp][] = [
   [/software|computer|engineer|\bai\b|machine learning|data|security/i, /\b(ai|a\.i\.|artificial intelligence|machine learning|ml|nlp|llms?|language models?|computer vision|vision|robotics?|software|computer|comput\w+|programming|systems|data|algorithms?|security|cryptograph\w+|hci|reinforcement|speech|python)\b/i],
+  [/mechanical|aerospace|manufactur|automobile/i, /\b(mechanic\w*|thermal|fluid\w*|aero\w*|manufactur\w*|materials?|robotic\w*|combustion|vibration\w*)\b/i], [/civil|structural|construction/i, /\b(civil|structur\w*|geotech\w*|concrete|hydro\w*|water|transport\w*|earthquake|environment\w*)\b/i],
+  [/electric|electronic|embedded|vlsi/i, /\b(electr\w+|vlsi|embedded|semiconductor\w*|circuits?|power|signal|wireless|antenna\w*|sensors?|iot)\b/i], [/biolog|biotech|life science|medic|pharma|health/i, /\b(bio\w*|gene\w*|cell\w*|protein\w*|medic\w*|clinic\w*|drug\w*|health\w*|cancer|neuro\w*|microb\w*)\b/i],
+  [/chemi/i, /\b(chem\w*|cataly\w*|polymer\w*|synthesis|materials?|electrochem\w*)\b/i], [/physic/i, /\b(physic\w*|quantum|optic\w*|photon\w*|laser\w*|plasma|astro\w*|condensed)\b/i],
+  [/business|strateg|consult|manag|operations|product/i, /\b(manage\w+|business|econom\w+|policy|entrepreneur\w*|innovation|operations|supply chain|public policy)\b/i], [/\blaw\b|legal/i, /\b(law|legal|policy|governance|rights|regulat\w+)\b/i], [/writ|journal|humanit|language|history|psycholog|sociolog|education/i, /\b(humanit\w*|social|language\w*|linguist\w*|history|psycholog\w*|sociolog\w*|education\w*|literature|communication|media)\b/i],
   [/design|brand|creative/i, /\b(design|ux|user research|hci|visual|media|human[- ]centred|human[- ]centered)\b/i], [/market|sales/i, /\b(market\w*|consumer|behaviou?r\w*|brand)\b/i], [/financ|econom/i, /\b(econom\w+|financ\w+|quant\w*|markets?|policy)\b/i],
 ];
 export function researchFits(title: string, text: string, field: string): boolean {
   const about = RESEARCH_FIELD.filter(([f]) => f.test(field)).map(([, r]) => r);
-  return !about.length || about.some(r => r.test(title) || (text.match(new RegExp(r.source, "gi"))?.length ?? 0) >= 4);
+  // A field with no words of its own here: the words of the field itself.
+  if (!about.length) { const own = field.toLowerCase().split(/[^a-z]+/).filter(w => w.length > 4); return !own.length || own.some(w => title.toLowerCase().includes(w)); }
+  return about.some(r => r.test(title) || (text.match(new RegExp(r.source, "gi"))?.length ?? 0) >= 4);
 }
 
 /**
@@ -125,15 +131,24 @@ export function researchFits(title: string, text: string, field: string): boolea
  * `text` and `hint` are what the source says beyond the title; `years` is
  * what the posting asks for, when it says.
  */
-export function matchPlanJob(job: { title: string; text?: string; hint?: string; years?: number | null }, plan: Pick<CareerPlan, "stage" | "paths" | "kinds" | "field">): PlanMatch | null {
+export function matchPlanJob(job: { title: string; text?: string; hint?: string; years?: number | null; needs?: "degree" | "postgrad" | "phd" }, plan: Pick<CareerPlan, "stage" | "paths" | "kinds" | "field">): PlanMatch | null {
   const want = planKinds(plan), kinds = kindsOf(job.title, job.text, job.hint), wanted = kinds.filter(k => want.includes(k));
   const young = plan.stage === "student" || plan.stage === "early", senior = SENIOR.test(job.title.replace(/\b(graduate|management) trainee\b/i, ""));
-  if (!young) { const m = matchPlanTitle(job.title, plan); return m && { ...m, kinds: kinds.length ? kinds : ["full-time"] }; }
+  // A research post by its field, for anyone who asked for research.
+  const research = (): PlanMatch | null => {
+    if (!wanted.includes("research") || !researchFits(job.title, job.text ?? "", plan.field)) return null;
+    // A post that needs a degree still to be finished is one for later; one that needs a PhD is not theirs.
+    if ((young && job.needs === "phd") || (plan.stage === "student" && job.needs === "postgrad")) return null;
+    const later = plan.stage === "student" && job.needs === "degree";
+    return { pathId: "research", label: later ? "Research, after your degree" : "Research", fit: later ? 62 : 84, kinds: wanted, ...(later ? { stretch: true } : {}) };
+  };
+  if (!young) { const r = research(); if (r) return r; const m = matchPlanTitle(job.title, plan); return m && { ...m, kinds: kinds.length ? kinds : ["full-time"] }; }
   if (senior || NUMBERED.test(job.title) || SENIOR.test(job.hint ?? "")) return null;
   // Whatever it is called, work that asks for years of experience is not a start.
   if ((job.years ?? 0) > (kinds.includes("first-job") || !kinds.length ? 2 : kinds.includes("freelance") ? 2 : 3)) return null;
   if (kinds.length && !wanted.length) return null;
-  if (wanted.includes("research") && researchFits(job.title, job.text ?? "", plan.field)) return { pathId: "research", label: "Research", fit: 84, kinds: wanted };
+  const r = research(); if (r) return r;
+  if (job.needs) return null; // a research post in another field
   // No word about level: fine when it asks for a year or less, a stretch at two or when it does not say.
   const open = !kinds.length;
   if (open && (job.years ?? 1) > 2) return null;

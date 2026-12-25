@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Header, Footer, Hold } from "../components";
+import { Header, Footer, Hold, Thing } from "../components";
 import { ENOUGH, JOB_WAIT_DAYS, type Comparison, type Results } from "../../lib/results";
 
 const CHANNEL = { email: "email", linkedin: "LinkedIn message", referral: "referral request", ceo: "email", "follow-up": "follow-up" } as const;
@@ -41,7 +41,7 @@ export default function ResultsPage() {
         </section>}
 
         {r && (r.funnel.sent === 0 ? (
-          <div className="wallpaper empty"><img src="/wall/glasses.webp" alt="" /><div><h3>Nothing to measure yet</h3><p>Once you mark a job as applied, it counts here. After {ENOUGH} or more finished on each side, this page starts comparing what works.</p></div></div>
+          <div className="wallpaper empty"><Thing name="glasses" /><div><h3>Nothing to measure yet</h3><p>Once you mark a job as applied, it counts here. After {ENOUGH} or more finished on each side, this page starts comparing what works.</p></div></div>
         ) : (
           <section className="panel pad stack">
             <dl className="facts">{([["Applied", r.funnel.sent], ["Talks", r.funnel.talks], ["Offers", r.funnel.offers], ["Said no", r.funnel.no], ["Still waiting", r.funnel.waiting], ["No answer", r.funnel.silent]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>

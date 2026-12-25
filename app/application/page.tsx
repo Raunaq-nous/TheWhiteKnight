@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Header, Footer, StatusPill, Hold, STAGE, STATUSES, Status, Thing, shapeOf } from "../components";
+import { Header, Footer, StatusPill, Hold, STAGE, STATUSES, Status, Thing, shapeOf, Say } from "../components";
 import { getApplication, updateApplication, deleteApplication, Application, Interview, generateId } from "../../lib/store";
 import { getProfile } from "../../lib/profile";
 import { NLUpdateResult } from "../../lib/prompts";
@@ -154,7 +154,7 @@ function ApplicationDetail() {
                 <ul>{storedSlugs.map(s => <li key={s}><a href={`/application/?slug=${s}`}>{s}</a></li>)}</ul>
               </>
             ) : <p>No applications are saved in this browser.</p>}
-            <p><Link href="/" className="btn main">Back to the wall</Link></p>
+            <p><Link href="/jobs/" className="btn main">Back to the <Say climb="wall" chess="board" /></Link></p>
           </div>
         </div>
       </main>
@@ -511,9 +511,9 @@ window.addEventListener('load', function() {
   };
 
   const handleArchive = () => {
-    if (!app.id || !confirm(`Archive ${app.company} — ${app.role}?`)) return;
+    if (!app.id || !confirm(`Archive ${app.company}, ${app.role}? It leaves your jobs and cannot be brought back.`)) return;
     deleteApplication(app.id);
-    router.push("/");
+    router.push("/jobs/");
   };
 
   const handleNLUpdate = async () => {
@@ -610,22 +610,22 @@ window.addEventListener('load', function() {
       <section className="route">
         <div className="route-in">
           <div className="stack">
-            <p><Link href="/">Back to the wall</Link></p>
+            <p><Link href="/jobs/">Back to the <Say climb="wall" chess="board" /></Link></p>
             <h1>{app.role}</h1>
             <p style={{ fontSize: 20 }}>{app.company}, {app.location}{app.remote ? ", remote" : ""}</p>
             <div className="line"><StatusPill status={app.status} days={app.days ?? 0} /><span className="tag">{app.bucketName || app.bucket}</span><TrackBadge track={app.track} /></div>
           </div>
           <div>
-            <div className={`climb${no ? " fell" : ""}`} role="group" aria-label="How far have you got? Press a hold.">
+            <div className={`climb${no ? " fell" : ""}`} role="group" aria-label="How far have you got? Press the one you have reached.">
               {STATUSES.slice(0, 5).map((s, i) => (
                 <button key={s} type="button" onClick={() => handleStatusChange(s)} aria-pressed={app.status === s} className={!no && i > level ? "ahead" : ""} style={{ "--i": i } as React.CSSProperties}>
-                  <Hold paint={STAGE[s].paint} shape={shapeOf(app.id + s)} />
+                  <Hold paint={STAGE[s].paint} shape={shapeOf(app.id + s)} piece={STAGE[s].piece} />
                   <span>{STAGE[s].name}</span>
                 </button>
               ))}
             </div>
             <div className="line apart" style={{ marginTop: 14 }}>
-              <span>{no ? "This one is on the mat. Press a hold to pick it up again." : "Press the hold you have reached."}</span>
+              <span>{no ? <Say climb="This one is on the mat. Press a hold to pick it up again." chess="This one is off the board. Press a piece to bring it back." /> : <Say climb="Press the hold you have reached." chess="Press the piece you have reached." />}</span>
               <button type="button" className="btn small" aria-pressed={no} onClick={() => handleStatusChange("rejected")}>{STAGE.rejected.name}</button>
             </div>
           </div>
@@ -897,7 +897,7 @@ window.addEventListener('load', function() {
                   {app.afScore ? (
                     <>
                       <div className="line apart start">
-                        <div><h2>Can you hold on?</h2><p className="fine" style={{ marginTop: 8 }}>Five things decide it. A solid hold is one you can trust.</p></div>
+                        <div><h2><Say climb="Can you hold on?" chess="Is it worth your evening?" /></h2><p className="fine" style={{ marginTop: 8 }}>Five things decide it. <Say climb="A solid hold is one you can trust." chess="A bright one is in your favour." /></p></div>
                         <p className={`num ${tone(app.afScore.global, 4, 3.5)}`}>{app.afScore.global?.toFixed(1)}<small> out of 5</small></p>
                       </div>
                       <div>
@@ -942,11 +942,11 @@ window.addEventListener('load', function() {
                         <p className={`num ${tone(skillGap.overallReadiness, 75, 50)}`}>{skillGap.overallReadiness}%</p>
                         <p>Role readiness<br />{skillGap.headline}</p>
                       </div>
-                      {skillGap.strongMatches.length > 0 && <div><h3>You can hold these ({skillGap.strongMatches.length} strong)</h3>
+                      {skillGap.strongMatches.length > 0 && <div><h3><Say climb="You can hold these" chess="You already have these" /> ({skillGap.strongMatches.length} strong)</h3>
                         {skillGap.strongMatches.map((m, i) => <div className="grip" key={i}><Hold paint="mint" shape={i % 8 + 1} /><div><h4>{m.skill}</h4><p>{m.evidence}</p></div></div>)}</div>}
                       {skillGap.partialMatches.length > 0 && <div><h3>Almost ({skillGap.partialMatches.length} partial)</h3>
                         {skillGap.partialMatches.map((m, i) => <div className="grip" key={i}><Hold paint="yellow" shape={(i + 3) % 8 + 1} /><div><h4>{m.skill}</h4><p>Gap: {m.gap}</p><p>Fix: {m.suggestion}</p></div></div>)}</div>}
-                      {skillGap.missingSkills.length > 0 && <div><h3>No hold here yet ({skillGap.missingSkills.length} missing)</h3>
+                      {skillGap.missingSkills.length > 0 && <div><h3><Say climb="No hold here yet" chess="Not yet" /> ({skillGap.missingSkills.length} missing)</h3>
                         {skillGap.missingSkills.map((m, i) => <div className="grip" key={i}><Hold paint="stone" shape={(i + 5) % 8 + 1} className="none" /><div><h4>{m.skill}</h4><p>{m.suggestion}</p></div><span className={`tag ${m.priority === "high" ? "is-bad" : ""}`}>{m.priority}</span></div>)}</div>}
                     </>
                   )}
@@ -1080,7 +1080,7 @@ window.addEventListener('load', function() {
                   ["Sector", app.sector],
                   ["Remote", app.remote ? "Yes" : "No"],
                   ["Saved on", app.capturedAt],
-                  ["Days on the wall", `${app.days ?? 0}`],
+                  ["Days since you saved it", `${app.days ?? 0}`],
                 ] as [string, string][]).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "Not set"}</dd></div>)}
               </dl>
             </section>

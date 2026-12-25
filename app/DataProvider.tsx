@@ -6,7 +6,7 @@ import "../lib/client-net-shim";
 import { setCache, runMigration, fetchAuthedJson } from "../lib/data-cache";
 
 // Pages that must render without a session (middleware already allows these through).
-const PUBLIC_PAGES = ["/login", "/register", "/onboard", "/admin/setup"];
+const PUBLIC_PAGES = ["/welcome", "/login", "/register", "/onboard", "/admin/setup"];
 
 // Blocks rendering until the server data is loaded into the in-memory cache.
 // All lib/store.ts, lib/profile.ts, etc. functions read from the cache and

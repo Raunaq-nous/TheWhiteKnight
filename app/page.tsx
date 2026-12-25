@@ -1,155 +1,145 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Header, Footer, ScoreBar, StatusPill, STAGE, STATUSES, Hold, Thing, shapeOf, ageOf } from "./components";
-import Wall from "./wall";
-import { getApplications, deleteApplication, Application } from "../lib/store";
-import { moveJob } from "../lib/move";
-import { hasProfile } from "../lib/profile";
-import { TrackBadge } from "./track-badge";
+import { Header, Footer, Hold, STAGE, STATUSES, Thing, ageOf, shapeOf } from "./components";
+import { Range } from "./range";
+import { useLook } from "./use-look";
+import { AskMe } from "./ask";
+import { getApplications, type Application } from "../lib/store";
+import { getContacts, markContacted, type Contact } from "../lib/contacts-store";
+import { getProfile, type Profile } from "../lib/profile";
+import { getPlan } from "../lib/skills-store";
+import { cards as allCards, dueCards, type Card } from "../lib/learn-store";
+import { getPlays, range } from "../lib/play-store";
+import { addWin, getGoal, getWins, saveGoal, type Win } from "../lib/wins-store";
 
 /** What needs you first: an offer, then talks, then the jobs nearest to being sent. */
 const URGENT: Application["status"][] = ["offer", "interview", "reviewed", "sourced", "applied"];
+const hello = () => { const h = new Date().getHours(); return h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
 
-export default function Home() {
+/** Someone you have never written to comes first, then the one you left the longest. */
+const nextPerson = (all: Contact[]) => [...all].sort((a, b) => (a.lastContactedAt ?? "").localeCompare(b.lastContactedAt ?? ""))[0];
+
+export default function Today() {
+  const chess = useLook() === "chess";
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [apps, setApps] = useState<Application[]>([]);
-  const [ready, setReady] = useState(false);
-  const [picked, setPicked] = useState<string>();
-  const [reach, setReach] = useState(6);
+  const [due, setDue] = useState<Card[]>([]);
+  const [cards, setCards] = useState<Card[]>([]);
+  const [people, setPeople] = useState<Contact[]>([]);
+  const [wins, setWins] = useState<Win[]>([]);
+  const [faced, setFaced] = useState<ReturnType<typeof range>>([]);
+  const [goal, setGoal] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [asking, setAsking] = useState<Card[] | null>(null);
+  const [win, setWin] = useState("");
 
   useEffect(() => {
-    if (!hasProfile()) {
-      window.location.href = "/start";
-      return;
-    }
-    const read = () => setApps(getApplications());
+    const p = getProfile();
+    if (!p) { window.location.href = "/start"; return; }
+    setProfile(p); setGoal(getGoal());
+    const read = () => { setApps(getApplications()); setDue(dueCards()); setCards(allCards()); setPeople(getContacts()); setWins(getWins()); setFaced(range(getPlays(), getWins())); };
     read();
-    setReady(true);
-    window.addEventListener("careeros-data-change", read);
-    return () => window.removeEventListener("careeros-data-change", read);
+    const on = ["careeros-data-change", "careeros-book-change", "careeros-contacts-change", "careeros-wins-change", "careeros-play-change"];
+    on.forEach(e => window.addEventListener(e, read));
+    return () => on.forEach(e => window.removeEventListener(e, read));
   }, []);
 
-  const handleDelete = (id: string, label: string) => {
-    if (!confirm(`Delete ${label}? This cannot be undone.`)) return;
-    deleteApplication(id);
-    setApps(getApplications());
-  };
+  useEffect(() => { if (asking) document.getElementById("ask")?.scrollIntoView({ block: "center" }); }, [asking]);
 
-  const byFit = [...apps].sort((a, b) => b.score - a.score);
-  const live = byFit.filter(a => a.status !== "rejected");
-  const avgScore = apps.length > 0 ? (apps.reduce((sum, a) => sum + a.score, 0) / apps.length).toFixed(1) : "0.0";
-  const interviewRate = apps.length > 0 ? Math.round((apps.filter(a => ["interview", "offer"].includes(a.status)).length / apps.length) * 100) : 0;
-  const inReach = live.filter(a => 10 - a.score <= reach);
-  const todo = live.filter(a => a.nextAction).sort((a, b) => URGENT.indexOf(a.status) - URGENT.indexOf(b.status) || b.score - a.score);
-  const job = apps.find(a => a.id === picked) ?? todo[0] ?? live[0];
-  const above = job && job.status !== "rejected" && job.status !== "offer" ? STATUSES[STATUSES.indexOf(job.status) + 1] : undefined;
+  if (!profile) return <><Header /><main className="page">Loading...</main></>;
+
+  const live = apps.filter(a => a.status !== "rejected");
+  const job = live.filter(a => a.nextAction).sort((a, b) => URGENT.indexOf(a.status) - URGENT.indexOf(b.status) || b.score - a.score)[0];
+  const person = nextPerson(people);
+  const fresh = person?.lastContactedAt && Date.now() - new Date(person.lastContactedAt).getTime() < 7 * 864e5;
+  const gap = getPlan()?.result.trackedSkills[0];
+  const known = cards.length ? Math.round(cards.reduce((s, c) => s + c.know, 0) / cards.length * 100) : 0;
+  const top = [...STATUSES].reverse().find(s => s !== "rejected" && apps.some(a => a.status === s));
+  const met = faced.filter(k => k.lived || k.played).length;
+  const untried = faced.find(k => !k.lived && !k.played) ?? faced[0];
+  const jobsAt = (s: Application["status"]) => apps.filter(a => a.status === s).length;
 
 
   return (
     <>
       <Header />
       <main>
-        <section className="home">
-          <div className="ask">
-            <h1>{live.length ? "Which hold is next?" : "An empty wall is a good start"}</h1>
-            {job ? (
-              <div className="pick" aria-live="polite">
-                <div>
-                  <h2>{job.role}</h2>
-                  <p>{job.company}, {job.location}{job.remote ? ", remote" : ""}</p>
-                </div>
-                <div className="line apart"><StatusPill status={job.status} days={job.days ?? 0} /><ScoreBar score={job.score} /></div>
-                {job.nextAction && <p><small>Next</small><br />{job.nextAction}</p>}
-                <Link className="btn main" href={`/application/?slug=${job.slug}`}>Open this job</Link>
-                {above && <button className="btn" onClick={() => moveJob(job, above)}>{STAGE[job.status].up}</button>}
-              </div>
-            ) : ready && (
-              <div className="pick">
-                <h2>Put up the first hold</h2>
-                <p>Bring in a job you have seen. The better you fit, the bigger the hold. The further you get, the higher it goes.</p>
-                <Link className="btn main" href="/today/">See today&apos;s list</Link>
-                <Link className="btn" href="/ingest/">Add a job you have seen</Link>
-              </div>
+        <section className="today">
+          <div className="today-in">
+            <h1>{hello()}{profile.name.trim() ? `, ${profile.name.trim().split(" ")[0]}` : ""}</h1>
+            {editing ? (
+              <form className="goal line" onSubmit={e => { e.preventDefault(); saveGoal(goal); setEditing(false); }}>
+                <input autoFocus className="grow" value={goal} onChange={e => setGoal(e.target.value)} maxLength={140} aria-label="Where do you want to be in a year?" placeholder="Leading a product team at a company that feeds cities" />
+                <button className="btn main">Keep it</button>
+              </form>
+            ) : (
+              <p className="goal">{goal ? <>Heading for: <b>{goal}</b></> : "Where do you want to be in a year?"} <button className="btn small" onClick={() => setEditing(true)}>{goal ? "Change" : "Write it down"}</button></p>
             )}
-            {live.length > 0 && (
-              <label className="how">
-                Show jobs that fit {(10 - reach).toFixed(1)} or better
-                <input type="range" min="1" max="6" step="0.5" value={reach} onChange={e => setReach(Number(e.target.value))} aria-valuetext={`${inReach.length} of ${live.length} jobs`} />
-                <span className="fine">{inReach.length} of {live.length} jobs. Bigger holds fit you better.</span>
-              </label>
-            )}
+            <div className="moves">
+              <article className="move t-rook">
+                <Thing name="shoes" />
+                <div><small>One move at work</small>
+                  {job ? <><h2>{job.nextAction}</h2><p>{job.role}, {job.company}</p></> : <><h2>See what was found for you</h2><p>The best few of this morning&apos;s jobs, with why each one fits.</p></>}</div>
+                {job ? <Link className="btn main" href={`/application/?slug=${job.slug}`}>Open this job</Link> : <Link className="btn main" href="/today/">See today&apos;s picks</Link>}
+              </article>
+              <article className="move t-bishop">
+                <Thing name="guide" />
+                <div><small>One thing to keep</small>
+                  {due.length ? <><h2>{due.length === 1 ? "One line is fading" : `${due.length} lines are fading`}</h2><p>{due[0].chapter.title}. {due.length === 1 ? "One question." : `${due.length} short questions.`}</p></>
+                    : cards.length ? <><h2>You still know it all</h2><p>Nothing to ask today. Read on, or start a new chapter.</p></>
+                    : <><h2>{gap ? `Start with ${gap.name}` : "Start your own book"}</h2><p>{gap ? `${gap.demandFromJDs} of your jobs ask for it.` : "A page a day, written with examples from your work."}</p></>}</div>
+                {due.length ? <button className="btn main" onClick={() => setAsking(due)}>Ask me</button> : <Link className="btn main" href={gap && !cards.length ? `/learn/?skill=${encodeURIComponent(gap.name)}` : "/learn/"}>Open your book</Link>}
+              </article>
+              <article className="move t-knight">
+                <Thing name="sign" />
+                <div><small>One moment to try</small><h2>{untried?.name}</h2><p>{met === 0 ? "Practise it once before it is real." : met === faced.length ? "You have met every kind. Try it another way." : "You have not met this kind yet."}</p></div>
+                <Link className="btn main" href={`/play/?kind=${untried?.id}`}>Play it</Link>
+              </article>
+              <article className="move t-queen">
+                <Thing name="rope" />
+                <div><small>One person to write to</small>
+                  {person && !fresh ? <><h2>{person.name}</h2><p>{person.title ? `${person.title}, ` : ""}{person.company}. {person.lastContactedAt ? `Last written to ${ageOf(Math.floor((Date.now() - new Date(person.lastContactedAt).getTime()) / 864e5))} ago.` : "You have not written yet."}</p></>
+                    : person ? <><h2>You are up to date</h2><p>You wrote to everyone this week.</p></>
+                    : <><h2>Add one person you trust</h2><p>One introduction can beat fifty forms.</p></>}</div>
+                {person && !fresh ? <div className="line"><Link className="btn main" href="/contacts/">Reach them</Link><button className="btn" onClick={() => markContacted(person.id)}>I wrote</button></div> : <Link className="btn main" href="/contacts/">Open people</Link>}
+              </article>
+            </div>
           </div>
-          <Wall apps={byFit} pickedId={job?.id} reach={reach} onPick={setPicked} />
         </section>
 
         <div className="page stack wide">
-          {todo.length > 0 && (
-            <section className="cols">
-              <div className="panel pad">
-                <h2>What needs you now</h2>
-                <ul className="rows next" style={{ marginTop: 22 }}>
-                  {todo.slice(0, 5).map(a => (
-                    <li key={a.id}>
-                      <Link href={`/application/?slug=${a.slug}`}>
-                        <Hold paint={STAGE[a.status].paint} shape={shapeOf(a.id)} w={46} h={38} />
-                        <span className="grow"><b>{a.nextAction}</b><br /><small>{a.role}, {a.company}</small></span>
-                        <small>{ageOf(a.days ?? 0)}</small>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="panel pad stack">
-                <h2>How is it going?</h2>
-                <dl className="facts">
-                  <div><dt>Active</dt><dd>{live.length}</dd></div>
-                  <div><dt>Average fit</dt><dd>{avgScore}</dd></div>
-                  <div><dt>Interview rate</dt><dd>{interviewRate}%</dd></div>
-                </dl>
-                <p className="fine">The interview rate is the share of all your saved jobs that reached a talk or an offer.</p>
-              </div>
-            </section>
-          )}
+          {asking && <section className="panel pad on" id="ask"><AskMe cards={asking} onDone={() => setAsking(null)} /></section>}
 
           <section className="stack">
-            <div className="line apart">
-              <h2>Every job, by stage</h2>
-              <div className="line">
-                <Link href="/applications/" className="btn">See them as a list</Link>
-                <Link href="/batch/" className="btn">Search the job sites</Link>
-              </div>
-            </div>
-            <div className="board" tabIndex={0} role="group" aria-label="Jobs by stage">
-              {STATUSES.map(status => {
-                const here = apps.filter(a => a.status === status);
-                return (
-                  <section key={status}>
-                    <h3><Hold paint={STAGE[status].paint} shape={1} w={26} />{STAGE[status].name}<b>{here.length}</b></h3>
-                    {here.map(app => (
-                      <div className="card" key={app.id}>
-                        <Link href={`/application/?slug=${app.slug}`}>
-                          <b>{app.company}</b>
-                          <span>{app.role}</span>
-                          <small>{app.location}{app.remote ? ", remote" : ""}</small>
-                          <ScoreBar score={app.score} />
-                          <small>{app.bucket}, {ageOf(app.days ?? 0)}{app.capturedAt && <><br />Saved {app.capturedAt}</>}</small>
-                        </Link>
-                        <button className="x" onClick={() => app.id && handleDelete(app.id, `${app.company}, ${app.role}`)} aria-label={`Delete ${app.company}, ${app.role}`} title="Delete">×</button>
-                      </div>
-                    ))}
-                    {here.length === 0 && <p className="fine">No applications</p>}
-                  </section>
-                );
-              })}
+            <h2>Where you stand</h2>
+            <div className="stand">
+              <Link href="/jobs/"><Hold paint={top ? STAGE[top].paint : "chalk"} shape={1} w={76} h={62} piece="rook" /><h3>Jobs</h3><b>{live.length}</b><span>{jobsAt("offer") ? `${jobsAt("offer")} ${jobsAt("offer") === 1 ? "offer" : "offers"}, ` : ""}{jobsAt("interview")} in interviews, {jobsAt("applied")} sent</span></Link>
+              <Link href="/learn/"><Hold paint="orange" shape={3} w={76} h={62} piece="bishop" /><h3>Learning</h3><b>{cards.length ? `${known}%` : "0"}</b><span>{cards.length ? `of ${cards.length} lines still known` : "chapters. Your book is empty"}</span></Link>
+              <Link href="/contacts/"><Hold paint="blue" shape={5} w={76} h={62} piece="queen" /><h3>People</h3><b>{people.length}</b><span>{people.filter(p => p.lastContactedAt).length} written to</span></Link>
+              {!chess && <Link href="/play/"><Hold paint="mint" shape={6} w={76} h={62} /><h3>Range</h3><b>{met}/{faced.length}</b><span>kinds of moment met, {faced.filter(k => k.lived).length} for real</span></Link>}
+              <Link href="/wins/"><Hold paint="yellow" shape={7} w={76} h={62} piece="king" /><h3>Wins</h3><b>{wins.length}</b><span>{wins.filter(w => w.inProfile).length} in your profile</span></Link>
             </div>
           </section>
 
-          {ready && apps.length === 0 && (
-            <div className="wallpaper empty">
-              <Thing name="mat" />
-              <div><h3>Nobody has said no yet</h3><p>When one does, it lands on the mat and stays there, so you can ask them why.</p></div>
+          {chess && <section className="stack">
+            <div><h2>Your range: {met} of {faced.length}</h2><p style={{ marginTop: 8 }}>A pawn that crosses eight squares becomes a queen. Each square is one kind of moment met, {faced.filter(k => k.lived).length} for real so far.</p></div>
+            <Range map={faced} />
+          </section>}
+
+          <section className="cols">
+            <form className="panel pad stack tight" onSubmit={e => { e.preventDefault(); if (win.trim()) { addWin(win); setWin(""); } }}>
+              <h2>What went well this week?</h2>
+              <p>One line now saves an evening when a review or a new resume is due.</p>
+              <div className="line"><input className="grow" value={win} onChange={e => setWin(e.target.value)} aria-label="What went well?" placeholder="Late trucks fell from 9 to 3 a week" /><button className="btn main" disabled={!win.trim()}>Keep it</button></div>
+              {wins[0] && <p className="line start" style={{ marginTop: 10 }}><Hold paint="orange" shape={shapeOf(wins[0].id)} w={34} h={28} /><span className="grow"><small>Last one</small><br />{wins[0].text}</span></p>}
+            </form>
+            <div className="panel pad stack tight">
+              <h2>What does the market want?</h2>
+              {gap ? <><p>{getPlan()?.result.recommendedFocus}</p><p><Link className="btn" href="/skills/">See the plan</Link></p></> : <><p>Your saved jobs, read together, show which skill to build next.</p><p><Link className="btn" href="/skills/">Make my plan</Link></p></>}
+              <p>Competitions, open source, research and paid projects that suit you: <Link href="/grow/">see your opportunities</Link>.</p>
             </div>
-          )}
+          </section>
         </div>
       </main>
       <Footer />

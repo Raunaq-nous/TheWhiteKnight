@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Header, Footer, Hold, ScoreBar, shapeOf } from "../components";
+import { Header, Footer, Hold, ScoreBar, shapeOf, Thing } from "../components";
 import { MailButtons } from "../mail-buttons";
 import { noteSent } from "../../lib/results-client";
 import { scheduleFollowUp } from "../../lib/notifications";
@@ -55,7 +55,7 @@ export default function TodayPage() {
           <button className="btn main big" onClick={() => post({ action: "run" })} disabled={v.running}>{v.running ? "Working..." : "Run it now"}</button>
         </section>}
 
-        {v && !v.picks.length && !v.running && r && <div className="wallpaper empty"><img src="/wall/mat.webp" alt="" /><div><h3>{r.local ? "Nothing is waiting for you" : "No job in your places today"}</h3><p>{r.local ? "A day with no good match gives an empty list on purpose." : r.matching ? `${r.matching} jobs of your kind are open, all of them somewhere else.` : "None of the boards we read has one of your job titles today."}</p></div></div>}
+        {v && !v.picks.length && !v.running && r && <div className="wallpaper empty"><Thing name="mat" /><div><h3>{r.local ? "Nothing is waiting for you" : "No job in your places today"}</h3><p>{r.local ? "A day with no good match gives an empty list on purpose." : r.matching ? `${r.matching} jobs of your kind are open, all of them somewhere else.` : "None of the boards we read has one of your job titles today."}</p></div></div>}
 
         {v && !v.running && r && !r.local && <section className="panel pad stack">
           <div><h2>Where to look instead</h2><p style={{ marginTop: 10 }}>These sites are more likely to have jobs near you. We cannot read them for you. When you find one you like, bring its link here and you get the same score, resume and messages.</p></div>
@@ -66,7 +66,7 @@ export default function TodayPage() {
         {v?.picks.map(p => (
           <article key={p.id} className="panel pad stack">
             <div className="line apart start turn" style={{ gap: 18 }}>
-              <div className="line start grow" style={{ gap: 18 }}><Hold paint="chalk" shape={shapeOf(p.id)} w={64} h={52} /><div className="grow"><h2>{p.role}</h2><p>{p.company}{p.location ? `, ${p.location}` : ""}</p><small>{p.pick.reach ? `${REACH_LABEL[p.pick.reach]}. ` : ""}On your list since {p.pick.date}</small></div></div>
+              <div className="line start grow" style={{ gap: 18 }}><Hold paint="chalk" shape={shapeOf(p.id)} w={64} h={52} /><div className="grow"><h2>{p.role}</h2><p>{p.company}{p.location ? `, ${p.location}` : ""}</p><small>{p.pick.reach ? `${REACH_LABEL[p.pick.reach]}. ` : ""}On your list since {p.pick.date}{p.pick.closes ? `. Closes ${p.pick.closes}` : ""}</small></div></div>
               <ScoreBar score={p.score} />
             </div>
             <p>{p.pick.why}</p>
@@ -98,7 +98,7 @@ export default function TodayPage() {
         ))}
 
         {!!r?.unread?.length && !v?.running && <section className="panel pad stack"><div><h2>Also open for you</h2><p className="fine" style={{ marginTop: 8 }}>The right kind of work and place, but the posting has to be opened by hand, so it has no score yet. Like one? Bring its text in and you get a score, resume and messages.</p></div>
-          <ul className="rows">{r.unread.map(c => <li key={c.url}><div className="grow"><a href={c.url} target="_blank" rel="noopener noreferrer"><b>{c.title}, {c.company}</b></a><br /><small>{[c.location, c.kinds?.map(k => KIND_LABEL[k]).join(", ")].filter(Boolean).join(". ")}</small></div></li>)}</ul><p><Link className="btn" href="/ingest/">Bring in a job</Link></p></section>}
+          <ul className="rows">{r.unread.map(c => <li key={c.url}><div className="grow"><a href={c.url} target="_blank" rel="noopener noreferrer"><b>{c.title}, {c.company}</b></a><br /><small>{[c.location, c.kinds?.map(k => KIND_LABEL[k]).join(", "), c.closes && `Closes ${c.closes}`].filter(Boolean).join(". ")}</small></div></li>)}</ul><p><Link className="btn" href="/ingest/">Bring in a job</Link></p></section>}
 
         {!!r?.closest?.length && !v?.running && <section className="panel pad stack"><div><h2>Closest matches</h2><p className="fine" style={{ marginTop: 8 }}>Not strong enough to put on your list, but the nearest there are today. Worth a look, and the gaps show what to work on.</p></div>
           <ul className="rows">{r.closest.map(c => <li key={c.url}><div className="grow stack tight"><p><a href={c.url} target="_blank" rel="noopener noreferrer"><b>{c.title}, {c.company}</b></a><br /><small>{c.location ?? ""}{c.reach ? `${c.location ? ". " : ""}${REACH_LABEL[c.reach]}` : ""}</small></p>{c.gaps.length > 0 && <p className="fine">Missing: {c.gaps.join("; ")}</p>}</div><ScoreBar score={c.score} /></li>)}</ul></section>}

@@ -1,6 +1,6 @@
 "use client";
-import type { Application } from "../lib/store";
-import { Hold, STAGE, Status, shapeOf } from "./components";
+import type { Application } from "../../lib/store";
+import { Hold, STAGE, Status, shapeOf } from "../components";
 
 /** Where each stage sits, from the top. The mat is where a "no" lands. */
 const LEVEL: Record<Status, number> = { offer: 11, interview: 27, applied: 43.5, reviewed: 60, sourced: 75.5, rejected: 93 };

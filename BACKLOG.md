@@ -373,3 +373,20 @@ Status: DONE in code 2026-12-25.
 - /grow (Find jobs, Opportunities): 136 programmes in `data/opportunities.json` across 12 fields and 4 stages, plus live lists read once a day (ML Contests, CCF paper deadlines, confs.tech, Codeforces, CTFtime). Rules choose; the model writes why, may move a poor one to the end, and can never add one.
 - "Help me start": an idea from the person's own work, a first week of steps, a first draft only where one is needed (never a contest entry). Drafts pass the confidentiality gate. Reminder a week before a deadline.
 - The catalogue came from search results, not from reading every official page: 47 entries could not be confirmed and say so outside their season. Dates need a look each quarter. Devpost, Unstop and Algora are links only.
+
+## P16 The new look from main (891c684)
+Status: DONE in code 2026-12-25.
+
+- Merged only what changed on `main` since the last port (15023a3): Today as the home page, the wall moved to /jobs, Play, Learn, Wins, Welcome, the second look (chess), the carabiner logo and icons. `main` itself must still not be deployed. Not brought over: `demo/`, README.
+- Changed on the way: the book, plays, wins and goal are kept in the person's account (`lib/growth-store.ts`, `lib/server/growth.ts`), not the browser, so every device shows the same; export, import and delete cover them. Play and Learn use the signed-in person's own profile and allowance.
+- The welcome page said data stays in the browser; its answers now say what is true here. Invite links open /welcome.
+- Our own pages have places in the new menu: Opportunities under Learn; Today's picks, To approve and How it is going under Jobs.
+- To bring later changes over: diff `main` from 891c684, never the whole branch.
+
+## P17 Research posts at Indian institutes
+Status: DONE in code 2026-12-25.
+
+- `collectors/institutes.ts` reads seven public lists twice a day: IIT Delhi, Madras, Kanpur, Kharagpur, Hyderabad, Guwahati, IISER Thiruvananthapuram (71 open on the day). Matched by field; closing dates shown; a post that needs a finished degree is marked for a student, one that needs a PhD is not shown to them. Staff contact numbers are never kept.
+- Links only: Patna (robots rules), Gandhinagar and Dhanbad (refuse automated visits), Ropar (its list does not load), Bombay and Roorkee (no public list), DRDO (terms).
+- 19 summer programmes added to Opportunities; none could be opened to confirm, and they say so.
+- Next: IISc, IIITs, TIFR, ISI, NCBS, CSIR labs, NITs.

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { hasLinkedInChrome, cleanLinkedInField } from "../../lib/linkedin-intake";
 import Link from "next/link";
-import { Header, Footer, Hold } from "../components";
+import { Header, Footer, Hold, Say } from "../components";
 import { saveApplication, generateSlug, generateId } from "../../lib/store";
 import { inferSourceFromUrl } from "../../lib/job-sources";
 import { rulesAnnotation } from "../../lib/skill-demand";
@@ -373,7 +373,7 @@ export default function IngestPage() {
     // Career track and skill demand by rules (the /skills page can refine with the model).
     Object.assign(newApp, rulesAnnotation(newApp));
     saveApplication(newApp);
-    router.push(`/`);
+    router.push("/jobs/");
   };
 
   const busyExtracting = isExtracting || isParsing || isFetchingUrl;
@@ -450,7 +450,7 @@ export default function IngestPage() {
 
             <div className="line">
               <button className="btn main big grow" onClick={handleScore} disabled={!company || !role || !jdText || isScoring || busyExtracting}>{isScoring ? "Reading and scoring..." : "How well do I fit?"}</button>
-              <Link href="/" className="btn big">Cancel</Link>
+              <Link href="/jobs/" className="btn big">Cancel</Link>
             </div>
             {(!company || !role || !jdText) && <p className="fine">It needs a company, a role and the job description to start.</p>}
           </section>
@@ -458,8 +458,8 @@ export default function IngestPage() {
           {scoreResult?.unscored ? (
             <section ref={resultRef} className="panel pad on stack" aria-live="polite">
               <h2>It could not be scored</h2>
-              <p>You can still put it on the wall and score it later.</p>
-              <button className="btn main" onClick={handleSave}>Put it on the wall, unscored</button>
+              <p>You can still save it and score it later.</p>
+              <button className="btn main" onClick={handleSave}>Save it, unscored</button>
             </section>
           ) : scoreResult ? (
             <section ref={resultRef} className="panel pad on stack" style={{ scrollMarginTop: 90 }} aria-live="polite">
@@ -469,7 +469,7 @@ export default function IngestPage() {
                 <p>Kind of job (archetype): {scoreResult.archetype?.primary}{scoreResult.archetype?.secondary && ` + ${scoreResult.archetype.secondary}`}</p>
                 {scoreResult.track && <TrackBadge track={scoreResult.track} />}
               </div>
-              <button className="btn main big" onClick={handleSave}>Put it on the wall</button>
+              <button className="btn main big" onClick={handleSave}>Put it on the <Say climb="wall" chess="board" /></button>
               <div>
                 {parts.map(({ key, label, old }, i) => {
                   const block = scoreResult.scores?.[key];
@@ -500,7 +500,7 @@ export default function IngestPage() {
               <ul style={{ marginTop: 12 }}>
                 {parts.map(({ key, label }, i) => <li key={key} className="grip"><Hold paint={["yellow", "blue", "mint", "pink", "chalk"][i]} shape={i + 1} /><h3>{label}</h3></li>)}
               </ul>
-              <p className="fine" style={{ marginTop: 14 }}>Each one gets a mark out of 5 and a reason, and it checks whether the posting looks real. The job goes on the wall only when you say so.</p>
+              <p className="fine" style={{ marginTop: 14 }}>Each one gets a mark out of 5 and a reason, and it checks whether the posting looks real. The job goes on the <Say climb="wall" chess="board" /> only when you say so.</p>
             </aside>
           )}
         </div>

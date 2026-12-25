@@ -25,7 +25,7 @@ describe("open lists for people starting out", () => {
   it("one is read for a student and not for a senior person, and a broken one is reported", async () => {
     const lists = [{ name: "Test list", url: "https://raw.x/1", parse: () => [{ title: "Software Engineer Intern", company: "Z", location: "Bengaluru, India", url: "https://z.co/1", source: "open-list" as const, kindHint: "internship" }] }, { name: "Broken list", url: "https://raw.x/2", parse: () => { throw new Error("not updated lately"); } }];
     vi.stubGlobal("fetch", vi.fn(async () => new Response("x")));
-    const run = (p: ReturnType<typeof student>) => findAiRoles({ targets: [], profile: p, plan: { ...planFromProfile(p), places: ["Bangalore"] } }, {}, null, [], [], lists);
+    const run = (p: ReturnType<typeof student>) => findAiRoles({ targets: [], profile: p, plan: { ...planFromProfile(p), places: ["Bangalore"] } }, {}, null, [], [], lists, []);
     const a = (await run(student())).search; expect(a.roles[0]).toMatchObject({ reach: "here", inPlace: true, kinds: ["internship"] }); expect(a.boards.find(b => b.company === "Broken list")!.error).toMatch(/not updated/); expect((await run(designer())).search.boards).toEqual([]);
   });
 });

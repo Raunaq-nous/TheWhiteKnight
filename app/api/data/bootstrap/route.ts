@@ -9,6 +9,7 @@ import {
   settingsRepo,
 } from "../../../../lib/server/repositories";
 
+import { getGrowth } from "../../../../lib/server/growth";
 import { bucketsFor, withStage } from "../../../../lib/server/personal";
 
 export const runtime = "nodejs";
@@ -38,5 +39,6 @@ export async function GET() {
     batchState:          settingsRepo.getBatchState(email),
     automationSettings:  settingsRepo.getAutomationSettings(email),
     buckets:             bucketsFor(email, profile),
+    growth:              getGrowth(email),
   });
 }

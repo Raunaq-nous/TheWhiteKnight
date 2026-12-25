@@ -112,7 +112,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
           failures = 0; run.scored++; going--;
           ledger[role.url] = {
             url: role.url, company: role.company, title: role.title, location: role.location, at: now.toISOString(), score: s.totalScore, recommendation: s.recommendation, label: s.recommendationLabel, fit: role.fit,
-            why: s.scores.cv_match.reasoning.slice(0, 400), gaps: (s.scores.cv_match.gaps ?? []).slice(0, 4).map(g => g.slice(0, 160)), ...(role.reach && role.reach !== "here" ? { reach: role.reach } : !role.inPlace ? { reach: "elsewhere" as const } : {}),
+            why: s.scores.cv_match.reasoning.slice(0, 400), gaps: (s.scores.cv_match.gaps ?? []).slice(0, 4).map(g => g.slice(0, 160)), ...(role.reach && role.reach !== "here" ? { reach: role.reach } : !role.inPlace ? { reach: "elsewhere" as const } : {}), ...(role.closes ? { closes: role.closes } : {}),
           };
           if (worthApplying(s)) worth[role.url] = s;
           if (run.scored % 10 === 0) { keep(); step(`scoring: ${run.scored} done, ${Math.min(queue.length, Math.max(0, settings.score - run.scored))} to go`); }
@@ -135,7 +135,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
     if (!room && settings.picks) run.notes.push(`${waiting} earlier picks are still waiting for you, so nothing was added. Apply to them or skip them first.`);
     const { picks, held } = pickBest(candidates, apps, room, now);
     run.held = held.slice(0, 30);
-    run.unread = open.filter(r => ledger[r.url]?.label === "No description" && r.reach !== "elsewhere" && !r.stretch).sort((a, b) => b.fit - a.fit).slice(0, 12).map(r => ({ url: r.url, title: r.title, company: r.company, location: r.location, reach: r.reach, kinds: r.kinds }));
+    run.unread = open.filter(r => ledger[r.url]?.label === "No description" && r.reach !== "elsewhere" && !r.stretch).sort((a, b) => b.fit - a.fit).slice(0, 12).map(r => ({ url: r.url, title: r.title, company: r.company, location: r.location, reach: r.reach, kinds: r.kinds, ...(r.closes ? { closes: r.closes } : {}) }));
     // Few or none good enough: show the nearest ones, honestly labelled, rather than nothing.
     if (picks.length < 3) run.closest = open.map(r => ledger[r.url]).filter((s): s is Scored => !!s && !worth[s.url] && s.score > 0).sort((a, b) => b.score - a.score).slice(0, CLOSEST);
 
@@ -144,7 +144,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
     for (const [i, p] of picks.entries()) {
       const role = open.find(r => r.url === p.url)!;
       const app = await saveRole(email, ready, role, await deps.text(ready, role), worth[p.url], "Chosen by the daily list.", provider);
-      const dailyPick: DailyPick = { date, rank: i + 1, why: p.why, gaps: p.gaps, ...(p.reach ? { reach: p.reach } : {}), resume: "failed", resumeNote: "not drafted yet", drafts: [] };
+      const dailyPick: DailyPick = { date, rank: i + 1, why: p.why, gaps: p.gaps, ...(p.reach ? { reach: p.reach } : {}), ...(p.closes ? { closes: p.closes } : {}), resume: "failed", resumeNote: "not drafted yet", drafts: [] };
       applicationRepo.update(email, app.id, { dailyPick, nextAction: "On today's list: check the drafts, then apply on the company's site" });
       saved.push({ ...app, dailyPick });
       run.picked = i + 1;

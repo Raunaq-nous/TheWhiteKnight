@@ -275,3 +275,8 @@ Open The wall, How it is going. The number applied should match the jobs you rea
 1. As the student: Today, Run it now. There should be jobs in their city, remote ones, and "Also open for you".
 2. Find jobs, Search for many: each line says where it is and which site it came from.
 3. Find jobs, Opportunities: reasons should name real things from the profile. Press Help me start on one and read the plan and draft critically.
+
+## P16 New look, P17 Institutes
+1. Sign in on the phone and a computer: write a win on one, reload the other, it is there.
+2. Phone icon: Android updates it by itself in a day or so; on an iPhone remove the icon and add it again (Share, Add to Home Screen).
+3. Find it under Jobs, Search for many: IIT posts say "Closes" and "Needs a finished degree". If an institute shows an error there, its site may refuse the server; tell us which.
