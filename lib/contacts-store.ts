@@ -38,6 +38,8 @@ export type Contact = {
   /** No more reminders for this person. */
   done?: boolean;
   talks?: Talk[];
+  /** Whether they get the short note (lib/known.ts): only ever "yes" when they said so. */
+  letter?: "asked" | "yes" | "no";
   /** The version of the list of companies they last saw. */
   sawList?: number;
   applicationSlugs: string[];

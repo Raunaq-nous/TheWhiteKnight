@@ -6,6 +6,7 @@ import { Footer, Header, Say, Thing } from "../components";
 import { MessageBox } from "../message-box";
 import { addContact, deleteContact, getContacts, searchContacts, updateContact, type Contact, type ContactRole } from "../../lib/contacts-store";
 import { getProfile } from "../../lib/profile";
+import { NOBODY_YET, reached, todos, type Known } from "../../lib/known";
 import { blanks, EMPTY, inList, KNOWS, note, versionOf, week, type Aim, type Knows, type NoteKind, type Talk } from "../../lib/aim";
 
 const ROLE_LABELS: Record<ContactRole, string> = { hiring_manager: "Hiring manager", referral_candidate: "Referral", ceo: "CEO", executive: "Executive", recruiter: "Recruiter", other: "Other" };
@@ -16,6 +17,7 @@ type Letter = { person: Contact; kind: NoteKind; talk?: Talk; added?: string[]; 
 export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [aim, setAim] = useState<Aim>(EMPTY);
+  const [known, setKnown] = useState<Known>(NOBODY_YET);
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [talking, setTalking] = useState("");
@@ -26,11 +28,12 @@ export default function ContactsPage() {
     const read = () => setContacts([...getContacts()]);
     read(); window.addEventListener("careeros-contacts-change", read);
     void fetch("/api/aim").then(r => (r.ok ? r.json() : null)).then(d => d && setAim(d.aim)).catch(() => {});
+    void fetch("/api/known").then(r => (r.ok ? r.json() : null)).then(d => d && setKnown(d.known)).catch(() => {});
     return () => window.removeEventListener("careeros-contacts-change", read);
   }, []);
   useEffect(() => { if (letter) document.getElementById("letter")?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [letter]);
 
-  const shown = query ? searchContacts(query) : contacts, w = week(contacts, aim), me = getProfile()?.name ?? "";
+  const shown = query ? searchContacts(query) : contacts, w = week(contacts, aim, new Date(), reached(known)), more = todos(known, contacts), me = getProfile()?.name ?? "";
   const add = async () => { if (!draft.name?.trim() || !draft.company?.trim()) return; try { await addContact({ ...draft, name: draft.name.trim(), company: draft.company.trim(), role: draft.role ?? "other", source: "manual" }); setDraft({ role: "hiring_manager", company: "", name: "" }); setAdding(false); setError(""); } catch (e) { setError((e as Error).message); } };
   const field = (key: "name" | "company" | "title" | "linkedinUrl" | "email" | "location" | "notes", label: string) => <label className="field"><span>{label}</span><input value={draft[key] ?? ""} onChange={e => setDraft({ ...draft, [key]: e.target.value })} /></label>;
   const jobs = [
@@ -51,7 +54,8 @@ export default function ContactsPage() {
       <Header />
       <main className="page stack">
         {error && <p className="say bad" role="alert">{error}</p>}
-        {contacts.length > 0 && <section className="panel pad on stack"><div><h2>This week</h2><p style={{ marginTop: 8 }}>{jobs.length || w.noWay.length ? "Half an hour, once a week. Small and regular beats a big push." : "Everyone has a next date and nobody is waiting. Come back next week."}</p></div>
+        {contacts.length > 0 && <section className="panel pad on stack"><div><h2>This week</h2><p style={{ marginTop: 8 }}>{jobs.length || more.length || w.noWay.length ? "Half an hour, once a week. Small and regular beats a big push." : "Everyone has a next date and nobody is waiting. Come back next week."}</p></div>
+          {more.length > 0 && <ul className="rows">{more.map(t => <li key={t.key + t.say} style={{ flexWrap: "wrap" }}><span style={{ flex: "1 1 220px", minWidth: 0 }}>{t.say}</span><Link className="btn small" href={`/known/?part=${t.part}`}>Open</Link></li>)}</ul>}
           {jobs.length > 0 && <ul className="rows">{jobs.slice(0, 12).map(j => <li key={j.key} style={{ flexWrap: "wrap" }}><span style={{ flex: "1 1 220px", minWidth: 0 }}>{j.say}</span><button className="btn small" onClick={() => go(j)}>{j.act}</button></li>)}</ul>}
           {w.noWay.length > 0 && <p>No way in yet at {w.noWay.map(t => t.company).join(", ")}. Ask someone who knows the field, or <Link href="/aim/">open your list</Link>.</p>}</section>}
 
@@ -76,6 +80,7 @@ export default function ContactsPage() {
             <details><summary>Change</summary><div className="stack tight" style={{ marginTop: 10 }}>
               <label className="field"><span>What they can do for you</span><select value={c.knows ?? ""} onChange={e => void updateContact(c.id, { knows: (e.target.value || null) as Knows })}><option value="">Not sure yet</option>{(Object.keys(KNOWS) as Knows[]).map(k => <option key={k} value={k}>{KNOWS[k]}</option>)}</select></label>
               <label className="field"><span>Next time to be in touch</span><input type="date" value={c.nextTouch ?? ""} onChange={e => void updateContact(c.id, { nextTouch: e.target.value })} /></label>
+              <label className="field"><span>Your short note <small>Only for people who said yes</small></span><select value={c.letter ?? ""} onChange={e => void updateContact(c.id, { letter: (e.target.value || null) as Contact["letter"] })}><option value="">Not asked</option><option value="asked">Asked, no answer yet</option><option value="yes">They said yes</option><option value="no">They said no, or stopped</option></select></label>
               <label className="check"><input type="checkbox" checked={!!c.done} onChange={e => void updateContact(c.id, { done: e.target.checked, ...(e.target.checked ? { nextTouch: "" } : {}) })} /><span>Do not remind me about them</span></label>
               {c.email && <a href={`mailto:${c.email}`} style={{ wordBreak: "break-all" }}>{c.email}</a>}<p><button className="btn small plain" onClick={() => { if (confirm(`Delete ${c.name}?`)) void deleteContact(c.id); }} aria-label={`Delete ${c.name}`}>Delete</button></p></div></details>
           </article>)}</div>}

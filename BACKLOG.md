@@ -500,9 +500,18 @@ Status: DONE in code 2026-12-26. Two fresh reviewers and a test that breaks thin
 - Known, small: people who came from the waiting list before 26 December are guests until the owner changes it.
 
 ## P31 Where to aim
-Status: DONE in code 2026-12-26. Not run with the real AI yet. Ideas from a published job-search handbook (all rights reserved): only its method is used. None of its text, pictures, samples or templates are in the app, and none may be added without the publisher's written permission.
+Status: DONE in code 2026-12-26. Not run with the real AI yet. Ideas from a published job-search handbook (all rights reserved): at first only its method was used. On 2026-12-26 the owner said they hold the publisher's written permission; see P32.
 - Jobs, Where to aim (`/aim/`, `lib/aim.ts`, `aim-service.ts`): one page on what the person is good for (each AI-written proof needs their own words behind it); two or three kinds of company with a fit rating and the best ways in; companies by name (A, B, C, where it stands, what changed there, who can open the door); a few left out with a fair reason (gossip is refused); versions; one page to copy or print.
 - A suggested company stays only if it was seen hiring or its website answers. Never the current employer.
 - Messages written by rule, without AI cost: what do you think of this list (the list goes with it), recruiter, a talk before there is a job, thank you, introduction, one useful link. Missing parts are warnings until filled in.
 - People: what each can do, talks with what was learned and promised, who introduced whom, the next date, and "This week". After a talk the list changes and a thank you is ready.
-- Left out on purpose: a podcast, a newsletter tool, and the publisher's own services.
+- The podcast and newsletter came in P32. The publisher's own services stay out.
+
+## P32 Be known, and the rest of the handbook
+Status: DONE in code 2026-12-26. No AI is used on this page, so it costs nothing to run.
+- Permission: the owner says they hold Umbrex's written permission (keep a copy; the file was not seen here). Short adapted examples are in `lib/aim-examples.ts`, credited where shown. This repository is public: the book, its full text and the publisher's logo never go in it.
+- People, Be known (`/known/`, `lib/known.ts`, `known-service.ts`). A useful link: only people who said yes, in Bcc, with "reply stop" always in it; it opens in the person's own Gmail and they press send. The app sends nothing.
+- Recorded talks: is it for you, one narrow subject, the same questions, invitation, thank you, and who each guest led to.
+- Events: who to meet, who was met, a follow-up within two days.
+- "This week" on People shows what is due from all three. Someone the note reached lately does not count as drifting.
+- Where to aim: credited examples, common reasons to write, a news link per company, advice for each way in, what to say in the call, "is my page clear?", and lines in the profile that say a duty and not a result (pointed out, never changed).

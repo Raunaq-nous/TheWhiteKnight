@@ -44,11 +44,11 @@ export function waysIn(t: Target, people: Contact[]): Contact[] {
 const DAY = 86_400_000;
 export type Week = { due: Contact[]; drifting: Contact[]; intros: Contact[]; noWay: Target[]; showList: Contact[] };
 /** What a half hour once a week should look at. */
-export function week(people: Contact[], a: Aim, now = new Date()): Week {
+export function week(people: Contact[], a: Aim, now = new Date(), reached: Set<string> = new Set()): Week {
   const soon = new Date(now.getTime() + 7 * DAY).toISOString().slice(0, 10), v = versionOf(a), talked = (p: Contact) => !!p.talks?.length || !!p.lastContactedAt;
   return {
     due: people.filter(p => p.nextTouch && p.nextTouch <= soon).sort((x, y) => x.nextTouch!.localeCompare(y.nextTouch!)),
-    drifting: people.filter(p => talked(p) && !p.nextTouch && !p.done),
+    drifting: people.filter(p => talked(p) && !p.nextTouch && !p.done && !reached.has(p.id)),
     intros: people.filter(p => p.introducedBy && !talked(p)),
     noWay: inList(a).filter(t => t.tier !== "C" && (t.stage === "new" || t.stage === "way") && !waysIn(t, people).length).slice(0, 10),
     showList: v ? people.filter(p => (p.knows === "connector" || p.knows === "adviser" || p.knows === "recruiter") && (p.sawList ?? 0) < v) : [],
@@ -64,11 +64,17 @@ export function listText(a: Aim, name: string, opts: { out?: boolean } = {}): st
   const rest = inList(a).filter(t => !a.groups.some(g => g.id === t.group)), out = leftOut(a).filter(t => !harsh(t.out!.reason));
   return [`${name ? `${name}: ` : ""}companies I would like to work with${v ? `, version ${v.n}, ${v.at.slice(0, 10)}` : ""}`, ...groups, ...(rest.length ? [`OTHERS\n${rest.map(t => `  ${t.company}${t.why ? `: ${t.why}` : ""}`).join("\n")}`] : []), ...(opts.out && out.length ? [`LOOKED AT, NOT FOR NOW\n${out.map(t => `  ${t.company}: ${t.out!.reason}${t.out!.unless ? ` (would look again if ${t.out!.unless})` : ""}`).join("\n")}`] : [])].join("\n\n");
 }
-export const NOTES = { list: "Ask what they think of your list", recruiter: "Tell a recruiter where you fit", start: "Start a talk before there is a job", thanks: "Thank them, with what you will do", intro: "Ask for the introduction they offered", link: "Send one useful link" } as const;
+export const NOTES = { list: "Ask what they think of your list", recruiter: "Tell a recruiter where you fit", start: "Start a talk before there is a job", thanks: "Thank them, with what you will do", intro: "Ask for the introduction they offered", link: "Send one useful link", page: "Ask if your page is clear" } as const;
 export type NoteKind = keyof typeof NOTES;
 const kinds = (a: Aim) => a.groups.map(g => g.name.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())).slice(0, MOST_GROUPS), and = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l.at(-1)}`);
 const firstOf = (n?: string) => n?.trim().split(/\s+/)[0] || "[First Name]", low = (s: string) => s.trim().replace(/[.\s]+$/, "").replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
 
+/** The one page as plain words, for a friend, a recruiter or a file. */
+export function pageText(a: Aim): string {
+  const p = a.page; if (!p) return "";
+  const part = (h: string, l: string[]) => (l.length ? `${h}\n${l.map(x => `  ${x}`).join("\n")}` : "");
+  return [p.line, part("WHERE I AM STRONGEST", p.strongest), part("WHAT GETS DONE", p.jobs), part("PROOF", p.proof.map(x => x.text)), part("ROLES THAT FIT", p.roles), part("NOT FOR ME", p.notFor)].filter(Boolean).join("\n\n");
+}
 /** Plain starting messages. Only what the person wrote themselves is in them, so there is nothing to invent. */
 export function note(kind: NoteKind, a: Aim, x: { me: string; to?: string; target?: Target; talk?: Talk; added?: string[]; removed?: string[]; first?: string[]; intro?: { name: string; company?: string }; link?: string; why?: string }): string {
   const hi = `Hi ${firstOf(x.to)},`, by = `\n\n${x.me.split(" ")[0] || x.me}`, where = and(kinds(a)), n = inList(a).length, blurb = a.page?.blurb?.trim() ?? "", proof = a.page?.proof[0]?.text ?? "";
@@ -77,6 +83,7 @@ export function note(kind: NoteKind, a: Aim, x: { me: string; to?: string; targe
   if (kind === "start") return `Subject: ${x.target?.news ? `${x.target.company}: ${low(x.target.news).slice(0, 60)}` : `A question about ${x.target?.company ?? "[the company]"}`}\n\n${hi}\n\n${x.target?.news ? `I saw this about ${x.target.company}: ${low(x.target.news)}.` : `[What changed at ${x.target?.company ?? "the company"} that made you write now.]`} ${proof ? `I have worked on something close to it: ${low(proof)}.` : "[One thing you did that is close to it.]"}\n\nI am not writing about a vacancy. I would like to understand what is hardest about it for you right now, and I am glad to share what worked and what did not. Would 15 minutes suit you in the next two weeks?${by}`;
   if (kind === "thanks") return `Subject: Thank you, and what I will do\n\n${hi}\n\nThank you for your time.${x.talk?.learned ? ` What stayed with me: ${low(x.talk.learned)}.` : ""}\n\n${[x.added?.length ? `I am adding ${and(x.added)}.` : "", x.removed?.length ? `I am taking off ${and(x.removed)}.` : "", x.first?.length ? `I will start with ${and(x.first)}.` : ""].filter(Boolean).join("\n") || "[What you will do because of the talk.]"}${x.talk?.promised ? `\n\nI promised to ${low(x.talk.promised)}, and I will.` : ""}${x.intro ? `\n\nYou kindly offered to introduce me to ${x.intro.name}${x.intro.company ? ` at ${x.intro.company}` : ""}. Here are two lines you can pass on:\n\n${blurb || "[Two sentences on what you do best.]"}` : ""}${by}`;
   if (kind === "intro") return `Subject: The introduction to ${x.intro?.name ?? "[name]"}\n\n${hi}\n\nIf you are still happy to introduce me to ${x.intro?.name ?? "[name]"}${x.intro?.company ? ` at ${x.intro.company}` : ""}, here are two lines you can pass on as they are:\n\n${blurb || "[Two sentences on what you do best.]"}\n\nNo hurry, and no problem at all if the time is not right.${by}`;
+  if (kind === "page") return `Subject: Is this clear?\n\n${hi}\n\nI am trying to say in a few lines what I am good for. You know my work, so I would trust your answer:\n\n${pageText(a) || "[Your page]"}\n\nWhat is most convincing? What is unclear, or could be said of anyone? And how would you put it in one sentence?${by}`;
   return `Subject: This made me think of you\n\n${hi}\n\n${x.link || "[The link]"}\n\n${x.why || "[One or two sentences: why it matters for them.]"}\n\nNo need to answer.${by}`;
 }
 /** Parts still to be filled in by hand: shown as warnings, so none is sent by mistake. */
