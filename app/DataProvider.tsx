@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import "../lib/client-net-shim";
 import { setCache, runMigration, fetchAuthedJson } from "../lib/data-cache";
@@ -16,6 +16,8 @@ const OPEN_PAGES = new Set(["/plans", "/terms", "/privacy", "/refunds", "/contac
 export default function DataProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const loaded = useRef(false);
+  const [tries, setTries] = useState(0);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -37,6 +39,8 @@ export default function DataProvider({ children }: { children: React.ReactNode }
           setReady(true);
           return;
         }
+        // What is on the screen stays; the next page asks again.
+        if (loaded.current) return;
         setError(result.error ?? `Bootstrap failed: ${result.status ?? "unknown"}`);
         return;
       }
@@ -44,12 +48,13 @@ export default function DataProvider({ children }: { children: React.ReactNode }
       setCache(result.data);
       await runMigration();
       if (cancelled) return;
+      loaded.current = true; setError(null);
       setReady(true);
     }
 
     load();
     return () => { cancelled = true; };
-  }, [pathname, router]);
+  }, [pathname, router, tries]);
 
   if (error) {
     return (
@@ -58,8 +63,9 @@ export default function DataProvider({ children }: { children: React.ReactNode }
         fontFamily: "var(--font-mono)", color: "var(--error)", padding: 24, textAlign: "center",
       }}>
         <div>
-          <div style={{ fontSize: "0.875rem", marginBottom: 8 }}>Data load failed</div>
+          <div style={{ fontSize: "0.875rem", marginBottom: 8 }}>Your data could not be loaded</div>
           <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>{error}</div>
+          <p style={{ marginTop: 16 }}><button className="btn main" onClick={() => { setError(null); setTries(n => n + 1); }}>Try again</button></p>
         </div>
       </div>
     );

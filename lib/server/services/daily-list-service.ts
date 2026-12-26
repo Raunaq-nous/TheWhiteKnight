@@ -7,6 +7,7 @@ import "server-only";
 // must never import the approval executor or the send service.
 
 import type { ProviderSettings } from "../../ai-client";
+import { isDeleted } from "../auth";
 import { removedRecords } from "./clean-jobs";
 import { cleanDaily, defaultDaily, LEDGER_DAYS, pickBest, worthApplying, type DailyDraft, type DailyPick, type DailyRun, type DailySettings, type Scored } from "../../daily-list";
 import { resumeContentToMarkdown } from "../../resume-structure";
@@ -82,7 +83,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
   running.add(email);
   await myTurn(email, !!opts.force);
   const run: DailyRun = { date, startedAt: now.toISOString(), finishedAt: null, stage: "reading the job boards", read: 0, matching: 0, local: 0, scored: 0, alreadyScored: 0, left: 0, worth: 0, picked: 0, held: [], notes: [] };
-  const step = (stage: string) => { run.stage = stage; setUserSingleton(email, RUN, run); };
+  const step = (stage: string) => { if (isDeleted(email)) throw new Error("the account was deleted"); run.stage = stage; setUserSingleton(email, RUN, run); };
   try {
     step(run.stage);
     const last = lastAiRoleSearch(email);
@@ -118,7 +119,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
       while (!stop && run.scored + going < settings.score) {
         const role = queue.shift();
         if (!role) return;
-        if (aiSpentToday(email, now) >= cap) { stop = !cap ? "scoring and drafts are part of a paid plan (see Plans, under You). The jobs found for you are under Search for many" : `the day's budget for scoring ($${cap.toFixed(2)}) was reached`; queue.unshift(role); return; }
+        if (aiSpentToday(email, now) >= cap) { stop = limitsOf(email).plan?.id === "free" ? "scoring and drafts are part of a paid plan (see Plans, under You). The jobs found for you are under Search for many" : !cap && !isOwner(email) ? "you have used the AI in your plan for now (see Plans, under You)" : `the day's budget for scoring ($${cap.toFixed(2)}) was reached`; queue.unshift(role); return; }
         going++;
         const jd = await deps.text(ready, role).catch(() => "");
         if (!jd) { going--; ledger[role.url] = { url: role.url, company: role.company, title: role.title, location: role.location, at: now.toISOString(), score: 0, recommendation: "skip", label: "No description", fit: role.fit, why: "The posting's text could not be read.", gaps: [] }; continue; }
@@ -194,7 +195,7 @@ export async function runDailyList(email: string, opts: { force?: boolean; now?:
     return run;
   } catch (e) {
     run.error = (e as Error).message; run.finishedAt = new Date().toISOString();
-    step("failed");
+    if (!isDeleted(email)) step("failed");
     return run;
   } finally { running.delete(email); turnOver(); }
 }

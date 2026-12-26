@@ -20,9 +20,13 @@ export async function POST(req: NextRequest) {
     }
 
     const who = await getSession(), own = who ? providerKey("exa", settingsRepo.getIntegrationSettings(who.email)).key : null;
-    // Reading a page may use the owner's paid search: it counts towards the day like any other.
-    if (who && !own && exaApiKey) takeSearches(who.email, 1);
-    const result = await fetchJdText(url, exaApiKey);
+    // The page itself first: that costs nothing. Only when it cannot be read is the paid reader used, if there is an allowance for it.
+    let result = await fetchJdText(url, own ? exaApiKey : undefined);
+    if (!result.ok && exaApiKey && !own) {
+      let may = true;
+      if (who) try { takeSearches(who.email, 1); } catch { may = false; }
+      if (may) result = await fetchJdText(url, exaApiKey);
+    }
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }

@@ -8,6 +8,9 @@ import {
   notificationRepo,
   settingsRepo,
 } from "../../../../lib/server/repositories";
+import { getDb } from "../../../../lib/server/db";
+import { errorResponse } from "../../../../lib/server/route-error";
+import { importProblem, putBack } from "../../../../lib/server/services/transfer";
 import { getGrowth, restoreGrowth } from "../../../../lib/server/growth";
 import type { Application } from "../../../../lib/store";
 import type { Contact } from "../../../../lib/contacts-store";
@@ -27,9 +30,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  const { email } = session;
+  const { email } = session, wrong = importProblem(data);
+  if (wrong) return NextResponse.json({ error: wrong }, { status: 400 });
+  // All of it or none of it: a fault half way must not leave an emptied account.
+  try { return NextResponse.json(getDb().transaction(() => bringIn(email, data, mode))()); } catch (e) { return errorResponse(e, "/api/data/import", "The copy could not be put back. Nothing was changed."); }
+}
 
+function bringIn(email: string, data: Record<string, any>, mode: "replace" | "merge") {
   if (mode === "replace") {
+    for (const n of notificationRepo.list(email)) notificationRepo.dismiss(email, n.id);
     // Full replace: remove existing data first
     const existing = applicationRepo.list(email);
     for (const a of existing) applicationRepo.delete(email, a.id);
@@ -96,5 +105,7 @@ export async function POST(req: NextRequest) {
   if (data.automationRuns)      for (const run of [...data.automationRuns].reverse()) settingsRepo.appendAutomationRun(email, run);
   if (data.buckets)             settingsRepo.saveBuckets(email, data.buckets);
 
-  return NextResponse.json({ ok: true, imported: { applications: apps.length, contacts: contacts.length } });
+  // The plan and the connected work were always in the copy; older copies keep them at the top.
+  putBack(email, { ...(data.more ?? {}), kept: { ...(data.careerPlan ? { career_plan: data.careerPlan } : {}), ...(data.portfolioSources ? { portfolio_sources: data.portfolioSources } : {}), ...(data.more?.kept ?? {}) } }, mode === "replace");
+  return { ok: true, imported: { applications: apps.length, contacts: contacts.length } };
 }

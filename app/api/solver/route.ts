@@ -13,9 +13,9 @@ export async function POST(req: NextRequest) {
   if (!s) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!checkRateLimit(`solver:${s.email}`, 30, 3600_000).allowed) return NextResponse.json({ error: "That is a lot in one hour. Try again later." }, { status: 429 });
   try {
-    const b = await req.json() as { action?: string; appId?: string; own?: string; channel?: string; to?: { name?: string; title?: string } }, id = String(b.appId ?? "");
+    const b = await req.json() as { action?: string; appId?: string; own?: string; channel?: string; to?: { name?: string; title?: string }; as?: string; keep?: boolean }, id = String(b.appId ?? "");
     if (b.action === "make") return NextResponse.json({ solver: await makeSolver(s.email, id, typeof b.own === "string" ? b.own : "") });
-    if (b.action === "message") return NextResponse.json({ solver: await writeSolverMessage(s.email, id, b.channel === "linkedin" ? "linkedin" : "email", b.to?.name ? { name: String(b.to.name), title: b.to.title ? String(b.to.title) : undefined } : undefined) });
+    if (b.action === "message") return NextResponse.json(await writeSolverMessage(s.email, id, b.channel === "linkedin" ? "linkedin" : "email", b.to?.name ? { name: String(b.to.name), title: b.to.title ? String(b.to.title) : undefined } : undefined, { as: b.as === "referral" || b.as === "founder" ? b.as : "hiring", keep: b.keep !== false }));
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch (e) {
     if (e instanceof SolverError) return NextResponse.json({ error: e.message }, { status: e.status });

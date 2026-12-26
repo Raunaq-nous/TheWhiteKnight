@@ -9,6 +9,8 @@ import { addContact, Contact } from "../lib/contacts-store";
 import { generateHMOutreach, generateLinkedInDM, generateReferralDM, generateCEOColdEmail, ContactProfile } from "../lib/generate";
 import { queueDM, queueOutreach, queueReferralDM, queueCEOEmail, changeWaitingDraft, scheduleFollowUp, waitingDraftSent } from "../lib/notifications";
 import { updateApplication } from "../lib/store";
+import { briefIsCurrent } from "../lib/outreach-brief";
+import { solverDraft } from "../lib/outreach-client";
 import { OutreachStudio } from "./outreach-studio";
 import { EvaluationPanel } from "./evaluation-panel";
 import type { ArtifactEvaluation, EvaluatedKind } from "../lib/evaluation";
@@ -22,7 +24,7 @@ type ContactCard = {
   linkedinUrl?: string;
   email?: string;
   location?: string;
-  source: "exa" | "apollo";
+  source: "exa" | "apollo" | "you";
   confidence: "high" | "medium" | "low";
   snippet?: string;
   connection?: string;
@@ -35,7 +37,7 @@ const SEARCH_LABELS: Record<SearchType, string> = {
   executive: "Executive",
 };
 
-export function ContactsPanel({ app, profile, onClose }: { app: Application; profile: Profile; onClose: () => void }) {
+export function ContactsPanel({ app, profile, onClose, onApp }: { app: Application; profile: Profile; onClose: () => void; /** What changed on the job, for the rest of the page. */ onApp?: (changes: Partial<Application>) => void }) {
   const [searchType, setSearchType] = useState<SearchType>("hiring_manager");
   const [results, setResults] = useState<ContactCard[]>([]);
   const [loading, setLoading] = useState(false);
@@ -85,6 +87,7 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
     const cardKey = c.linkedinUrl ?? c.email ?? c.name;
     setDrafting(`${cardKey}-${action}`);
 
+    try {
     const stored: Contact = await addContact({
       name: c.name,
       title: c.title,
@@ -93,27 +96,29 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
       linkedinUrl: c.linkedinUrl,
       email: c.email,
       location: c.location,
-      source: c.source,
+      source: c.source === "you" ? "manual" : c.source,
       applicationSlugs: [app.slug],
     });
     setSavedIds(prev => new Set(prev).add(cardKey));
 
-    try {
       let content = "";
       let evaluation: ArtifactEvaluation | null = null;
       let toCheck: string[] | undefined;
+      // Without research there is still the posting: the message is built on the problem worked out from it.
+      const own = !briefIsCurrent(forApp.outreachBrief) ? await solverDraft(forApp, action === "outreach" || action === "ceo-email" ? "email" : "linkedin", { name: c.name, title: c.title }, action === "referral" ? "referral" : action === "ceo-email" ? "founder" : "hiring") : null;
+      if (own) { content = own.text; toCheck = own.toCheck; onApp?.({ solver: own.solver }); }
       if (action === "dm") {
-        ({ content, evaluation, toCheck } = await generateLinkedInDM(profile, forApp, target));
-        queueDM(app.slug, app.company, app.role, content, { name: c.name, linkedinUrl: c.linkedinUrl, contactId: stored.id });
+        if (!own) ({ content, evaluation, toCheck } = await generateLinkedInDM(profile, forApp, target));
+        queueDM(app.slug, app.company, app.role, content, { name: c.name, linkedinUrl: c.linkedinUrl, contactId: stored.id }, toCheck);
       } else if (action === "referral") {
-        ({ content, evaluation, toCheck } = await generateReferralDM(profile, forApp, target));
-        queueReferralDM(app.slug, app.company, app.role, content, { name: c.name, linkedinUrl: c.linkedinUrl, contactId: stored.id });
+        if (!own) ({ content, evaluation, toCheck } = await generateReferralDM(profile, forApp, target));
+        queueReferralDM(app.slug, app.company, app.role, content, { name: c.name, linkedinUrl: c.linkedinUrl, contactId: stored.id }, toCheck);
       } else if (action === "outreach") {
-        ({ content, evaluation, toCheck } = await generateHMOutreach(profile, forApp, target));
-        queueOutreach(app.slug, app.company, app.role, content, { name: c.name, email: c.email, linkedinUrl: c.linkedinUrl, contactId: stored.id });
+        if (!own) ({ content, evaluation, toCheck } = await generateHMOutreach(profile, forApp, target));
+        queueOutreach(app.slug, app.company, app.role, content, { name: c.name, email: c.email, linkedinUrl: c.linkedinUrl, contactId: stored.id }, toCheck);
       } else if (action === "ceo-email") {
-        ({ content, evaluation, toCheck } = await generateCEOColdEmail(profile, forApp, target));
-        queueCEOEmail(app.slug, app.company, app.role, content, { name: c.name, email: c.email, linkedinUrl: c.linkedinUrl, contactId: stored.id });
+        if (!own) ({ content, evaluation, toCheck } = await generateCEOColdEmail(profile, forApp, target));
+        queueCEOEmail(app.slug, app.company, app.role, content, { name: c.name, email: c.email, linkedinUrl: c.linkedinUrl, contactId: stored.id }, toCheck);
       }
       setLastEvaluation(evaluation);
       const kind: Record<string, EvaluatedKind> = { dm: "linkedin-dm", referral: "referral-dm", outreach: "outreach-hm", "ceo-email": "ceo-cold-email" };
@@ -142,7 +147,7 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
         </div>
         <button className="btn main" onClick={search} disabled={loading}>{loading ? "Searching..." : "Search"}</button>
       </div>
-      <OutreachStudio app={app} profile={profile} onDraft={(c, action, as, forApp) => saveAndDraft(c, action, as, forApp)} />
+      <OutreachStudio app={app} profile={profile} onApp={onApp} onDraft={(c, action, as, forApp) => saveAndDraft(c, action, as, forApp)} />
       {error && <p className="say bad" role="alert">{error}</p>}
       <EvaluationPanel evaluation={lastEvaluation} />
       {results.length > 0 && (
@@ -171,7 +176,7 @@ export function ContactsPanel({ app, profile, onClose }: { app: Application; pro
                     {(["outreach", "dm", "referral", "ceo-email"] as const).map(a => { const k = `${key}-${a}`, w = written[k]; return w && (
                       <MessageBox key={a} kind={({ outreach: "email", dm: "linkedin", referral: "referral", "ceo-email": "ceo" } as const)[a]} draft={w.text} toCheck={w.toCheck} to={c.email} name={c.name} linkedinUrl={c.linkedinUrl} appId={app.id} hasResume={!!app.resumeContent} subjectIdea={a === "ceo-email" ? `An idea for ${app.company}` : `${app.role} at ${app.company}`}
                         onChange={text => { changeWaitingDraft(app.slug, w.text, text); setWritten(x => ({ ...x, [k]: { ...x[k], text } })); }}
-                        onSent={() => { waitingDraftSent(app.slug, w.text); void noteSent(app.id, ({ outreach: "email", dm: "linkedin", referral: "referral", "ceo-email": "ceo" } as const)[a], c.name, c.title); scheduleFollowUp(app.slug, app.company, app.role, 5); }} />); })}
+                        onSent={final => { waitingDraftSent(app.slug, final, w.text); void noteSent(app.id, ({ outreach: "email", dm: "linkedin", referral: "referral", "ceo-email": "ceo" } as const)[a], c.name, c.title); scheduleFollowUp(app.slug, app.company, app.role, 5, { name: c.name }); }} />); })}
                   </div>
                 </li>
               );

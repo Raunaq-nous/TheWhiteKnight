@@ -487,3 +487,14 @@ Status: DONE in code 2026-12-25. Not run with the real AI yet.
 - The message says "I would build", "I am building" or "I built" by what the person marked, checked by rule. Technical, product and research messages end by asking for a referral or, failing that, one good problem to work on. Built tools can be added to the profile and show under Learn.
 - The older email to a hiring manager and the founder pitch use the same roadblocks and ending when a job has them.
 - It works from the posting, so it needs no paid search. Open: the app plans the tool; it does not make it.
+
+## P30 Glitch hunt
+Status: DONE in code 2026-12-26. Two fresh reviewers and a test that breaks things on purpose (AI down, empty or nonsense answers, lost connection, signed out elsewhere, double clicks). `lib/__tests__/glitches.test.ts` keeps each fixed.
+- Outreach: the founder pitch's private notes are cut off before the message box; a corrected address is used everywhere and blocks approving the old one; warnings stay until their words are gone and come back with them; the same warnings show in the inbox; nothing typed is lost while the AI changes a draft; Send now closes an approval so it cannot go out twice; "nothing was sent" is said only when that is certain.
+- Without people search or web research (guests and customers): add a person by hand, LinkedIn links, and every message button works from the posting.
+- One reminder per job, saying whom you wrote to; "I have applied" on Today makes one too.
+- Plans: a guest who pays gets the paid days first and keeps them; free months cannot pile up; a used-up plan bought again works at once; a paused plan keeps what it used; Razorpay payments that were approved but not collected are collected (add the event payment.authorized).
+- Old jobs: Indian and other date forms, extended deadlines, and jobs kept when a date cannot be read.
+- A deleted account stops its running work and leaves nothing. A wrong backup file changes nothing; a copy now holds everything but allowances, sign-ins and the mailbox.
+- AI faults and sign-outs are said in plain words; one lost request no longer takes the page away.
+- Known, small: people who came from the waiting list before 26 December are guests until the owner changes it.

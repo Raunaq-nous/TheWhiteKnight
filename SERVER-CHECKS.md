@@ -304,7 +304,7 @@ Open The wall, How it is going. The number applied should match the jobs you rea
 
 ## P25 Paid plans
 1. In the server's .env: SELLER_NAME, SELLER_EMAIL, SELLER_ADDRESS, SELLER_PHONE, NEXT_PUBLIC_APP_URL, and the three RAZORPAY settings with test keys. Restart. Never paste keys into a chat.
-2. Razorpay dashboard, Webhooks: address `https://<host>/api/billing/webhook`, the same secret as RAZORPAY_WEBHOOK_SECRET, events payment.captured, order.paid, refund.processed. Turn on automatic capture.
+2. Razorpay dashboard, Webhooks: address `https://<host>/api/billing/webhook`, the same secret as RAZORPAY_WEBHOOK_SECRET, events payment.authorized, payment.captured, order.paid, refund.processed. Turn on automatic capture.
 3. Signed in as the owner, Plans: pay with a Razorpay test card or test UPI. "Paid. You have Plus" must appear. Refund it in the dashboard: after a minute the plan is gone.
 4. Put the live keys in, restart, pay once for real from a second account, and refund it.
 5. People, Invite someone: Turn plans on. `npm run check:server` says "Plans: on" and "Payments: live".

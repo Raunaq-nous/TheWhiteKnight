@@ -204,3 +204,6 @@ export function withOwnerSearchKeys(email: string): IntegrationSettings {
   const mine = settingsRepo.getIntegrationSettings(email);
   return { ...mine, exaApiKey: mine.exaApiKey || (mayUse("exa", email) && ownerKey("exa")) || undefined, apolloApiKey: mine.apolloApiKey || (mayUse("apollo", email) && ownerKey("apollo")) || undefined };
 }
+
+/** Their own key pays for their own searches: no plan and no allowance is asked for. */
+export function hasOwnSearchKey(email: string): boolean { const mine = settingsRepo.getIntegrationSettings(email); return !!providerKey("exa", mine).key && providerKey("exa", mine).key !== process.env.EXA_API_KEY?.trim() || !!mine.apolloApiKey; }

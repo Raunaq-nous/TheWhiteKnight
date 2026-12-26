@@ -236,6 +236,7 @@ function applySchema(db: Database.Database) {
     db.exec("ALTER TABLE invites ADD COLUMN gift TEXT");
     db.exec("UPDATE invites SET gift = 'plus' WHERE code NOT IN (SELECT code FROM waitlist WHERE code IS NOT NULL)");
   }
+  if (!(db.prepare("PRAGMA table_info(passes)").all() as { name: string }[]).some(r => r.name === "used_usd")) db.exec("ALTER TABLE passes ADD COLUMN used_usd REAL NOT NULL DEFAULT 0");
   // Payments from outside India came after the first version.
   for (const [name, col] of [["provider", "TEXT NOT NULL DEFAULT 'razorpay'"], ["currency", "TEXT NOT NULL DEFAULT 'INR'"]])
     if (!(db.prepare("PRAGMA table_info(payments)").all() as { name: string }[]).some(r => r.name === name)) db.exec(`ALTER TABLE payments ADD COLUMN ${name} ${col}`);

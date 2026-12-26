@@ -6,7 +6,8 @@ import type { Profile } from "../lib/profile";
 import { fetchOutreachBrief, fetchPeopleSet, type ManualSearch } from "../lib/outreach-client";
 import { bestVideoLink } from "../lib/portfolio-catalog";
 import { briefIsCurrent, type OutreachBrief } from "../lib/outreach-brief";
-import type { PeopleSet, RankedPerson } from "../lib/people-set";
+import { withAddress, type PeopleSet, type RankedPerson } from "../lib/people-set";
+import { AddPerson } from "./add-person";
 import { MessageBox } from "./message-box";
 import { changeWaitingDraft, scheduleFollowUp, waitingDraftSent } from "../lib/notifications";
 import { noteSent } from "../lib/results-client";
@@ -21,8 +22,8 @@ const card = { border: "1px solid var(--border-light)", borderRadius: "var(--rad
 const small = { fontSize: "0.9rem", padding: "4px 10px" } as const;
 
 /** One job's outreach in order: the company's problem and your tool for it, the people, then a message for each. Drafts only. */
-export function OutreachStudio({ app, profile, onDraft }: {
-  app: Application; profile: Profile;
+export function OutreachStudio({ app, profile, onDraft, onApp }: {
+  app: Application; profile: Profile; onApp?: (changes: Partial<Application>) => void;
   onDraft: (p: RankedPerson, action: Action, as: As, forApp: Application) => Promise<Draft | null>;
 }) {
   const [brief, setBrief] = useState<OutreachBrief | null>(app.outreachBrief ?? null);
@@ -34,7 +35,8 @@ export function OutreachStudio({ app, profile, onDraft }: {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
 
   const ready = briefIsCurrent(brief);
-  const saveBrief = (b: OutreachBrief) => { setBrief(b); updateApplication(app.id, { outreachBrief: b }); };
+  const savePeople = (peopleSet: PeopleSet) => { setPeople(peopleSet); updateApplication(app.id, { peopleSet }); onApp?.({ peopleSet }); };
+  const saveBrief = (b: OutreachBrief) => { setBrief(b); onApp?.({ outreachBrief: b }); updateApplication(app.id, { outreachBrief: b }); };
   const run = async (label: string, f: () => Promise<void>) => {
     setBusy(label); setError("");
     try { await f(); } catch (e) {
@@ -46,7 +48,7 @@ export function OutreachStudio({ app, profile, onDraft }: {
   const findProblems = (ownProblem?: string) => run("brief", async () => { saveBrief(await fetchOutreachBrief(app, ownProblem)); setOwn(""); });
   const findPeople = () => run("people", async () => {
     const r = await fetchPeopleSet(app);
-    setPeople(r.set); setManual(r.manual); updateApplication(app.id, { peopleSet: r.set });
+    savePeople(r.set); setManual(r.manual);
   });
   const key = (p: RankedPerson, a: Action) => `${p.linkedinUrl ?? p.name}|${a}`;
   const draft = async (p: RankedPerson, a: Action, as: As) => {
@@ -69,7 +71,7 @@ export function OutreachStudio({ app, profile, onDraft }: {
       <ul style={{ ...mono, margin: "6px 0", paddingLeft: 16 }}>{p.reasons.map(r => <li key={r}>{r}</li>)}</ul>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
         {(as === "hiring_manager" ? (["outreach", "dm"] as Action[]) : as === "ceo" ? (["ceo-email"] as Action[]) : (["referral"] as Action[])).map(a => (
-          <button key={a} className="btn" style={small} disabled={!!busy || !ready} onClick={() => run(key(p, a), () => draft(p, a, as))}>
+          <button key={a} className="btn" style={small} disabled={!!busy} onClick={() => run(key(p, a), () => draft(p, a, as))}>
             {busy === key(p, a) ? "Writing..." : a === "outreach" ? "Write email" : a === "dm" ? "Write LinkedIn message" : a === "ceo-email" ? "Write founder pitch" : "Write referral message"}
           </button>
         ))}
@@ -79,7 +81,8 @@ export function OutreachStudio({ app, profile, onDraft }: {
         <div key={a} style={{ marginTop: 10, borderTop: "1px solid var(--border-light)", paddingTop: 10 }}>
           <MessageBox kind={KIND[a]} draft={drafts[key(p, a)].text} toCheck={drafts[key(p, a)].toCheck} to={p.email} name={p.name} linkedinUrl={p.linkedinUrl} channel={a === "referral" && !p.linkedinUrl && p.email ? "email" : undefined} appId={app.id} hasResume={!!app.resumeContent} subjectIdea={a === "ceo-email" ? `An idea for ${app.company}` : `${app.role} at ${app.company}`}
             onChange={text => { changeWaitingDraft(app.slug, drafts[key(p, a)].text, text); setDrafts(d => ({ ...d, [key(p, a)]: { ...d[key(p, a)], text } })); }}
-            onSent={() => { waitingDraftSent(app.slug, drafts[key(p, a)].text); void noteSent(app.id, NOTE[a], p.name, p.title); scheduleFollowUp(app.slug, app.company, app.role, 5); }} />
+            onTo={t => people && savePeople(withAddress(people, p.name, t))}
+            onSent={final => { waitingDraftSent(app.slug, final, drafts[key(p, a)].text); void noteSent(app.id, NOTE[a], p.name, p.title); scheduleFollowUp(app.slug, app.company, app.role, 5, { name: p.name }); }} />
         </div>
       ) : null)}
     </div>
@@ -120,8 +123,9 @@ export function OutreachStudio({ app, profile, onDraft }: {
       <div className="label" style={{ margin: "18px 0 6px" }}>2. Hiring managers, a founder, then referrals</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
         <button className="btn btn-primary" onClick={findPeople} disabled={!!busy}>{busy === "people" ? "Searching..." : people ? "Search again" : "Find the people"}</button>
-        {everyone.length > 0 && <button className="btn" onClick={draftAll} disabled={!!busy || !ready}>{busy === "all" ? "Writing..." : `Write all ${everyone.length} messages`}</button>}
+        {everyone.length > 0 && <button className="btn" onClick={draftAll} disabled={!!busy}>{busy === "all" ? "Writing..." : `Write all ${everyone.length} messages`}</button>}
       </div>
+      <AddPerson app={{ ...app, peopleSet: people ?? app.peopleSet }} onAdd={savePeople} />
       {people && (
         <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" }}>
           {people.hiringManager && person(people.hiringManager, "hiring_manager", "Likely hiring manager")}

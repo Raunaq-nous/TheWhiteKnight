@@ -85,7 +85,7 @@ export function NotificationBell() {
     note(n);
     markSent(n.id);
     if (n.contactId) markContacted(n.contactId);
-    if (n.applicationSlug && n.company && n.role) scheduleFollowUp(n.applicationSlug, n.company, n.role, 5);
+    if (n.applicationSlug && n.company && n.role) scheduleFollowUp(n.applicationSlug, n.company, n.role, 5, { name: n.contactName });
     refresh();
   };
 
@@ -168,7 +168,7 @@ export function NotificationBell() {
                   <p>{n.body}</p>
                   {status && <p role="status" className={status.kind === "ok" ? "is-good" : "is-bad"}>{status.text}</p>}
                   {n.generatedContent && <MessageBox kind={n.type === "pending_ceo_email" ? "ceo" : n.type === "pending_referral_dm" ? "referral" : n.type === "pending_dm" ? "linkedin" : isEmail ? "email" : "document"} channel={isEmail ? "email" : "linkedin"} draft={n.generatedSubject && isEmail && !splitDraft(n.generatedContent).subject ? joinDraft(n.generatedSubject, n.generatedContent) : n.generatedContent} to={n.contactEmail} name={n.contactName} linkedinUrl={n.contactLinkedIn} appId={appOf(n)?.id} hasResume={!!appOf(n)?.resumeContent} subjectIdea={n.role && n.company ? `${n.role} at ${n.company}` : ""}
-                    onChange={text => void updateNotification(n.id, { generatedContent: text })} onSent={() => sentByHand(n)} />}
+                    onChange={text => void updateNotification(n.id, { generatedContent: text })} onTo={t => { n.contactEmail = t || undefined; void updateNotification(n.id, { contactEmail: t || undefined }); }} toCheck={n.toCheck} onSent={() => sentByHand(n)} />}
                   <div className="line">
                     {isEmail && n.generatedContent && getIntegrationSettings().resendApiKey && <button onClick={() => stageEmailForApproval(n)} disabled={sendingId === n.id} className="btn small">{sendingId === n.id ? "Moving..." : "Send for approval"}</button>}
                     {n.applicationSlug && <Link href={`/application/?slug=${n.applicationSlug}`} onClick={() => setOpen(false)} className="btn small">Open the job</Link>}

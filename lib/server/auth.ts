@@ -68,9 +68,14 @@ export function listUsers(): string[] {
   return [...new Set([...(owner ? [owner] : []), ...rows])];
 }
 
+// Accounts deleted since the app started: work already going for them must stop and leave nothing.
+const gone = ((globalThis as { __careeros_gone?: Set<string> }).__careeros_gone ??= new Set<string>());
+export const isDeleted = (email: string): boolean => gone.has(normaliseEmail(email)) && !userExists(email);
+
 /** Removes a person and every row stored for them, in every table that has their address. */
 export function deleteAccount(email: string): void {
   const e = normaliseEmail(email);
+  gone.add(e);
   const db = getDb();
   const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]).map(t => t.name);
   db.transaction(() => {

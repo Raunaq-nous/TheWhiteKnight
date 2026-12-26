@@ -76,7 +76,7 @@ export default function TodayPage() {
               <a className="btn main" href={p.url} target="_blank" rel="noopener noreferrer">Open the posting</a>
               {/greenhouse\.io|gh_jid=|jobs\.ashbyhq\.com/.test(p.url) && <Link className="btn" href={`/application/?slug=${encodeURIComponent(p.slug)}&tab=form`}>Prepare the form</Link>}
               <Link className="btn" href={`/application/?slug=${encodeURIComponent(p.slug)}`}>{p.hasResume ? "See the resume" : "Open this job"}</Link>
-              <button className="btn" onClick={() => done(p, { status: "applied", nextAction: "Applied. Follow up in a week." })}>I have applied</button>
+              <button className="btn" onClick={() => done(p, { status: "applied", nextAction: "Applied. Follow up in a week." }).then(() => scheduleFollowUp(p.slug, p.company, p.role, 7))}>I have applied</button>
               <button className="btn plain" onClick={() => done(p, { dailyPick: null, nextAction: "Skipped from the daily list" })}>Skip</button>
             </div>
             {p.pick.resume === "failed" && !p.hasResume && <p className="fine">No resume yet: {p.pick.resumeNote}. You can make one on the job&apos;s page.</p>}
@@ -86,7 +86,7 @@ export default function TodayPage() {
                 <div className="stack tight" style={{ marginTop: 14 }}>
                   <MessageBox kind={d.kind === "outreach-hm" ? "email" : d.kind === "referral-dm" ? "referral" : "linkedin"} draft={d.text} toCheck={d.toCheck} to={d.to.email} name={d.to.name} linkedinUrl={d.to.linkedinUrl} appId={p.id} hasResume={p.hasResume} subjectIdea={`${p.role} at ${p.company}`}
                     onChange={text => { const drafts = p.pick.drafts.map((x, k) => (k === i ? { ...x, text } : x)); setV(w => w && { ...w, picks: w.picks.map(q => (q.id === p.id ? { ...q, pick: { ...q.pick, drafts } } : q)) }); updateApplication(p.id, { dailyPick: { ...p.pick, drafts } }); }}
-                    onSent={() => { void noteSent(p.id, d.kind === "outreach-hm" ? "email" : d.kind === "referral-dm" ? "referral" : "linkedin", d.to.name, d.to.title); scheduleFollowUp(p.slug, p.company, p.role, 5); }} />
+                    onSent={() => { void noteSent(p.id, d.kind === "outreach-hm" ? "email" : d.kind === "referral-dm" ? "referral" : "linkedin", d.to.name, d.to.title); scheduleFollowUp(p.slug, p.company, p.role, 5, { name: d.to.name }); }} />
                 </div>
               </details>
             ))}

@@ -10,7 +10,7 @@ import { currentEmployers, mentionsCompany } from "./outreach-profile";
 
 export type PersonCard = {
   name: string; title?: string; company: string; linkedinUrl?: string; email?: string; location?: string;
-  source: "exa" | "apollo"; confidence: "high" | "medium" | "low"; snippet?: string;
+  source: "exa" | "apollo" | "you"; confidence: "high" | "medium" | "low"; snippet?: string;
   history?: { employers: string[]; schools: string[] };
 };
 export type FoundPerson = PersonCard & { text?: string };
@@ -23,6 +23,22 @@ export type PeopleSet = {
   leftOut?: number;
   notes: string[]; madeAt: string;
 };
+
+export type AddAs = "hiring" | "referral" | "founder";
+/** Someone the person found themselves goes first: they know better than a search. */
+export function withPerson(set: PeopleSet | null, p: { name: string; title?: string; company: string; email?: string; linkedinUrl?: string }, as: AddAs, now = new Date()): PeopleSet {
+  const base: PeopleSet = set ?? { hiringManager: null, otherManagers: [], founders: [], referrals: [], notes: [], madeAt: now.toISOString() };
+  const one: RankedPerson = { ...p, source: "you", confidence: "high", score: 100, reasons: ["You added them"] }, not = (x: RankedPerson) => x.name.trim().toLowerCase() !== p.name.trim().toLowerCase();
+  const s = { ...base, hiringManager: base.hiringManager && not(base.hiringManager) ? base.hiringManager : null, otherManagers: base.otherManagers.filter(not), founders: (base.founders ?? []).filter(not), referrals: base.referrals.filter(not) };
+  if (as === "founder") return { ...s, founders: [one, ...s.founders] };
+  if (as === "referral") return { ...s, referrals: [one, ...s.referrals] };
+  return { ...s, hiringManager: one, otherManagers: s.hiringManager ? [s.hiringManager, ...s.otherManagers] : s.otherManagers };
+}
+/** A correction to someone's address, wherever they are in the set. */
+export function withAddress(set: PeopleSet, name: string, email: string): PeopleSet {
+  const f = <T extends RankedPerson | null | undefined>(p: T): T => (p && p.name === name ? { ...p, email: email || undefined } : p);
+  return { ...set, recruiter: f(set.recruiter), hiringManager: f(set.hiringManager), otherManagers: set.otherManagers.map(f), founders: set.founders?.map(f), referrals: set.referrals.map(f) };
+}
 
 const SENIOR = /\b(chief|vp|vice president|head|director|founder|co-?founder|general manager|gm|president|partner)\b/i;
 const MANAGES = /\b(manager|lead|leader|principal|head|director|vp|vice president|chief)\b/i;
@@ -135,5 +151,5 @@ export function rankPeople(people: FoundPerson[], ctx: { profile: Profile; role:
 export function manualPeopleSearches(company: string, profile: Profile): { label: string; url: string }[] {
   const g = sharedGround(profile);
   const link = (q: string) => `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(q)}`;
-  return [...g.employers.slice(0, 3), ...g.schools.slice(0, 2)].map(x => ({ label: `${company} + ${x}`, url: link(`"${company}" "${x}"`) }));
+  return [...new Set([...g.employers.slice(0, 3), ...g.schools.slice(0, 2)])].map(x => ({ label: `${company} + ${x}`, url: link(`"${company}" "${x}"`) }));
 }

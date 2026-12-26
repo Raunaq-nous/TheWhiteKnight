@@ -100,6 +100,13 @@ export async function checkUnfinished(email: string): Promise<boolean> {
   // Or the company told us first, a moment ago.
   return any || !!getDb().prepare("SELECT 1 FROM payments WHERE user_email = ? AND status = 'paid' AND paid_at >= ?").get(email, new Date(Date.now() - 10 * 60_000).toISOString());
 }
+/** Approved but not collected yet: collected now, so nobody waits for a plan they paid for. */
+export async function collect(e: { event?: string; payload?: { payment?: { entity?: RzpPayment } } }): Promise<void> {
+  const k = razorpayKeys(), p = e.payload?.payment?.entity, r = p?.order_id ? row(p.order_id) : undefined;
+  if (!k || e.event !== "payment.authorized" || !p || !r || r.status !== "created" || p.amount !== r.amount) return;
+  const now = await getPayment(k, p.id);
+  if (now.order_id === r.order_id && (now.status === "authorized" || now.status === "captured")) await settleFrom(k, now);
+}
 /** A signed message from Razorpay. Unknown ones are fine: it may be about something else on the same account. */
 export function onWebhook(e: { event?: string; payload?: { payment?: { entity?: RzpPayment }; refund?: { entity?: { payment_id?: string } } } }, now = new Date()): void {
   const p = e.payload?.payment?.entity;

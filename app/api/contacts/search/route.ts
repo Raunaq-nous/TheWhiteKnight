@@ -3,7 +3,7 @@ import { errorResponse } from "../../../../lib/server/route-error";
 import { getSession } from "../../../../lib/session";
 import { takeSearches } from "../../../../lib/server/usage";
 import { dedupeCards, parseApolloPerson, parseExaProfile, type ContactCard } from "../../../../lib/contact-cards";
-import { withOwnerSearchKeys, runContactSearch } from "../../../../lib/server/services/contact-search-service";
+import { hasOwnSearchKey, withOwnerSearchKeys, runContactSearch } from "../../../../lib/server/services/contact-search-service";
 
 export const runtime = "nodejs";
 
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     const { company, role, jobRole, location, numResults = 10 } = body;
     if (!company) return NextResponse.json({ error: "Missing company" }, { status: 400 });
 
-    takeSearches(session.email, 1);
+    if (!hasOwnSearchKey(session.email)) takeSearches(session.email, 1);
     const titles = (TITLE_KEYWORDS[role] ?? TITLE_KEYWORDS.any)(jobRole);
     const result = await runContactSearch<ContactCard>(
       { company, titles, location, numResults },

@@ -55,6 +55,7 @@ function ApprovalCard({
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
   const [changed, setChanged] = useState<string | null>(null);
+  const [to, setTo] = useState<string | null>(null);
 
   const decide = async (decision: "approve" | "reject") => {
     setBusy(true);
@@ -80,14 +81,14 @@ function ApprovalCard({
       </div>
       {/* The independent review of a staged draft, so a FAIL is seen before approving. */}
       <EvaluationPanel evaluation={item.action.payload?.evaluation as ArtifactEvaluation | null | undefined} compact />
-      {message && open && (byHand || email) ? <MessageBox kind="email" draft={joinDraft(message.subject || splitDraft(message.text).subject || (job ? `Following up: ${job.role}` : "Following up"), splitDraft(message.text).text)} to={email ? String(item.action.payload?.to ?? "") : boss?.email} name={typeof item.action.payload?.contactName === "string" ? item.action.payload.contactName : boss?.name} appId={item.action.applicationId} hasResume={!!job?.resumeContent} onChange={d => setChanged(d)} />
+      {message && open && (byHand || email) ? <MessageBox kind="email" draft={joinDraft(message.subject || splitDraft(message.text).subject || (job ? `Following up: ${job.role}` : "Following up"), splitDraft(message.text).text)} to={email ? String(item.action.payload?.to ?? "") : boss?.email} name={typeof item.action.payload?.contactName === "string" ? item.action.payload.contactName : boss?.name} appId={item.action.applicationId} hasResume={!!job?.resumeContent} onChange={d => setChanged(d)} onTo={t => setTo(t)} onSent={() => { void noteSent(item.action.applicationId, byHand ? "follow-up" : "email", job?.company); void decide(byHand ? "approve" : "reject"); }} />
         : message && <div className="well stack tight">{message.subject && <b>{message.subject}</b>}<pre>{message.text}</pre></div>}
-      {changed !== null && email && <p className="say">You changed this message. Approving sends the first version. To send yours, open it in Gmail, then press I sent it myself.</p>}
+      {(changed !== null || to !== null) && email && <p className="say">You changed this message or its address. Approving would send the first version, so that is off. To send yours, open it in Gmail, then press I sent it myself.</p>}
       {open && <>
         <label className="field"><span>Why? <small>Optional. It learns from this.</small></span><input data-testid="approval-reason" maxLength={400} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <div className="line">
-          {byHand ? <button className="btn main" disabled={busy} onClick={sent}>I have sent it</button> : <button className="btn main" disabled={busy || (changed !== null && email)} onClick={() => decide("approve")}>{kind === "auto_staged_job" ? "Keep this job" : retry ? "Try again" : "Approve"}</button>}
-          {(retry || changed !== null) && email && <button className="btn" disabled={busy} onClick={() => { void noteSent(item.action.applicationId, "email", job?.company); void decide("reject"); }}>I sent it myself</button>}
+          {byHand ? <button className="btn main" disabled={busy} onClick={sent}>I have sent it</button> : <button className="btn main" disabled={busy || ((changed !== null || to !== null) && email)} onClick={() => decide("approve")}>{kind === "auto_staged_job" ? "Keep this job" : retry ? "Try again" : "Approve"}</button>}
+          {(retry || changed !== null || to !== null) && email && <button className="btn" disabled={busy} onClick={() => { void noteSent(item.action.applicationId, "email", job?.company); void decide("reject"); }}>I sent it myself</button>}
           <button className="btn" disabled={busy} onClick={() => decide("reject")}>{byHand ? "Do not send" : kind === "auto_staged_job" ? "Skip it" : "Reject"}</button>
         </div>
       </>}

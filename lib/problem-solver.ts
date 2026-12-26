@@ -71,9 +71,9 @@ export function solverRule(app: { solver?: ProblemSolver | null }): string {
   return app.solver?.roadblocks?.length ? `\nALSO: name the one or two roadblocks above that matter most to this reader, each with the answer in the same breath, and keep to what is said about whether something was done, is being built or is an idea. You may use 60 more words for this. ${closing(app.solver.kind)}` : "";
 }
 
-export function solverMessagePrompt(app: Job, s: ProblemSolver, x: { channel: "email" | "linkedin"; from: string; facts: string; to?: { name: string; title?: string }; signOff: string }): string {
+export function solverMessagePrompt(app: Job, s: ProblemSolver, x: { channel: "email" | "linkedin"; from: string; facts: string; to?: { name: string; title?: string }; signOff: string; as?: "hiring" | "referral" | "founder" }): string {
   const mail = x.channel === "email";
-  return `Write ${mail ? "an email" : "a LinkedIn message"} from ${x.from} to ${x.to ? `${x.to.name}${x.to.title ? `, ${x.to.title}` : ""}, at ${app.company}` : `someone in the team hiring for ${app.role} at ${app.company}; greet them as [First Name]`}. It must read as written by someone who has thought hard about this team's problem, not by someone asking for a job.
+  return `Write ${mail ? "an email" : "a LinkedIn message"} from ${x.from} to ${x.to ? `${x.to.name}${x.to.title ? `, ${x.to.title}` : ""}, at ${app.company}` : `someone in the team hiring for ${app.role} at ${app.company}; greet them as [First Name]`}. ${x.as === "referral" ? "The reader works there and could refer the sender: they do not run the team. " : x.as === "founder" ? "The reader leads the company: the problem comes first and the job is mentioned once. " : ""}It must read as written by someone who has thought hard about this team's problem, not by someone asking for a job.
 
 THE PROBLEM
 ${s.problem}

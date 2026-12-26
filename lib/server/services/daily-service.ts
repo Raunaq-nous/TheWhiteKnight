@@ -7,7 +7,7 @@ import "server-only";
 
 import { cleanJobs } from "./clean-jobs";
 import { makeBackup } from "../backup";
-import { listUsers } from "../auth";
+import { isDeleted, listUsers } from "../auth";
 import { notificationRepo, profileRepo } from "../repositories";
 import { savedPlan } from "../personal";
 import { isOwner, runAs } from "../usage";
@@ -46,6 +46,7 @@ export async function runDaily(now = new Date(), deps = { roles: dailyRoles, lis
   const people = listUsers(), queue = people.map((email, i) => ({ email, i }));
   await Promise.all(Array.from({ length: listsAtOnce() }, async () => { for (let next = queue.shift(); next; next = queue.shift()) {
     const { email, i } = next;
+    if (isDeleted(email)) continue;
     const r: DailyResult = { email, roles: null, list: null, run: null };
     await runAs(email, async () => {
       try { cleanJobs(email, now); } catch (e) { console.error("[CareerOS] old jobs were not taken off:", (e as Error).message); }
@@ -58,5 +59,5 @@ export async function runDaily(now = new Date(), deps = { roles: dailyRoles, lis
     if (r.error) console.error(`[CareerOS] daily run for ${isOwner(email) ? "the owner" : "an invited person"} had a problem: ${r.error}`);
     out[i] = r;
   } }));
-  return out;
+  return out.filter(Boolean);
 }

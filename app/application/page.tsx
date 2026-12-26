@@ -12,6 +12,9 @@ import { appContext, recordFeedback, resumeBulletDiff } from "../../lib/feedback
 import { generateTailoredResume, refineResume, generateCoverLetter, generateExecutiveSummary, generateProblemSolverPitch, generateSkillGap, generateHMOutreach, generateLinkedInDM, generateCEOColdEmail, refineGeneration, GenerationAction, SkillGapResult } from "../../lib/generate";
 import { changeWaitingDraft, queueDM, queueOutreach, queueCEOEmail, scheduleFollowUp, waitingDraftSent } from "../../lib/notifications";
 import { noteSent } from "../../lib/results-client";
+import { splitPrivate } from "../../lib/draft-flags";
+import { withAddress } from "../../lib/people-set";
+import { noResearch, solverDraft } from "../../lib/outreach-client";
 import { ProblemSolverPanel } from "../problem-solver";
 import { ContactsPanel } from "../contacts-panel";
 import { fetchOutreachBrief } from "../../lib/outreach-client";
@@ -90,7 +93,7 @@ function ApplicationDetail() {
   const [nextActionText, setNextActionText] = useState("");
   const [saved, setSaved] = useState(false);
   const [generating, setGenerating] = useState<GenerationAction | null>(null);
-  const [aiOutput, setAiOutput] = useState<{ action: GenerationAction; content: string; evaluation?: ArtifactEvaluation | null } | null>(null);
+  const [aiOutput, setAiOutput] = useState<{ action: GenerationAction; content: string; evaluation?: ArtifactEvaluation | null; toCheck?: string[]; notes?: string } | null>(null);
   const [skillGap, setSkillGap] = useState<SkillGapResult | null>(null);
   const [genError, setGenError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -321,23 +324,35 @@ function ApplicationDetail() {
             return { ...app, outreachBrief };
           } finally { setResearchingPitch(false); }
         };
+        let toCheck: string[] = [];
+        // No web research on this account: the message is built on the problem the posting itself shows.
+        const own = async (channel: "email" | "linkedin", as: "hiring" | "founder") => { const p = personFor(app, action), m = await solverDraft(app, channel, p && { name: p.name, title: p.title }, as); setApp(prev => (prev ? { ...prev, solver: m.solver } : prev)); ({ text: content, toCheck } = m); };
+        const researched = async (): Promise<Application | null> => { try { return await withBrief(); } catch (e) { if (noResearch(e)) return null; throw e; } };
         if (action === "cover-letter") ({ content, evaluation } = await generateCoverLetter(profile, app));
         else if (action === "executive-summary") content = await generateExecutiveSummary(profile, app);
         else if (action === "problem-solver") {
-          content = await generateProblemSolverPitch(profile, await withBrief());
+          const ready = await researched();
+          if (ready) content = await generateProblemSolverPitch(profile, ready); else await own("email", "founder");
         }
         else if (action === "outreach-hm") {
-          ({ content, evaluation } = await generateHMOutreach(profile, await withBrief(), targetOf(app, action)));
-          queueOutreach(app.slug, app.company, app.role, content, inboxPerson(app, action));
+          const ready = await researched();
+          if (ready) { const m = await generateHMOutreach(profile, ready, targetOf(app, action)); ({ content, evaluation } = m); toCheck = m.toCheck ?? []; } else await own("email", "hiring");
+          queueOutreach(app.slug, app.company, app.role, content, inboxPerson(app, action), toCheck);
         } else if (action === "linkedin-dm") {
-          ({ content, evaluation } = await generateLinkedInDM(profile, await withBrief(), targetOf(app, action)));
-          queueDM(app.slug, app.company, app.role, content, inboxPerson(app, action));
+          const ready = await researched();
+          if (ready) { const m = await generateLinkedInDM(profile, ready, targetOf(app, action)); ({ content, evaluation } = m); toCheck = m.toCheck ?? []; } else await own("linkedin", "hiring");
+          queueDM(app.slug, app.company, app.role, content, inboxPerson(app, action), toCheck);
         } else if (action === "ceo-cold-email") {
-          ({ content, evaluation } = await generateCEOColdEmail(profile, await withBrief(), targetOf(app, action)));
-          queueCEOEmail(app.slug, app.company, app.role, content, inboxPerson(app, action));
+          const ready = await researched();
+          if (ready) { const m = await generateCEOColdEmail(profile, ready, targetOf(app, action)); ({ content, evaluation } = m); toCheck = m.toCheck ?? []; } else await own("email", "founder");
+          queueCEOEmail(app.slug, app.company, app.role, content, inboxPerson(app, action), toCheck);
         }
         setSkillGap(null);
-        setAiOutput({ action, content, evaluation });
+        // The founder pitch comes with notes for its author: they are shown apart and can never be sent.
+        const { message, notes } = MESSAGE[action] ? splitPrivate(content) : { message: content, notes: "" };
+        setAiOutput({ action, content: message, evaluation, toCheck, notes });
+        // It appears above the buttons: on a phone nobody would see it otherwise.
+        setTimeout(() => document.getElementById("made")?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
         // Store the evaluator's verdict and findings with the application.
         if (evaluation) {
           const evaluations = { ...(app.evaluations ?? {}), [action]: evaluation };
@@ -794,7 +809,7 @@ window.addEventListener('load', function() {
                 )}
 
                 {aiOutput && (
-                  <section className="panel pad on stack" aria-live="polite">
+                  <section className="panel pad on stack" id="made" style={{ scrollMarginTop: 84 }} aria-live="polite">
                     <div className="line apart">
                       <h2>{NAMES[aiOutput.action]}</h2>
                       <div className="line">
@@ -806,15 +821,16 @@ window.addEventListener('load', function() {
                     </div>
                     <EvaluationPanel evaluation={aiOutput.evaluation} />
                     {aiOutput.content?.trim() ? (MESSAGE[aiOutput.action] ? (
-                      <MessageBox kind={MESSAGE[aiOutput.action]!} draft={aiOutput.content} to={toPerson?.email} name={toPerson?.name} linkedinUrl={toPerson?.linkedinUrl} appId={app.id} hasResume={!!resumeContent} subjectIdea={MESSAGE[aiOutput.action] === "ceo" ? `An idea for ${app.company}` : `${app.role} at ${app.company}`}
+                      <MessageBox kind={MESSAGE[aiOutput.action]!} draft={aiOutput.content} toCheck={aiOutput.toCheck} onTo={t => { if (app.peopleSet && toPerson) { const peopleSet = withAddress(app.peopleSet, toPerson.name, t); setApp({ ...app, peopleSet }); updateApplication(app.id, { peopleSet }); } }} to={toPerson?.email} name={toPerson?.name} linkedinUrl={toPerson?.linkedinUrl} appId={app.id} hasResume={!!resumeContent} subjectIdea={MESSAGE[aiOutput.action] === "ceo" ? `An idea for ${app.company}` : `${app.role} at ${app.company}`}
                         onChange={text => { changeWaitingDraft(app.slug, aiOutput.content, text); setAiOutput(o => (o ? { ...o, content: text } : o)); }}
-                        onSent={() => { waitingDraftSent(app.slug, aiOutput.content); void noteSent(app.id, MESSAGE[aiOutput.action] === "ceo" ? "ceo" : MESSAGE[aiOutput.action] === "linkedin" ? "linkedin" : "email", toPerson?.name, toPerson?.title); scheduleFollowUp(app.slug, app.company, app.role, 5); }} />
+                        onSent={final => { waitingDraftSent(app.slug, final, aiOutput.content); void noteSent(app.id, MESSAGE[aiOutput.action] === "ceo" ? "ceo" : MESSAGE[aiOutput.action] === "linkedin" ? "linkedin" : "email", toPerson?.name, toPerson?.title); scheduleFollowUp(app.slug, app.company, app.role, 5, { name: toPerson?.name }); }} />
                     ) : <pre className="paper" tabIndex={0}>{aiOutput.content}</pre>) : (
                       <div className="say bad stack tight">
                         <p>Nothing came back. Try again.</p>
                         <p><button className="btn main" onClick={() => handleGenerate(aiOutput.action)}>Regenerate</button></p>
                       </div>
                     )}
+                    {aiOutput.notes && <details className="well"><summary>Notes for you, never sent</summary><pre style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>{aiOutput.notes}</pre></details>}
                     {aiOutput.content?.trim() && !MESSAGE[aiOutput.action] && <EditBox change={changeOutput} undo={versionHistory.length ? handleUndoRefine : undefined} ideas={["Make it shorter", "Less formal", "Stronger first line", "More about my newest work"]} />}
                   </section>
                 )}
@@ -831,11 +847,11 @@ window.addEventListener('load', function() {
                   </div>
                 </section>
 
-                <ProblemSolverPanel app={app} onChange={solver => setApp(prev => (prev ? { ...prev, solver } : prev))} />
+                <ProblemSolverPanel app={app} onChange={solver => setApp(prev => (prev ? { ...prev, solver } : prev))} onPeople={peopleSet => setApp(prev => (prev ? { ...prev, peopleSet } : prev))} />
 
                 {showContacts && (() => {
                   const profile = getProfile();
-                  return profile ? <ContactsPanel app={app} profile={profile} onClose={() => setShowContacts(false)} /> : null;
+                  return profile ? <ContactsPanel app={app} profile={profile} onApp={changes => setApp(prev => (prev ? { ...prev, ...changes } : prev))} onClose={() => setShowContacts(false)} /> : null;
                 })()}
 
                 {!resumeContent && savedResume && (

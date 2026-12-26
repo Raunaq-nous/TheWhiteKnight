@@ -80,7 +80,7 @@ export async function makeOutreachBrief(userEmail: string, app: Application, exa
     const tool = shortlistTools(tools, own, 1)[0].tool;
     return { angles: [{ problem: own, whyItMatters: "Your own reading of the company.", quote: own, source: { title: "your own note", url: "" }, tool: toBriefTool(tool), bridge: tool.problem ?? tool.line, adapt: `Your call: say what would change for ${app.company}.` }], chosen: 0, madeAt: now.toISOString(), dropped: 0, notes: ["Written by you: it was not researched or judged."] };
   }
-  if (!exaKey) throw new BriefNeeds("Finding a problem worth sending needs web research. Add an Exa key in Settings, Integrations, or write the problem yourself.");
+  if (!exaKey) throw new BriefNeeds("Finding a problem on the web needs an Exa key (Settings, Integrations). Without one, use Solve their problem first on this page, or write the problem yourself.");
 
   opts.beforeSearch?.();
   const seen = new Set<string>();
@@ -129,6 +129,6 @@ export async function checkClaims(text: string, facts: string, providerSettings?
     const out = await chatJSON<z.infer<typeof ClaimsSchema>>([{ role: "user", content: claimsPrompt(text, facts) }], { temperature: 0, maxTokens: 2_500, task: "evaluator" }, providerSettings, ClaimsSchema);
     return [...numbers, ...unsupportedClaims(out, facts)];
   } catch (e) {
-    return [...numbers, `The claim check could not run (${(e as Error).message.slice(0, 100)}): read it against your profile yourself`];
+    return [...numbers, "The check of its claims could not run: read it against your profile yourself"];
   }
 }

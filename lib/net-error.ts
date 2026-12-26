@@ -132,9 +132,15 @@ export class NetworkError extends Error {
 }
 
 /** A message safe to show in the app: plain English for a network failure, else the error's own message. */
+const AI_FAILED = /^(OpenRouter|Together|Anthropic|OpenAI)[^:]{0,30}error \(?(429|5\d\d)/i;
+const AI_UNREADABLE = /is not valid JSON|^Unexpected (token|end|non-whitespace)|Unterminated string|^AI response failed schema validation/i;
+
 export function plainErrorMessage(err: unknown, fallback = "Something went wrong"): string {
   const net = describeNetworkError(err);
   if (net) return net.plain;
+  const said = err instanceof Error ? err.message : typeof err === "string" ? err : "";
+  if (AI_FAILED.test(said)) return "The AI could not answer just now. Nothing you wrote is lost. Try again in a minute.";
+  if (AI_UNREADABLE.test(said)) return "The AI's answer could not be used. Try again.";
   if (err instanceof Error && err.message) return err.message;
   if (typeof err === "string" && err) return err;
   return fallback;

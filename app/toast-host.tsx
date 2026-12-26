@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { onToast, ToastKind } from "../lib/toast";
 
-type Item = { id: number; text: string; kind: ToastKind; plans?: boolean };
+type Item = { id: number; text: string; kind: ToastKind; plans?: boolean; signIn?: boolean };
 
 let nextId = 1;
 
@@ -17,6 +17,12 @@ export default function ToastHost() {
     const real = window.fetch;
     window.fetch = async (...a) => {
       const r = await real(...a);
+      // Signed out elsewhere, or after 30 days: said in words, with what is on the screen left alone.
+      if (r.status === 401 && /^\/api\//.test(new URL(String((a[0] as Request)?.url ?? a[0]), location.href).pathname) && !/bootstrap|\/auth\//.test(String((a[0] as Request)?.url ?? a[0]))) {
+        const id = nextId++;
+        setItems(prev => [...prev.filter(i => !i.signIn), { id, text: "You are signed out.", kind: "error", signIn: true }]);
+        return new Response(JSON.stringify({ error: "You are signed out. Sign in in another tab, then try again here: what you wrote stays." }), { status: 401, headers: { "Content-Type": "application/json" } });
+      }
       if (r.status === 402) void r.clone().json().then(d => {
         const id = nextId++, text = String(d?.error ?? "This is part of a paid plan.").replace(/ See Plans, under You[^.]*\./, "");
         setItems(prev => [...prev.filter(i => !i.plans), { id, text, kind: "ok", plans: true }]);
@@ -36,7 +42,7 @@ export default function ToastHost() {
 
   return (
     <div className="toasts" role="status">
-      {items.map(item => <div key={item.id} className={`toast${item.kind === "error" ? " bad" : ""}`}>{item.text}{item.plans && <> <a href="/plans/"><b>See the plans</b></a></>}</div>)}
+      {items.map(item => <div key={item.id} className={`toast${item.kind === "error" ? " bad" : ""}`}>{item.text}{item.signIn && <> <a href="/login/" target="_blank"><b>Sign in</b></a></>}{item.plans && <> <a href="/plans/"><b>See the plans</b></a></>}</div>)}
     </div>
   );
 }

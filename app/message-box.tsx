@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { changeDraft, EditBox } from "./edit-box";
 import { joinDraft, mailtoLink, openerFor, splitDraft, validAddress, type MailMessage } from "../lib/mail-message";
+import { stillApplies } from "../lib/draft-flags";
 import type { RefineKind } from "../lib/server/services/refine-service";
 
 type Account = { connected: boolean; from: string };
@@ -18,7 +19,7 @@ const EMAILS: RefineKind[] = ["email", "ceo", "help"];
  * opens it filled in, ready to send. With Gmail connected, "Send now" sends
  * it from here: one message, on one press, never by itself.
  */
-export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, hasResume, toCheck = [], onChange, onSent, channel, page, subjectIdea = "" }: {
+export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, hasResume, toCheck = [], onChange, onSent, onTo, channel, page, subjectIdea = "" }: {
   kind: RefineKind; draft: string; to?: string; name?: string; linkedinUrl?: string; appId?: string; about?: string; hasResume?: boolean; toCheck?: string[];
   /** Email or LinkedIn, when the kind does not say. */
   channel?: "email" | "linkedin" | "page";
@@ -27,7 +28,11 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
   /** For "page": where it is posted. */
   page?: { url: string; label: string };
   /** The new words, "Subject: ..." first for an email. Called when they are changed. */
-  onChange?: (draft: string) => void; onSent?: () => void;
+  onChange?: (draft: string) => void;
+  /** After it went, or the person says it did: the final words and the address they went to. */
+  onSent?: (final: string, to: string) => void;
+  /** The person corrected the address. */
+  onTo?: (to: string) => void;
 }) {
   const onPage = channel === "page";
   const email = (channel ?? (EMAILS.includes(kind) ? "email" : "linkedin")) === "email";
@@ -38,7 +43,8 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
   const [me, setMe] = useState<Account>({ connected: false, from: "" });
   const [from, setFrom] = useState("");
   const [older, setOlder] = useState<string[]>([]);
-  const [checks, setChecks] = useState(toCheck);
+  // Every warning there has been, each with the text it was about: which of them still hold is worked out from the words.
+  const [all, setAll] = useState<{ flag: string; about: string }[]>(toCheck.map(flag => ({ flag, about: draft })));
   const [resume, setResume] = useState(false);
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState("");
@@ -50,7 +56,7 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
   useEffect(() => { if (email) void account().then(a => { setMe(a); setFrom(f => f || a.from); }); }, [email]);
   // A new draft from outside replaces this one; our own changes coming back do not.
   useEffect(() => { if (draft === mine.current) return; mine.current = draft; const n = splitDraft(draft); setSubject(n.subject || subjectIdea); setText(n.text); setOlder([]); setSent(false); setNote(null); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [draft]);
-  useEffect(() => { setChecks(toCheck); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [toCheck.join("|")]);
+  useEffect(() => { setAll(toCheck.map(flag => ({ flag, about: draft }))); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [toCheck.join("|")]);
   useEffect(() => { if (to) setTo(to); }, [to]);
 
   const whole = (s = subject, t = text) => (email ? joinDraft(s, t) : t);
@@ -58,9 +64,13 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
   const put = (d: string) => { const n = email ? splitDraft(d, subject) : { subject: "", text: splitDraft(d).text }; setSubject(n.subject); setText(n.text); keep(whole(n.subject, n.text)); };
 
   const change = async (instruction: string) => {
+    // Locked while it is being changed, so nothing typed meanwhile is lost.
+    setBusy("change");
+    try {
     const before = whole(), r = await changeDraft({ kind, text: before, instruction, appId, about });
-    setOlder(o => [...o, before]); put(r.text); setChecks(r.toCheck); setChecked(false); setNote(null);
+    setOlder(o => [...o, before]); put(r.text); setAll(a => [...a, ...r.toCheck.map(flag => ({ flag, about: r.text }))]); setChecked(false); setNote(null);
     return r.note ? `Changed, but one part was left out: ${r.note}` : undefined;
+    } finally { setBusy(""); }
   };
 
   const prepare = async (how: "opened" | "draft") => {
@@ -70,7 +80,7 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
     if (!r.ok) throw new Error(d.error ?? "That did not work. Try again.");
     return d as { message: MailMessage; already?: boolean; lastWrote?: string | null };
   };
-  const wrote = (d: { lastWrote?: string | null }) => (d.lastWrote ? ` You last wrote to them on ${new Date(d.lastWrote).toLocaleDateString()}.` : "");
+  const wrote = (d: { lastWrote?: string | null }) => (d.lastWrote ? ` You last prepared a message to them on ${new Date(d.lastWrote).toLocaleDateString()}.` : "");
 
   const open = async () => {
     setBusy("open"); setNote(null);
@@ -97,7 +107,7 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
     try {
       const r = await fetch("/api/mail/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: toAddress.trim(), subject, text, appId, resume }) }), d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error ?? "It is not certain that it was sent. Look in your Gmail Sent folder before trying again.");
-      setGone(false); setSent(true); onSent?.();
+      setGone(false); setSent(true); onSent?.(whole(), toAddress.trim());
       setNote({ ok: true, text: `Sent to ${toAddress.trim()} from ${me.from}${resume ? ", with your resume" : ""}. It is in your Gmail Sent folder.` });
     } catch (e) { setNote({ ok: false, text: e instanceof TypeError ? "The connection dropped. Look in your Gmail Sent folder before trying again." : (e as Error).message }); } finally { setBusy(""); }
   };
@@ -109,16 +119,17 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
     try { await done; setGone(true); setNote({ ok: true, text: thenOpen && onPage ? "Copied, and the page is open. Paste it there as a comment." : thenOpen ? "Copied, and their profile is open. Press Message or Connect there, then paste. LinkedIn does not let apps fill it in for you." : "Copied." }); } catch { setNote({ ok: false, text: "Your browser did not allow copying. Press and hold the text to copy it." }); }
   };
 
+  const now = whole(), checks = [...new Set(all.filter(x => stillApplies(x.flag, now, x.about)).map(x => x.flag))];
   const badTo = !!toAddress.trim() && !validAddress(toAddress.trim()), ready = !!text.trim() && (!email || (!!subject.trim() && !badTo));
   const search = `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(name ?? "")}`;
   return (
     <div className="stack tight message-box">
       {email && <div className="mail-head">
         <label><span>From</span><input type="email" value={from} onChange={e => setFrom(e.target.value)} readOnly={me.connected} autoCapitalize="none" autoComplete="email" placeholder="Your address" /></label>
-        <label><span>To</span><input type="email" value={toAddress} onChange={e => setTo(e.target.value)} autoCapitalize="none" autoComplete="off" placeholder={name ? `${name}'s address: not found yet` : "Their address"} aria-invalid={badTo} /></label>
-        <label><span>Subject</span><input value={subject} onChange={e => setSubject(e.target.value)} onBlur={() => keep(whole())} maxLength={250} placeholder="What it is about" /></label>
+        <label><span>To</span><input type="email" value={toAddress} onChange={e => setTo(e.target.value)} onBlur={() => { const t = toAddress.trim(); if (t !== (to ?? "") && (!t || validAddress(t))) onTo?.(t); }} disabled={busy === "change"} autoCapitalize="none" autoComplete="off" placeholder={name ? `${name}'s address: not found yet` : "Their address"} aria-invalid={badTo} /></label>
+        <label><span>Subject</span><input value={subject} disabled={busy === "change"} onChange={e => setSubject(e.target.value)} onBlur={() => keep(whole())} maxLength={250} placeholder="What it is about" /></label>
       </div>}
-      <textarea value={text} onChange={e => setText(e.target.value)} onBlur={() => keep(whole())} rows={Math.min(18, Math.max(6, Math.ceil(text.length / 38) + (text.match(/\n/g)?.length ?? 0)))} aria-label="The message" />
+      <textarea value={text} disabled={busy === "change"} onChange={e => setText(e.target.value)} onBlur={() => keep(whole())} rows={Math.min(18, Math.max(6, Math.ceil(text.length / 38) + (text.match(/\n/g)?.length ?? 0)))} aria-label="The message" />
       {!email && !onPage && <small>{text.length} characters. A note sent with a connection request holds about 200, a message far more.</small>}
       {checks.length > 0 && <div className="say bad" role="alert"><b>Fix before sending</b><ul className="dots">{checks.map(x => <li key={x}>{x}</li>)}</ul>{email && me.connected && <label className="check"><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)} /><span>I have checked these</span></label>}</div>}
       <EditBox change={change} undo={older.length ? () => { const o = older[older.length - 1]; setOlder(older.slice(0, -1)); put(o); } : undefined} />
@@ -139,7 +150,7 @@ export function MessageBox({ kind, draft, to, name, linkedinUrl, appId, about, h
       </div>
       {email && !toAddress.trim() && <p className="fine">No address was found for {name || "them"}. Type it in To if you know it, or add it in Gmail.</p>}
       {note && <p role={note.ok ? "status" : "alert"} className={note.ok ? "is-good" : "is-bad"}>{note.text}{note.ok && email && gone && <> <a href={mailtoLink({ to: toAddress.trim(), subject, text })}>Did not open? Use another mail app</a></>}</p>}
-      {gone && onSent && !sent && <p><button type="button" className="btn small" onClick={() => { setSent(true); setNote(null); onSent(); }}>I have sent it</button></p>}
+      {gone && onSent && !sent && <p><button type="button" className="btn small" onClick={() => { setSent(true); setNote(null); onSent(whole(), toAddress.trim()); }}>I have sent it</button></p>}
       {sent && !note && <p className="is-good" role="status">Noted.</p>}
     </div>
   );

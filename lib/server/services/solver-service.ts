@@ -60,11 +60,11 @@ export async function makeSolver(email: string, appId: string, own = "", now = n
   return solver;
 }
 
-export async function writeSolverMessage(email: string, appId: string, channel: "email" | "linkedin", to?: { name: string; title?: string }): Promise<ProblemSolver> {
+export async function writeSolverMessage(email: string, appId: string, channel: "email" | "linkedin", to?: { name: string; title?: string }, opts: { as?: "hiring" | "referral" | "founder"; keep?: boolean } = {}): Promise<{ solver: ProblemSolver; message: SolverMessage }> {
   const { app, full, safe, facts } = load(email, appId), s = app.solver;
   if (!s) throw new SolverError("Work out the problem first.");
   const signOff = channel === "email" ? [safe.name, [safe.email, safe.phone].filter(Boolean).join(" | ")].filter(Boolean).join(", then ") : safe.name.split(" ")[0];
-  const prompt = solverMessagePrompt(app, s, { channel, from: safe.name, facts, to: to?.name.trim() ? { name: to.name.trim().slice(0, 100), title: to.title?.slice(0, 120) } : undefined, signOff }), known = prompt.split("\nTASK\n")[0];
+  const prompt = solverMessagePrompt(app, s, { channel, from: safe.name, facts, to: to?.name.trim() ? { name: to.name.trim().slice(0, 100), title: to.title?.slice(0, 120) } : undefined, signOff, as: opts.as }), known = prompt.split("\nTASK\n")[0];
   const write = async (more = "") => screenDraft((await chat([{ role: "user", content: prompt + more }], { temperature: 0.5, maxTokens: 1_300, task: "drafting" }, model(email))).trim());
   const wrong = async (t: string) => [...solverProblems(t, s), ...currentEmployers(full).filter(c => mentionsCompany(t, c)).map(c => `It names your current employer, ${c}: leave that out`), ...await checkClaims(t, known, model(email))];
   let d = await write(), bad = await wrong(d.text);
@@ -73,7 +73,8 @@ export async function writeSolverMessage(email: string, appId: string, channel: 
   const message: SolverMessage = { channel, ...(to?.name ? { to: to.name } : {}), draft: d.text, toCheck: [...new Set([...d.labels.map(l => `It names something confidential: ${l}`), ...bad])] };
   // Read again: the person may have changed the tool while this was being written.
   const fresh = applicationRepo.getById(email, appId)?.solver ?? s;
+  if (opts.keep === false) return { solver: fresh, message };
   const solver = { ...fresh, messages: [...(fresh.messages ?? []).filter(m => m.channel !== channel), message] };
   applicationRepo.update(email, appId, { solver });
-  return solver;
+  return { solver, message };
 }

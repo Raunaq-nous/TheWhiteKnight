@@ -10,6 +10,7 @@ import {
 } from "../../../../lib/server/repositories";
 
 import { getGrowth } from "../../../../lib/server/growth";
+import { moreOf } from "../../../../lib/server/services/transfer";
 import { savedPlan } from "../../../../lib/server/personal";
 import { getSources } from "../../../../lib/server/services/portfolio-catalog-service";
 
@@ -40,6 +41,7 @@ export async function GET() {
     growth:              getGrowth(email),
     careerPlan:          savedPlan(email),
     portfolioSources:    getSources(email),
+    more:                moreOf(email),
   };
 
   return new NextResponse(JSON.stringify(payload, null, 2), {
