@@ -6,6 +6,7 @@ import {
   wt_updateContact,
   wt_deleteContact,
 } from "./data-cache";
+import type { Knows, Talk } from "./aim";
 import { showToast } from "./toast";
 
 export type ContactRole = "hiring_manager" | "referral_candidate" | "ceo" | "executive" | "recruiter" | "other";
@@ -27,6 +28,18 @@ export type Contact = {
   tags: string[];
   createdAt: string;
   lastContactedAt?: string;
+  /** What they can do for a search (lib/aim.ts). */
+  knows?: Knows;
+  /** Companies they said they can open a door to. */
+  opens?: string[];
+  introducedBy?: string;
+  /** The next day to be in touch, YYYY-MM-DD. Without one a relation drifts. */
+  nextTouch?: string;
+  /** No more reminders for this person. */
+  done?: boolean;
+  talks?: Talk[];
+  /** The version of the list of companies they last saw. */
+  sawList?: number;
   applicationSlugs: string[];
 };
 

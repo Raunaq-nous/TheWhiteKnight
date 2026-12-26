@@ -143,6 +143,7 @@ const PLACES: Place[] = [
       { href: "/applications/", tab: "As a list", head: "Every job, best fit first", about: "All the jobs you have saved, in one list.", thing: "climber" },
       { href: "/ingest/", tab: "Add one job", head: "Seen a job? Bring it in", about: "Give it the link, the text or a photo. It tells you how well you fit, and why.", thing: "shoes" },
       { href: "/batch/", tab: "Search for many", head: "What is new today?", about: "It reads the companies' own job boards for the work you want, and scores the ones you choose.", thing: "lamp" },
+      { href: "/aim/", tab: "Where to aim", head: "Which companies do you want?", about: "Many jobs are talked about before they are posted. Name the companies, show the list to people who know them, and be there first.", thing: "sign" },
       { href: "/companies/", tab: "Companies", head: "Where would you like to work?", about: "The search reads the careers pages of these companies.", thing: "glasses" },
       { href: "/approvals/", tab: "To approve", head: "What needs your yes?", about: "Nothing goes out until you approve it here.", thing: "rope" },
       { href: "/analytics/", tab: "How it is going", head: "What is working?", about: "Which jobs, resumes and messages lead to a conversation.", thing: "glasses" },

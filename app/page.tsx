@@ -17,8 +17,8 @@ import { addWin, getGoal, getWins, saveGoal, type Win } from "../lib/wins-store"
 const URGENT: Application["status"][] = ["offer", "interview", "reviewed", "sourced", "applied"];
 const hello = () => { const h = new Date().getHours(); return h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
 
-/** Someone you have never written to comes first, then the one you left the longest. */
-const nextPerson = (all: Contact[]) => [...all].sort((a, b) => (a.lastContactedAt ?? "").localeCompare(b.lastContactedAt ?? ""))[0];
+/** Someone whose day it is, then someone you have never written to, then the one you left the longest. */
+const nextPerson = (all: Contact[]) => all.filter(p => p.nextTouch && p.nextTouch <= new Date().toISOString().slice(0, 10)).sort((a, b) => a.nextTouch!.localeCompare(b.nextTouch!))[0] ?? all.filter(p => !p.done && !p.nextTouch).sort((a, b) => (a.lastContactedAt ?? "").localeCompare(b.lastContactedAt ?? ""))[0];
 
 export default function Today() {
   const chess = useLook() === "chess";

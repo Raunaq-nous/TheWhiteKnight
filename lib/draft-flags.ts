@@ -10,6 +10,7 @@ export function stillApplies(flag: string, text: string, original: string): bool
   if (/does not end with a question/i.test(flag)) return !end.includes("?");
   if (/link to the tool is missing/i.test(flag)) return !/https?:\/\//.test(now);
   if (/\[First Name\]/i.test(flag)) return /\[first name\]/.test(now);
+  const gap = flag.match(/^Fill in (\[[^\]]+\])/)?.[1]; if (gap) return now.includes(flat(gap));
   if (/been studying/i.test(flag)) return /\bi(?:'ve| have) been (?:studying|learning)\b/.test(now);
   const who = flag.match(/names your current employer, ([^:.]+)/i)?.[1]; if (who) return mentionsCompany(text, who.trim());
   const n = flag.match(/\b(?:number|figure) (\d[\d,.]*)/i)?.[1]; if (n) return text.replace(/,/g, "").includes(n.replace(/,/g, "").replace(/\.$/, ""));

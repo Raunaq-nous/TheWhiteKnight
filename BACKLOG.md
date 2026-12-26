@@ -498,3 +498,11 @@ Status: DONE in code 2026-12-26. Two fresh reviewers and a test that breaks thin
 - A deleted account stops its running work and leaves nothing. A wrong backup file changes nothing; a copy now holds everything but allowances, sign-ins and the mailbox.
 - AI faults and sign-outs are said in plain words; one lost request no longer takes the page away.
 - Known, small: people who came from the waiting list before 26 December are guests until the owner changes it.
+
+## P31 Where to aim
+Status: DONE in code 2026-12-26. Not run with the real AI yet. Ideas from a published job-search handbook (all rights reserved): only its method is used. None of its text, pictures, samples or templates are in the app, and none may be added without the publisher's written permission.
+- Jobs, Where to aim (`/aim/`, `lib/aim.ts`, `aim-service.ts`): one page on what the person is good for (each AI-written proof needs their own words behind it); two or three kinds of company with a fit rating and the best ways in; companies by name (A, B, C, where it stands, what changed there, who can open the door); a few left out with a fair reason (gossip is refused); versions; one page to copy or print.
+- A suggested company stays only if it was seen hiring or its website answers. Never the current employer.
+- Messages written by rule, without AI cost: what do you think of this list (the list goes with it), recruiter, a talk before there is a job, thank you, introduction, one useful link. Missing parts are warnings until filled in.
+- People: what each can do, talks with what was learned and promised, who introduced whom, the next date, and "This week". After a talk the list changes and a thank you is ready.
+- Left out on purpose: a podcast, a newsletter tool, and the publisher's own services.

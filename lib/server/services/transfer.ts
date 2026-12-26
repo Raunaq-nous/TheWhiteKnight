@@ -5,7 +5,7 @@ import "server-only";
 import { getDb } from "../db";
 import { getUserSingleton, setUserSingleton } from "../user-singletons";
 
-export const CARRIED = ["career_plan", "portfolio_sources", "portfolio_catalog", "daily_settings", "daily_scores", "daily_worth", "answer_sheet", "saved_answers", "my_opportunities", "open_help", "open_help_mine", "playbook", "playbook_proposals", "mail_from", "mail_log", "jd_fingerprints"] as const;
+export const CARRIED = ["career_plan", "aim", "portfolio_sources", "portfolio_catalog", "daily_settings", "daily_scores", "daily_worth", "answer_sheet", "saved_answers", "my_opportunities", "open_help", "open_help_mine", "playbook", "playbook_proposals", "mail_from", "mail_log", "jd_fingerprints"] as const;
 
 export function moreOf(email: string): { kept: Record<string, unknown>; removedJobs: unknown[]; feedback: unknown[]; approvals: unknown[] } {
   const db = getDb(), kept: Record<string, unknown> = {};
